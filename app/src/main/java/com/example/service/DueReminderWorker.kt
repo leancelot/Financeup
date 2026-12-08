@@ -82,7 +82,18 @@ class DueReminderWorker(
           .setContentIntent(pendingIntent)
           .build()
 
-        manager.notify(2000 + tx.id.toInt(), notification)
+        val hasPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+          ContextCompat.checkSelfPermission(
+            applicationContext,
+            Manifest.permission.POST_NOTIFICATIONS,
+          ) == PackageManager.PERMISSION_GRANTED
+        if (hasPermission) {
+          try {
+            manager.notify(2000 + tx.id.toInt(), notification)
+          } catch (secEx: SecurityException) {
+            SafeLogger.w("DueReminderWorker", "Permissao de notificacao revogada em runtime.", secEx)
+          }
+        }
       }
       Result.success()
     }.getOrElse { throwable ->
