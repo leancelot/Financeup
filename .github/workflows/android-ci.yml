@@ -60,6 +60,20 @@ jobs:
           GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_WEB_CLIENT_ID }}
         run: ./gradlew :app:lintDebug --no-daemon
 
+      - name: Gerar keystore de debug efêmero no runner
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       - name: Compilar APK Debug
         env:
           GOOGLE_OAUTH_WEB_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_WEB_CLIENT_ID }}
@@ -84,7 +98,7 @@ jobs:
 
       - name: Limpar arquivos sensíveis temporários
         if: always()
-        run: rm -f .env /tmp/upload-*.jks
+        run: rm -f .env debug.keystore /tmp/upload-*.jks
 
       - name: Publicar APK Debug
         uses: actions/upload-artifact@v4
