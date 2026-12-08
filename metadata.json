@@ -1,0 +1,6 @@
+{
+  "name": "financeup",
+  "description": "Controle financeiro mensal em tons pastéis com leitura de notificações bancárias, lembretes de vencimento e backup automático no Google Drive.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
