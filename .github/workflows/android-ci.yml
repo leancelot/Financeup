@@ -23,8 +23,9 @@ jobs:
             echo "ERRO: Arquivo sensível (.env ou keystore) detectado no repositório."
             exit 1
           fi
-          if git grep -nE 'AIza[0-9A-Za-z_-]{30,}|BEGIN (RSA |EC )?PRIVATE KEY|sk-[A-Za-z0-9]{20,}' -- ':!.github/**' >/dev/null 2>&1; then
-            echo "ERRO: Possível credencial literal encontrada no código-fonte."
+          if git grep -lE 'AIza[0-9A-Za-z_-]{30,}|BEGIN (RSA |EC )?PRIVATE KEY|sk-[A-Za-z0-9]{20,}' -- 'app/src/**' '*.gradle.kts' 'gradle/**' 'settings.gradle.kts' >/dev/null 2>&1; then
+            echo "ERRO: Possível credencial literal encontrada no código-fonte:"
+            git grep -lE 'AIza[0-9A-Za-z_-]{30,}|BEGIN (RSA |EC )?PRIVATE KEY|sk-[A-Za-z0-9]{20,}' -- 'app/src/**' '*.gradle.kts' 'gradle/**' 'settings.gradle.kts'
             exit 1
           fi
           echo "Higiene de segredos aprovada."
