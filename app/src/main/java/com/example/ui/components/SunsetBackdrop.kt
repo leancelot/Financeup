@@ -12,12 +12,14 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.LocalSunsetAtmosphere
 
 /**
- * Fundo atmosférico com luz difusa de entardecer em tons pastéis e efeito blur suave
- * para os modos claro e escuro.
+ * Fundo atmosférico de entardecer em tons pastéis otimizado para renderização fluida (120Hz):
+ * usa gradientes radiais multi-stop suaves com camada offscreen sem gargalo de blur pesado em tela cheia.
  */
 @Composable
 fun SunsetAmbientBackdrop(
@@ -27,14 +29,14 @@ fun SunsetAmbientBackdrop(
   val baseBg = MaterialTheme.colorScheme.background
 
   val topTint = if (atmosphere.isDark) {
-    atmosphere.orbDuskRose.copy(alpha = 0.11f)
+    atmosphere.orbDuskRose.copy(alpha = 0.12f)
   } else {
-    atmosphere.orbWarmPeach.copy(alpha = 0.14f)
+    atmosphere.orbWarmPeach.copy(alpha = 0.15f)
   }
   val bottomTint = if (atmosphere.isDark) {
-    atmosphere.orbTwilightLavender.copy(alpha = 0.12f)
+    atmosphere.orbTwilightLavender.copy(alpha = 0.13f)
   } else {
-    atmosphere.orbTwilightLavender.copy(alpha = 0.12f)
+    atmosphere.orbTwilightLavender.copy(alpha = 0.13f)
   }
 
   Box(
@@ -54,83 +56,64 @@ fun SunsetAmbientBackdrop(
     Canvas(
       modifier = Modifier
         .fillMaxSize()
-        .blur(radius = 52.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded),
+        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .blur(radius = 16.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded),
     ) {
       val w = size.width
       val h = size.height
-      val primaryAlpha = if (atmosphere.isDark) 0.24f else 0.34f
-      val secondaryAlpha = if (atmosphere.isDark) 0.20f else 0.28f
-      val accentAlpha = if (atmosphere.isDark) 0.17f else 0.24f
+      val primaryAlpha = if (atmosphere.isDark) 0.26f else 0.36f
+      val secondaryAlpha = if (atmosphere.isDark) 0.21f else 0.30f
+      val accentAlpha = if (atmosphere.isDark) 0.19f else 0.26f
 
-      // Brilho quente entardecer no canto superior direito
-      val warmCenter = Offset(w * 0.86f, h * 0.10f)
-      val warmRadius = w * 0.82f
-      drawCircle(
-        brush = Brush.radialGradient(
-          colors = listOf(
-            atmosphere.orbWarmPeach.copy(alpha = primaryAlpha),
-            atmosphere.orbWarmPeach.copy(alpha = primaryAlpha * 0.38f),
-            Color.Transparent,
-          ),
-          center = warmCenter,
-          radius = warmRadius,
-        ),
-        radius = warmRadius,
-        center = warmCenter,
+      drawSmoothOrb(
+        color = atmosphere.orbWarmPeach,
+        alpha = primaryAlpha,
+        center = Offset(w * 0.86f, h * 0.10f),
+        radius = w * 0.86f,
       )
-
-      // Brilho rosa crepúsculo no terço superior esquerdo
-      val roseCenter = Offset(w * 0.12f, h * 0.28f)
-      val roseRadius = w * 0.72f
-      drawCircle(
-        brush = Brush.radialGradient(
-          colors = listOf(
-            atmosphere.orbDuskRose.copy(alpha = secondaryAlpha),
-            atmosphere.orbDuskRose.copy(alpha = secondaryAlpha * 0.32f),
-            Color.Transparent,
-          ),
-          center = roseCenter,
-          radius = roseRadius,
-        ),
-        radius = roseRadius,
-        center = roseCenter,
+      drawSmoothOrb(
+        color = atmosphere.orbDuskRose,
+        alpha = secondaryAlpha,
+        center = Offset(w * 0.12f, h * 0.28f),
+        radius = w * 0.78f,
       )
-
-      // Brilho pastel da paleta ativa no centro-inferior
-      val accentCenter = Offset(w * 0.78f, h * 0.64f)
-      val accentRadius = w * 0.74f
-      drawCircle(
-        brush = Brush.radialGradient(
-          colors = listOf(
-            atmosphere.orbAccent.copy(alpha = accentAlpha),
-            atmosphere.orbAccent.copy(alpha = accentAlpha * 0.30f),
-            Color.Transparent,
-          ),
-          center = accentCenter,
-          radius = accentRadius,
-        ),
-        radius = accentRadius,
-        center = accentCenter,
+      drawSmoothOrb(
+        color = atmosphere.orbAccent,
+        alpha = accentAlpha,
+        center = Offset(w * 0.78f, h * 0.64f),
+        radius = w * 0.80f,
       )
-
-      // Brilho lavanda crepúsculo na base esquerda
-      val lavenderCenter = Offset(w * 0.22f, h * 0.88f)
-      val lavenderRadius = w * 0.78f
-      drawCircle(
-        brush = Brush.radialGradient(
-          colors = listOf(
-            atmosphere.orbTwilightLavender.copy(alpha = secondaryAlpha * 0.9f),
-            atmosphere.orbTwilightLavender.copy(alpha = secondaryAlpha * 0.28f),
-            Color.Transparent,
-          ),
-          center = lavenderCenter,
-          radius = lavenderRadius,
-        ),
-        radius = lavenderRadius,
-        center = lavenderCenter,
+      drawSmoothOrb(
+        color = atmosphere.orbTwilightLavender,
+        alpha = secondaryAlpha * 0.9f,
+        center = Offset(w * 0.22f, h * 0.88f),
+        radius = w * 0.84f,
       )
     }
   }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSmoothOrb(
+  color: Color,
+  alpha: Float,
+  center: Offset,
+  radius: Float,
+) {
+  drawCircle(
+    brush = Brush.radialGradient(
+      colorStops = arrayOf(
+        0.0f to color.copy(alpha = alpha),
+        0.28f to color.copy(alpha = alpha * 0.68f),
+        0.58f to color.copy(alpha = alpha * 0.28f),
+        0.82f to color.copy(alpha = alpha * 0.08f),
+        1.0f to Color.Transparent,
+      ),
+      center = center,
+      radius = radius,
+    ),
+    radius = radius,
+    center = center,
+  )
 }
 
 private fun lerpOverlay(base: Color, overlay: Color): Color {

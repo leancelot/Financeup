@@ -10,16 +10,13 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -365,13 +362,27 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
               modifier = Modifier.fillMaxSize(),
               contentAlignment = Alignment.TopCenter,
             ) {
+              val fluidEasing = CubicBezierEasing(0.18f, 1.0f, 0.30f, 1.0f)
               NavHost(
                 navController = navController,
                 startDestination = HomeRoute,
                 enterTransition = {
-                  fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 20 }
+                  fadeIn(tween(280, easing = fluidEasing)) +
+                    slideInHorizontally(tween(300, easing = fluidEasing)) { it / 24 } +
+                    scaleIn(tween(300, easing = fluidEasing), initialScale = 0.988f)
                 },
-                exitTransition = { fadeOut(tween(180)) },
+                exitTransition = {
+                  fadeOut(tween(200, easing = fluidEasing)) +
+                    slideOutHorizontally(tween(220, easing = fluidEasing)) { -it / 32 }
+                },
+                popEnterTransition = {
+                  fadeIn(tween(280, easing = fluidEasing)) +
+                    slideInHorizontally(tween(300, easing = fluidEasing)) { -it / 24 }
+                },
+                popExitTransition = {
+                  fadeOut(tween(200, easing = fluidEasing)) +
+                    slideOutHorizontally(tween(220, easing = fluidEasing)) { it / 32 }
+                },
                 modifier = Modifier
                   .fillMaxSize()
                   .widthIn(max = 860.dp),

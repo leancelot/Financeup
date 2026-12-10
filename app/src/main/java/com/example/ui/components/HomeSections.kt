@@ -1,6 +1,12 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -614,7 +620,12 @@ fun HomeVisualAnalysisCard(
         )
       }
 
-      AnimatedVisibility(visible = chartsExpanded) {
+      val fluidEasing = CubicBezierEasing(0.18f, 1.0f, 0.30f, 1.0f)
+      AnimatedVisibility(
+        visible = chartsExpanded,
+        enter = expandVertically(tween(300, easing = fluidEasing)) + fadeIn(tween(240, easing = fluidEasing)),
+        exit = shrinkVertically(tween(240, easing = fluidEasing)) + fadeOut(tween(180, easing = fluidEasing)),
+      ) {
         Column(
           modifier = Modifier.padding(top = 12.dp),
           verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -1,6 +1,12 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -222,7 +228,12 @@ fun AppearanceSettingsCard(
         )
       }
 
-      AnimatedVisibility(visible = expanded) {
+      val fluidEasing = CubicBezierEasing(0.18f, 1.0f, 0.30f, 1.0f)
+      AnimatedVisibility(
+        visible = expanded,
+        enter = expandVertically(tween(280, easing = fluidEasing)) + fadeIn(tween(220, easing = fluidEasing)),
+        exit = shrinkVertically(tween(220, easing = fluidEasing)) + fadeOut(tween(170, easing = fluidEasing)),
+      ) {
         Column(
           modifier = Modifier.padding(top = 10.dp),
           verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -411,7 +422,12 @@ fun BackupSettingsCard(
         )
       }
 
-      AnimatedVisibility(visible = expanded) {
+      val fluidEasing = CubicBezierEasing(0.18f, 1.0f, 0.30f, 1.0f)
+      AnimatedVisibility(
+        visible = expanded,
+        enter = expandVertically(tween(280, easing = fluidEasing)) + fadeIn(tween(220, easing = fluidEasing)),
+        exit = shrinkVertically(tween(220, easing = fluidEasing)) + fadeOut(tween(170, easing = fluidEasing)),
+      ) {
         Column(
           modifier = Modifier.padding(top = 10.dp),
           verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -576,7 +592,12 @@ fun ConnectedAppsSection(
         )
       }
 
-      AnimatedVisibility(visible = sectionExpanded) {
+      val fluidEasing = CubicBezierEasing(0.18f, 1.0f, 0.30f, 1.0f)
+      AnimatedVisibility(
+        visible = sectionExpanded,
+        enter = expandVertically(tween(280, easing = fluidEasing)) + fadeIn(tween(220, easing = fluidEasing)),
+        exit = shrinkVertically(tween(220, easing = fluidEasing)) + fadeOut(tween(170, easing = fluidEasing)),
+      ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
           grouped.forEach { (category, apps) ->
             val isCategoryOpen = category in expandedCategories
@@ -665,7 +686,11 @@ fun ConnectedAppsSection(
                 )
               }
 
-              AnimatedVisibility(visible = isCategoryOpen) {
+              AnimatedVisibility(
+                visible = isCategoryOpen,
+                enter = expandVertically(tween(260, easing = fluidEasing)) + fadeIn(tween(200, easing = fluidEasing)),
+                exit = shrinkVertically(tween(200, easing = fluidEasing)) + fadeOut(tween(150, easing = fluidEasing)),
+              ) {
                 Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                   apps.forEachIndexed { idx, app ->
                     val enabled = app.packageName in monitoredPackages
