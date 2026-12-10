@@ -2,6 +2,7 @@ package com.example.di
 
 import android.content.Context
 import com.example.BuildConfig
+import com.example.core.ai.TransactionAiExtractor
 import com.example.core.database.FinanceDatabase
 import com.example.core.datastore.PreferencesRepository
 import com.example.core.drive.DriveApiService
@@ -37,6 +38,9 @@ class AppContainer(context: Context) {
   val financeRepository: FinanceRepository by lazy {
     RoomFinanceRepository(
       categoryDao = database.categoryDao(),
+      walletAccountDao = database.walletAccountDao(),
+      creditCardDao = database.creditCardDao(),
+      savingsGoalDao = database.savingsGoalDao(),
       transactionDao = database.transactionDao(),
       pendingDao = database.pendingNotificationDao(),
       atomicDao = database.atomicFinanceDao(),
@@ -82,5 +86,9 @@ class AppContainer(context: Context) {
       preferencesRepository = preferencesRepository,
       moshi = moshi,
     )
+  }
+
+  val transactionAiExtractor: TransactionAiExtractor by lazy {
+    TransactionAiExtractor()
   }
 }

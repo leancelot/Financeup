@@ -19,6 +19,7 @@ import androidx.work.WorkerParameters
 import com.example.FinanceUpApp
 import com.example.MainActivity
 import com.example.R
+import com.example.core.model.TransactionType
 import com.example.core.security.SafeLogger
 import com.example.core.util.CurrencyFormatter
 import com.example.core.util.DateUtils
@@ -38,20 +39,6 @@ class DueReminderWorker(
         return Result.success()
       }
 
-      val activeReminders = container.financeRepository.getActiveRemindersOnce()
-      if (activeReminders.isEmpty()) return Result.success()
-
-      val startToday = DateUtils.startOfTodayMillis()
-      val endToday = DateUtils.endOfTodayMillis()
-
-      val dueItems = activeReminders.filter { tx ->
-        val due = tx.dueDateMillis ?: return@filter false
-        val notifyWindowStart = DateUtils.addDays(startToday, tx.reminderDaysBefore)
-        due <= DateUtils.addDays(endToday, tx.reminderDaysBefore) && notifyWindowStart >= startToday
-      }
-
-      if (dueItems.isEmpty()) return Result.success()
-
       val intent = Intent(applicationContext, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
       }
@@ -61,8 +48,19 @@ class DueReminderWorker(
         intent,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
       )
-
       val manager = NotificationManagerCompat.from(applicationContext)
+
+      // 1. Lembretes de contas e faturas proximas do vencimento
+      val activeReminders = container.financeRepository.getActiveRemindersOnce()
+      val startToday = DateUtils.startOfTodayMillis()
+      val endToday = DateUtils.endOfTodayMillis()
+
+      val dueItems = activeReminders.filter { tx ->
+        val due = tx.dueDateMillis ?: return@filter false
+        val notifyWindowStart = DateUtils.addDays(startToday, tx.reminderDaysBefore)
+        due <= DateUtils.addDays(endToday, tx.reminderDaysBefore) && notifyWindowStart >= startToday
+      }
+
       dueItems.take(5).forEach { tx ->
         val due = tx.dueDateMillis ?: return@forEach
         val statusText = when {
@@ -70,7 +68,12 @@ class DueReminderWorker(
           due <= endToday -> "Vence hoje"
           else -> "Vence em ${DateUtils.formatDayMonth(due)}"
         }
-        val content = "${tx.title} • ${CurrencyFormatter.formatCents(tx.amountCents)} ($statusText)"
+        val titleText = if (tx.installmentTotal > 1) {
+          "${tx.title} (${tx.installmentIndex}/${tx.installmentTotal})"
+        } else {
+          tx.title
+        }
+        val content = "$titleText • ${CurrencyFormatter.formatCents(tx.amountCents)} ($statusText)"
 
         val notification = NotificationCompat.Builder(applicationContext, NotificationChannels.CHANNEL_REMINDERS)
           .setSmallIcon(R.mipmap.ic_launcher_round)
@@ -82,23 +85,69 @@ class DueReminderWorker(
           .setContentIntent(pendingIntent)
           .build()
 
-        val hasPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-          ContextCompat.checkSelfPermission(
-            applicationContext,
-            Manifest.permission.POST_NOTIFICATIONS,
-          ) == PackageManager.PERMISSION_GRANTED
-        if (hasPermission) {
-          try {
-            manager.notify(2000 + tx.id.toInt(), notification)
-          } catch (secEx: SecurityException) {
-            SafeLogger.w("DueReminderWorker", "Permissao de notificacao revogada em runtime.", secEx)
+        postSafeNotification(manager, 2000 + tx.id.toInt(), notification)
+      }
+
+      // 2. Alertas de orcamento por categoria (>= 80% ou >= 100% do limite mensal)
+      val (year, month) = DateUtils.currentYearMonth()
+      val categories = container.financeRepository.getCategoriesOnce()
+      val monthTx = container.financeRepository.getTransactionsInMonthOnce(year, month)
+      val spentByCategory = monthTx
+        .filter { it.type == TransactionType.EXPENSE }
+        .groupBy { it.categoryId }
+        .mapValues { (_, list) -> list.sumOf { it.amountCents } }
+
+      categories
+        .filter { it.monthlyBudgetCents > 0L }
+        .forEach { cat ->
+          val spent = spentByCategory[cat.id] ?: 0L
+          val ratio = spent.toFloat() / cat.monthlyBudgetCents.toFloat()
+          if (ratio >= 0.80f) {
+            val pct = (ratio * 100f).toInt()
+            val alertTitle = if (ratio >= 1.0f) {
+              "Orçamento excedido em ${cat.name}"
+            } else {
+              "Orçamento de ${cat.name} em $pct%"
+            }
+            val alertBody = "Gasto atual: ${CurrencyFormatter.formatCents(spent)} de ${CurrencyFormatter.formatCents(cat.monthlyBudgetCents)}"
+
+            val notification = NotificationCompat.Builder(applicationContext, NotificationChannels.CHANNEL_REMINDERS)
+              .setSmallIcon(R.mipmap.ic_launcher_round)
+              .setContentTitle(alertTitle)
+              .setContentText(alertBody)
+              .setStyle(NotificationCompat.BigTextStyle().bigText(alertBody))
+              .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+              .setAutoCancel(true)
+              .setContentIntent(pendingIntent)
+              .build()
+
+            postSafeNotification(manager, 3000 + cat.id.toInt(), notification)
           }
         }
-      }
+
       Result.success()
     }.getOrElse { throwable ->
       SafeLogger.w("DueReminderWorker", "Falha controlada ao processar lembretes.", throwable)
       Result.retry()
+    }
+  }
+
+  private fun postSafeNotification(
+    manager: NotificationManagerCompat,
+    id: Int,
+    notification: android.app.Notification,
+  ) {
+    val hasPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+      ContextCompat.checkSelfPermission(
+        applicationContext,
+        Manifest.permission.POST_NOTIFICATIONS,
+      ) == PackageManager.PERMISSION_GRANTED
+    if (hasPermission) {
+      try {
+        manager.notify(id, notification)
+      } catch (secEx: SecurityException) {
+        SafeLogger.w("DueReminderWorker", "Permissao de notificacao revogada em runtime.", secEx)
+      }
     }
   }
 

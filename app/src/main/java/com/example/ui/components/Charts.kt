@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.core.model.Category
 import com.example.core.util.CurrencyFormatter
+import com.example.ui.theme.LocalSunsetAtmosphere
 import kotlin.math.atan2
 import kotlin.math.hypot
 
@@ -176,7 +176,7 @@ fun CategoryDonutChart(
           Row(
             modifier = Modifier
               .fillMaxWidth()
-              .clip(RoundedCornerShape(12.dp))
+              .clip(RoundedCornerShape(8.dp))
               .background(
                 if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
                 else Color.Transparent,
@@ -189,8 +189,8 @@ fun CategoryDonutChart(
           ) {
             Box(
               modifier = Modifier
-                .size(12.dp)
-                .clip(CircleShape)
+                .size(11.dp)
+                .clip(RoundedCornerShape(3.dp))
                 .background(Color(slice.category.colorHex)),
             )
             Spacer(Modifier.width(10.dp))
@@ -231,9 +231,10 @@ fun DailySpendingBarChart(
     progress.animateTo(1f, animationSpec = tween(550, easing = FastOutSlowInEasing))
   }
 
+  val atmosphere = LocalSunsetAtmosphere.current
   val barColor = MaterialTheme.colorScheme.primary
   val trackColor = MaterialTheme.colorScheme.surfaceVariant
-  val baselineColor = MaterialTheme.colorScheme.outlineVariant
+  val baselineColor = MaterialTheme.colorScheme.outline
 
   Column(modifier = modifier.fillMaxWidth()) {
     Canvas(
@@ -264,10 +265,10 @@ fun DailySpendingBarChart(
         val top = chartHeight - barHeight
 
         drawRoundRect(
-          color = trackColor.copy(alpha = 0.5f),
+          color = trackColor.copy(alpha = if (atmosphere.isDark) 0.72f else 0.55f),
           topLeft = Offset(left, 0f),
           size = Size(barWidth, chartHeight),
-          cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
+          cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
         )
 
         if (cents > 0L) {
@@ -275,7 +276,7 @@ fun DailySpendingBarChart(
             color = barColor,
             topLeft = Offset(left, top),
             size = Size(barWidth, barHeight),
-            cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx()),
+            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
           )
         }
       }
@@ -291,6 +292,95 @@ fun DailySpendingBarChart(
         "Dia ${dailyTotalsCents.lastOrNull()?.first ?: 30}",
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+  }
+}
+
+@Composable
+fun CashflowComparisonBar(
+  incomeCents: Long,
+  expenseCents: Long,
+  netCents: Long,
+  modifier: Modifier = Modifier,
+) {
+  val maxCents = maxOf(incomeCents, expenseCents, 1L)
+  val progress = remember { Animatable(0f) }
+
+  LaunchedEffect(incomeCents, expenseCents) {
+    progress.snapTo(0f)
+    progress.animateTo(1f, animationSpec = tween(550, easing = FastOutSlowInEasing))
+  }
+
+  val atmosphere = LocalSunsetAtmosphere.current
+  val incomeRatio = (incomeCents.toFloat() / maxCents.toFloat()).coerceIn(0f, 1f) * progress.value
+  val expenseRatio = (expenseCents.toFloat() / maxCents.toFloat()).coerceIn(0f, 1f) * progress.value
+  val trackColor = MaterialTheme.colorScheme.surfaceVariant
+  val incomeColor = atmosphere.success
+  val expenseColor = atmosphere.danger
+
+  Column(
+    modifier = modifier.fillMaxWidth(),
+    verticalArrangement = Arrangement.spacedBy(10.dp),
+  ) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("Receitas", style = MaterialTheme.typography.labelMedium)
+        Text(CurrencyFormatter.formatCents(incomeCents), style = MaterialTheme.typography.labelLarge, color = incomeColor)
+      }
+      Canvas(
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(10.dp)
+          .semantics { contentDescription = "Barra comparativa de receitas do mês" },
+      ) {
+        drawRoundRect(color = trackColor, cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()))
+        if (incomeCents > 0L) {
+          drawRoundRect(
+            color = incomeColor,
+            size = Size(size.width * incomeRatio.coerceAtLeast(0.03f), size.height),
+            cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+          )
+        }
+      }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("Despesas", style = MaterialTheme.typography.labelMedium)
+        Text(CurrencyFormatter.formatCents(expenseCents), style = MaterialTheme.typography.labelLarge, color = expenseColor)
+      }
+      Canvas(
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(10.dp)
+          .semantics { contentDescription = "Barra comparativa de despesas do mês" },
+      ) {
+        drawRoundRect(color = trackColor, cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()))
+        if (expenseCents > 0L) {
+          drawRoundRect(
+            color = expenseColor,
+            size = Size(size.width * expenseRatio.coerceAtLeast(0.03f), size.height),
+            cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
+          )
+        }
+      }
+    }
+
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(8.dp))
+        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+        .padding(horizontal = 12.dp, vertical = 8.dp),
+      horizontalArrangement = Arrangement.SpaceBetween,
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text("Saldo líquido mensal", style = MaterialTheme.typography.labelMedium)
+      Text(
+        text = CurrencyFormatter.formatCents(netCents),
+        style = MaterialTheme.typography.titleSmall,
+        color = if (netCents >= 0L) incomeColor else expenseColor,
       )
     }
   }

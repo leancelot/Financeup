@@ -3,19 +3,30 @@ package com.example.ui
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.result.IntentSenderRequest
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.core.ai.ExtractedTransactionData
+import com.example.core.ai.TransactionAiExtractor
 import com.example.core.drive.DriveAuthorizationState
 import com.example.core.drive.DriveBackupScheduler
+import com.example.core.export.ReportExporter
+import com.example.core.model.AccountWithBalance
+import com.example.core.model.BudgetAlert
+import com.example.core.model.CardInvoiceSummary
 import com.example.core.model.Category
+import com.example.core.model.CreditCard
 import com.example.core.model.CustomPastelColor
 import com.example.core.model.PastelPalettePreset
 import com.example.core.model.PendingNotification
+import com.example.core.model.SavingsGoal
 import com.example.core.model.ThemeMode
 import com.example.core.model.Transaction
+import com.example.core.model.TransactionType
 import com.example.core.model.UserPreferences
+import com.example.core.model.WalletAccount
 import com.example.core.notifications.BankNotificationParser
 import com.example.core.result.AppError
 import com.example.core.result.AppResult
@@ -24,6 +35,7 @@ import com.example.core.util.DateUtils
 import com.example.di.AppContainer
 import com.example.service.ReminderScheduler
 import com.example.ui.components.CategorySpendSlice
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,15 +50,19 @@ import kotlinx.coroutines.launch
 
 enum class TransactionFilterMode(val labelPt: String) {
   ALL("Todas"),
-  PAID("Pagas"),
+  EXPENSES("Despesas"),
+  INCOME("Receitas"),
   UNPAID("A pagar"),
-  RECURRING("Recorrentes"),
+  INSTALLMENTS("Parceladas"),
 }
 
 data class FinanceUiState(
   val selectedYear: Int = DateUtils.currentYearMonth().first,
   val selectedMonth: Int = DateUtils.currentYearMonth().second,
   val categories: List<Category> = emptyList(),
+  val accounts: List<WalletAccount> = emptyList(),
+  val cards: List<CreditCard> = emptyList(),
+  val goals: List<SavingsGoal> = emptyList(),
   val monthTransactions: List<Transaction> = emptyList(),
   val allTransactions: List<Transaction> = emptyList(),
   val upcomingDueTransactions: List<Transaction> = emptyList(),
@@ -59,27 +75,98 @@ data class FinanceUiState(
   val filterCategoryId: Long? = null,
   val selectedChartCategoryId: Long? = null,
   val isDriveBusy: Boolean = false,
+  val isAiBusy: Boolean = false,
+  val aiStatusMessage: String? = null,
+  val aiErrorMessage: String? = null,
+  val refiningPendingId: Long? = null,
 ) {
+  val monthIncomeCents: Long
+    get() = monthTransactions.filter { it.type == TransactionType.INCOME }.sumOf { it.amountCents }
+
+  val monthExpenseCents: Long
+    get() = monthTransactions.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amountCents }
+
+  val monthNetBalanceCents: Long
+    get() = monthIncomeCents - monthExpenseCents
+
   val monthTotalCents: Long
-    get() = monthTransactions.sumOf { it.amountCents }
+    get() = monthExpenseCents
 
   val monthUnpaidCents: Long
-    get() = monthTransactions.filter { !it.isPaid }.sumOf { it.amountCents }
+    get() = monthTransactions
+      .filter { it.type == TransactionType.EXPENSE && !it.isPaid }
+      .sumOf { it.amountCents }
 
   val totalBudgetCents: Long
     get() = categories.sumOf { it.monthlyBudgetCents }
 
+  val accountsWithBalances: List<AccountWithBalance>
+    get() = accounts.map { account ->
+      val income = allTransactions
+        .filter { it.accountId == account.id && it.type == TransactionType.INCOME && it.isPaid }
+        .sumOf { it.amountCents }
+      val expense = allTransactions
+        .filter { it.accountId == account.id && it.type == TransactionType.EXPENSE && it.isPaid }
+        .sumOf { it.amountCents }
+      AccountWithBalance(
+        account = account,
+        currentBalanceCents = account.initialBalanceCents + income - expense,
+      )
+    }
+
+  val totalWalletsBalanceCents: Long
+    get() = accountsWithBalances.sumOf { it.currentBalanceCents }
+
+  val cardInvoices: List<CardInvoiceSummary>
+    get() = cards.map { card ->
+      val items = monthTransactions.filter { it.cardId == card.id }
+      CardInvoiceSummary(
+        card = card,
+        openAmountCents = items.filter { !it.isPaid }.sumOf { it.amountCents },
+        totalMonthAmountCents = items.sumOf { it.amountCents },
+        items = items,
+      )
+    }
+
+  val budgetAlerts: List<BudgetAlert>
+    get() {
+      val spentByCat = monthTransactions
+        .filter { it.type == TransactionType.EXPENSE }
+        .groupBy { it.categoryId }
+        .mapValues { (_, txs) -> txs.sumOf { it.amountCents } }
+
+      return categories
+        .filter { it.monthlyBudgetCents > 0L }
+        .mapNotNull { cat ->
+          val spent = spentByCat[cat.id] ?: 0L
+          val ratio = spent.toFloat() / cat.monthlyBudgetCents.toFloat()
+          if (ratio >= 0.80f) {
+            BudgetAlert(
+              category = cat,
+              spentCents = spent,
+              budgetCents = cat.monthlyBudgetCents,
+              ratio = ratio,
+            )
+          } else {
+            null
+          }
+        }
+        .sortedByDescending { it.ratio }
+    }
+
   val categorySlices: List<CategorySpendSlice>
     get() {
-      if (monthTotalCents <= 0L) return emptyList()
-      val grouped = monthTransactions.groupBy { it.categoryId }
+      val expenses = monthTransactions.filter { it.type == TransactionType.EXPENSE }
+      val totalExpenses = expenses.sumOf { it.amountCents }
+      if (totalExpenses <= 0L) return emptyList()
+      val grouped = expenses.groupBy { it.categoryId }
       return categories.mapNotNull { cat ->
         val sum = grouped[cat.id]?.sumOf { it.amountCents } ?: 0L
         if (sum > 0L) {
           CategorySpendSlice(
             category = cat,
             totalCents = sum,
-            share = (sum.toFloat() / monthTotalCents.toFloat()).coerceIn(0f, 1f),
+            share = (sum.toFloat() / totalExpenses.toFloat()).coerceIn(0f, 1f),
           )
         } else {
           null
@@ -90,7 +177,9 @@ data class FinanceUiState(
   val dailySpendingTotals: List<Pair<Int, Long>>
     get() {
       val daysCount = DateUtils.daysInMonth(selectedYear, selectedMonth)
-      val byDay = monthTransactions.groupBy { DateUtils.dayOfMonth(it.dateMillis) }
+      val byDay = monthTransactions
+        .filter { it.type == TransactionType.EXPENSE }
+        .groupBy { DateUtils.dayOfMonth(it.dateMillis) }
       return (1..daysCount).map { day ->
         day to (byDay[day]?.sumOf { it.amountCents } ?: 0L)
       }
@@ -107,9 +196,10 @@ data class FinanceUiState(
 
         val matchesFilter = when (filterMode) {
           TransactionFilterMode.ALL -> true
-          TransactionFilterMode.PAID -> tx.isPaid
-          TransactionFilterMode.UNPAID -> !tx.isPaid
-          TransactionFilterMode.RECURRING -> tx.recurrence.name != "NONE"
+          TransactionFilterMode.EXPENSES -> tx.type == TransactionType.EXPENSE
+          TransactionFilterMode.INCOME -> tx.type == TransactionType.INCOME
+          TransactionFilterMode.UNPAID -> tx.type == TransactionType.EXPENSE && !tx.isPaid
+          TransactionFilterMode.INSTALLMENTS -> tx.installmentTotal > 1
         }
 
         val matchesCategory = filterCategoryId == null || tx.categoryId == filterCategoryId
@@ -140,6 +230,7 @@ class FinanceViewModel(
   private val prefsRepo = container.preferencesRepository
   private val driveAuth = container.driveAuthManager
   private val driveRepo = container.driveBackupRepository
+  private val aiExtractor = container.transactionAiExtractor
 
   private val selectedYearMonth = MutableStateFlow(DateUtils.currentYearMonth())
   private val searchQuery = MutableStateFlow("")
@@ -147,6 +238,10 @@ class FinanceViewModel(
   private val filterCategoryId = MutableStateFlow<Long?>(null)
   private val selectedChartCategoryId = MutableStateFlow<Long?>(null)
   private val isDriveBusy = MutableStateFlow(false)
+  private val isAiBusy = MutableStateFlow(false)
+  private val aiStatusMessage = MutableStateFlow<String?>(null)
+  private val aiErrorMessage = MutableStateFlow<String?>(null)
+  private val refiningPendingId = MutableStateFlow<Long?>(null)
   private var pendingDriveAction: DriveActionKind? = null
 
   private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 8)
@@ -168,7 +263,16 @@ class FinanceViewModel(
     previousMonthTransactionsFlow,
     financeRepo.observeUpcomingDueTransactions(),
   ) { ym, categories, monthTx, prevMonthTx, upcoming ->
-    CoreTuple(ym, categories, monthTx, prevMonthTx.sumOf { it.amountCents }, upcoming)
+    val prevExpense = prevMonthTx.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amountCents }
+    CoreTuple(ym, categories, monthTx, prevExpense, upcoming)
+  }
+
+  private val portfoliosFlow = combine(
+    financeRepo.observeWalletAccounts(),
+    financeRepo.observeCreditCards(),
+    financeRepo.observeSavingsGoals(),
+  ) { accounts, cards, goals ->
+    PortfolioTuple(accounts, cards, goals)
   }
 
   private val secondaryDataFlow = combine(
@@ -190,15 +294,29 @@ class FinanceViewModel(
     FilterTuple(query, mode, catFilter, chartCat, driveBusy)
   }
 
+  private val aiDataFlow = combine(
+    isAiBusy,
+    aiStatusMessage,
+    aiErrorMessage,
+    refiningPendingId,
+  ) { busy, status, err, refiningId ->
+    AiTuple(busy, status, err, refiningId)
+  }
+
   val uiState: StateFlow<FinanceUiState> = combine(
     coreDataFlow,
+    portfoliosFlow,
     secondaryDataFlow,
     filterDataFlow,
-  ) { core, secondary, filter ->
+    aiDataFlow,
+  ) { core, portfolio, secondary, filter, ai ->
     FinanceUiState(
       selectedYear = core.ym.first,
       selectedMonth = core.ym.second,
       categories = core.categories,
+      accounts = portfolio.accounts,
+      cards = portfolio.cards,
+      goals = portfolio.goals,
       monthTransactions = core.monthTx,
       allTransactions = secondary.allTx,
       upcomingDueTransactions = core.upcoming,
@@ -211,6 +329,10 @@ class FinanceViewModel(
       filterCategoryId = filter.catFilter,
       selectedChartCategoryId = filter.chartCat,
       isDriveBusy = filter.driveBusy,
+      isAiBusy = ai.busy,
+      aiStatusMessage = ai.status,
+      aiErrorMessage = ai.error,
+      refiningPendingId = ai.refiningId,
     )
   }.stateIn(
     scope = viewModelScope,
@@ -262,12 +384,44 @@ class FinanceViewModel(
     }
   }
 
+  fun updateCategoryBudget(categoryId: Long, budgetCents: Long) {
+    viewModelScope.launch {
+      when (val result = financeRepo.updateCategoryBudget(categoryId, budgetCents)) {
+        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Orçamento atualizado."))
+        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
+      }
+    }
+  }
+
   fun saveTransaction(transaction: Transaction) {
     viewModelScope.launch {
       when (val result = financeRepo.saveTransaction(transaction)) {
         is AppResult.Success -> {
           ReminderScheduler.checkNow(appContext)
-          _events.tryEmit(UiEvent.ShowMessage("Despesa salva com sucesso."))
+          val label = if (transaction.type == TransactionType.INCOME) "Receita salva com sucesso." else "Despesa salva com sucesso."
+          _events.tryEmit(UiEvent.ShowMessage(label))
+        }
+        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
+      }
+    }
+  }
+
+  fun saveTransactionWithOptions(
+    base: Transaction,
+    totalCents: Long,
+    installmentCount: Int,
+    cardId: Long?,
+  ) {
+    viewModelScope.launch {
+      when (val result = financeRepo.saveTransactionOrInstallments(base, totalCents, installmentCount, cardId)) {
+        is AppResult.Success -> {
+          ReminderScheduler.checkNow(appContext)
+          val msg = when {
+            result.data > 1 -> "Compra parcelada salva em ${result.data} parcelas!"
+            base.type == TransactionType.INCOME -> "Receita salva com sucesso."
+            else -> "Despesa salva com sucesso."
+          }
+          _events.tryEmit(UiEvent.ShowMessage(msg))
         }
         is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
       }
@@ -279,7 +433,7 @@ class FinanceViewModel(
       val nextPaid = !transaction.isPaid
       when (val result = financeRepo.togglePaidStatus(transaction.id, nextPaid)) {
         is AppResult.Success -> {
-          val msg = if (nextPaid) "Conta marcada como paga!" else "Conta marcada como pendente."
+          val msg = if (nextPaid) "Lançamento marcado como quitado!" else "Lançamento marcado como pendente."
           _events.tryEmit(UiEvent.ShowMessage(msg))
         }
         is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
@@ -292,7 +446,7 @@ class FinanceViewModel(
       when (val result = financeRepo.deleteTransaction(transaction.id)) {
         is AppResult.Success -> {
           val removed = result.data ?: transaction
-          _events.tryEmit(UiEvent.ShowUndoDelete("Despesa \"${removed.title}\" removida.", removed))
+          _events.tryEmit(UiEvent.ShowUndoDelete("Lançamento \"${removed.title}\" removido.", removed))
         }
         is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
       }
@@ -302,7 +456,80 @@ class FinanceViewModel(
   fun undoDelete(transaction: Transaction) {
     viewModelScope.launch {
       when (val result = financeRepo.restoreDeletedTransaction(transaction)) {
-        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Despesa restaurada."))
+        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Lançamento restaurado."))
+        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
+      }
+    }
+  }
+
+  fun saveWalletAccount(account: WalletAccount) {
+    viewModelScope.launch {
+      when (val result = financeRepo.saveWalletAccount(account)) {
+        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Conta \"${account.name}\" salva."))
+        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
+      }
+    }
+  }
+
+  fun deleteWalletAccount(accountId: Long) {
+    viewModelScope.launch {
+      when (val result = financeRepo.deleteWalletAccount(accountId)) {
+        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Conta removida."))
+        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
+      }
+    }
+  }
+
+  fun saveCreditCard(card: CreditCard) {
+    viewModelScope.launch {
+      when (val result = financeRepo.saveCreditCard(card)) {
+        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Cartão \"${card.name}\" salvo."))
+        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
+      }
+    }
+  }
+
+  fun deleteCreditCard(cardId: Long) {
+    viewModelScope.launch {
+      when (val result = financeRepo.deleteCreditCard(cardId)) {
+        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Cartão removido."))
+        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
+      }
+    }
+  }
+
+  fun payCardInvoice(cardId: Long, paidFromAccountId: Long?) {
+    viewModelScope.launch {
+      val (year, month) = selectedYearMonth.value
+      when (val result = financeRepo.payCardInvoice(cardId, year, month, paidFromAccountId)) {
+        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Fatura do mês marcada como paga!"))
+        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
+      }
+    }
+  }
+
+  fun saveSavingsGoal(goal: SavingsGoal) {
+    viewModelScope.launch {
+      when (val result = financeRepo.saveSavingsGoal(goal)) {
+        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Meta \"${goal.title}\" salva."))
+        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
+      }
+    }
+  }
+
+  fun contributeToGoal(goalId: Long, amountCents: Long, fromAccountId: Long?) {
+    viewModelScope.launch {
+      when (val result = financeRepo.contributeToGoal(goalId, amountCents, fromAccountId)) {
+        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Aporte registrado na meta!"))
+        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
+      }
+    }
+  }
+
+  fun deleteSavingsGoal(goalId: Long) {
+    viewModelScope.launch {
+      when (val result = financeRepo.deleteSavingsGoal(goalId)) {
+        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Meta removida."))
         is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
       }
     }
@@ -313,6 +540,29 @@ class FinanceViewModel(
       when (val result = financeRepo.approvePendingNotification(pending.id, editedTransaction)) {
         is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Lançamento aprovado e salvo!"))
         is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
+      }
+    }
+  }
+
+  fun approvePendingWithOptions(
+    pending: PendingNotification,
+    base: Transaction,
+    totalCents: Long,
+    installmentCount: Int,
+    cardId: Long?,
+  ) {
+    if (installmentCount <= 1 && cardId == null) {
+      approvePending(pending, base.copy(amountCents = totalCents))
+      return
+    }
+    viewModelScope.launch {
+      when (val saveRes = financeRepo.saveTransactionOrInstallments(base, totalCents, installmentCount, cardId)) {
+        is AppResult.Success -> {
+          financeRepo.dismissPendingNotification(pending.id)
+          ReminderScheduler.checkNow(appContext)
+          _events.tryEmit(UiEvent.ShowMessage("Lançamento aprovado e salvo em ${saveRes.data} parcela(s)!"))
+        }
+        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(saveRes.error.toUserMessage(appContext)))
       }
     }
   }
@@ -354,6 +604,204 @@ class FinanceViewModel(
     }
   }
 
+  fun clearAiError() {
+    aiErrorMessage.value = null
+  }
+
+  fun extractTransactionFromReceiptUri(
+    uri: Uri,
+    onExtracted: (ExtractedTransactionData) -> Unit,
+  ) {
+    if (isAiBusy.value) return
+    val categoriesSnapshot = uiState.value.categories
+    viewModelScope.launch {
+      isAiBusy.value = true
+      aiErrorMessage.value = null
+      aiStatusMessage.value = "Lendo comprovante com OCR e IA..."
+      try {
+        val bitmap = TransactionAiExtractor.decodeReceiptBitmap(appContext, uri)
+        val extracted = aiExtractor.extractFromReceiptBitmap(bitmap, categoriesSnapshot)
+        onExtracted(extracted)
+        _events.tryEmit(UiEvent.ShowMessage("Dados extraídos: ${extracted.merchantName}"))
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        aiErrorMessage.value = formatAiErrorMessage(e)
+      } finally {
+        isAiBusy.value = false
+        aiStatusMessage.value = null
+      }
+    }
+  }
+
+  fun extractTransactionFromText(
+    rawText: String,
+    onExtracted: (ExtractedTransactionData) -> Unit,
+  ) {
+    if (isAiBusy.value) return
+    val categoriesSnapshot = uiState.value.categories
+    viewModelScope.launch {
+      isAiBusy.value = true
+      aiErrorMessage.value = null
+      aiStatusMessage.value = "Interpretando texto financeiro com IA..."
+      try {
+        val extracted = aiExtractor.extractFromText(rawText, sourceHint = null, categories = categoriesSnapshot)
+        onExtracted(extracted)
+        _events.tryEmit(UiEvent.ShowMessage("Dados extraídos: ${extracted.merchantName}"))
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        aiErrorMessage.value = formatAiErrorMessage(e)
+      } finally {
+        isAiBusy.value = false
+        aiStatusMessage.value = null
+      }
+    }
+  }
+
+  fun scanReceiptIntoPendingQueue(uri: Uri) {
+    if (isAiBusy.value) return
+    val categoriesSnapshot = uiState.value.categories
+    viewModelScope.launch {
+      isAiBusy.value = true
+      aiErrorMessage.value = null
+      aiStatusMessage.value = "Escaneando cupom para a fila..."
+      try {
+        val bitmap = TransactionAiExtractor.decodeReceiptBitmap(appContext, uri)
+        val extracted = aiExtractor.extractFromReceiptBitmap(bitmap, categoriesSnapshot)
+        val now = System.currentTimeMillis()
+        val pending = PendingNotification(
+          packageName = "ai.ocr.receipt",
+          appDisplayName = "OCR • IA",
+          title = extracted.merchantName,
+          snippet = extracted.notes.ifBlank { "Extraído automaticamente de imagem (${extracted.categoryName})" },
+          detectedAmountCents = extracted.amountCents,
+          detectedType = extracted.transactionType,
+          suggestedCategoryId = extracted.categoryId,
+          receivedAtMillis = extracted.dateMillis ?: now,
+          dedupKey = "ai-ocr-$now-${extracted.amountCents}",
+        )
+        when (val res = financeRepo.enqueueNotification(pending)) {
+          is AppResult.Success -> _events.tryEmit(
+            UiEvent.ShowMessage("Comprovante \"${extracted.merchantName}\" adicionado para aprovação!"),
+          )
+          is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
+        }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        val msg = formatAiErrorMessage(e)
+        aiErrorMessage.value = msg
+        _events.tryEmit(UiEvent.ShowMessage(msg))
+      } finally {
+        isAiBusy.value = false
+        aiStatusMessage.value = null
+      }
+    }
+  }
+
+  fun refinePendingWithAi(pending: PendingNotification) {
+    if (refiningPendingId.value != null || isAiBusy.value) return
+    val categoriesSnapshot = uiState.value.categories
+    viewModelScope.launch {
+      refiningPendingId.value = pending.id
+      aiErrorMessage.value = null
+      try {
+        val raw = buildString {
+          appendLine("Banco/App: ${pending.appDisplayName}")
+          appendLine("Título atual: ${pending.title}")
+          appendLine("Conteúdo completo: ${pending.snippet}")
+        }
+        val extracted = aiExtractor.extractFromText(
+          rawText = raw,
+          sourceHint = pending.appDisplayName,
+          categories = categoriesSnapshot,
+        )
+        val updated = pending.copy(
+          title = extracted.merchantName,
+          detectedAmountCents = extracted.amountCents,
+          detectedType = extracted.transactionType,
+          suggestedCategoryId = extracted.categoryId,
+          snippet = if (extracted.notes.isNotBlank() && !pending.snippet.contains(extracted.notes, ignoreCase = true)) {
+            "${pending.snippet} • ${extracted.notes}"
+          } else {
+            pending.snippet
+          },
+        )
+        when (val res = financeRepo.updatePendingNotification(updated)) {
+          is AppResult.Success -> _events.tryEmit(
+            UiEvent.ShowMessage("Refinado com IA: ${extracted.merchantName} (${extracted.categoryName})"),
+          )
+          is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
+        }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        val msg = formatAiErrorMessage(e)
+        aiErrorMessage.value = msg
+        _events.tryEmit(UiEvent.ShowMessage(msg))
+      } finally {
+        refiningPendingId.value = null
+      }
+    }
+  }
+
+  private fun formatAiErrorMessage(error: Throwable): String {
+    val raw = error.message.orEmpty()
+    return when {
+      raw.contains("network", ignoreCase = true) ||
+        raw.contains("unable to resolve", ignoreCase = true) ||
+        raw.contains("timeout", ignoreCase = true) ->
+        "Não foi possível conectar ao serviço de IA. Verifique sua internet e tente novamente."
+      raw.contains("429") || raw.contains("quota", ignoreCase = true) ->
+        "Limite temporário de leituras por IA atingido. Tente novamente em instantes."
+      raw.isNotBlank() -> "Falha na leitura inteligente: ${raw.take(120)}"
+      else -> "Não foi possível extrair os dados do comprovante."
+    }
+  }
+
+  fun exportCsv(uri: Uri) {
+    val snapshot = uiState.value
+    val monthLabel = DateUtils.formatMonthYear(snapshot.selectedYear, snapshot.selectedMonth)
+    viewModelScope.launch {
+      when (
+        val res = ReportExporter.exportCsvToUri(
+          context = appContext,
+          uri = uri,
+          monthLabel = monthLabel,
+          transactions = snapshot.monthTransactions,
+          categories = snapshot.categories,
+          accounts = snapshot.accounts,
+          cards = snapshot.cards,
+        )
+      ) {
+        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Relatório CSV salvo com sucesso!"))
+        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
+      }
+    }
+  }
+
+  fun exportPdf(uri: Uri) {
+    val snapshot = uiState.value
+    val monthLabel = DateUtils.formatMonthYear(snapshot.selectedYear, snapshot.selectedMonth)
+    viewModelScope.launch {
+      when (
+        val res = ReportExporter.exportPdfToUri(
+          context = appContext,
+          uri = uri,
+          monthLabel = monthLabel,
+          transactions = snapshot.monthTransactions,
+          categories = snapshot.categories,
+          accounts = snapshot.accounts,
+          cards = snapshot.cards,
+        )
+      ) {
+        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Relatório PDF salvo com sucesso!"))
+        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
+      }
+    }
+  }
+
   fun setThemeMode(mode: ThemeMode) {
     viewModelScope.launch { prefsRepo.setThemeMode(mode) }
   }
@@ -364,6 +812,18 @@ class FinanceViewModel(
 
   fun setCustomColor(color: CustomPastelColor) {
     viewModelScope.launch { prefsRepo.setCustomColor(color) }
+  }
+
+  fun setBiometricLockEnabled(enabled: Boolean) {
+    viewModelScope.launch {
+      prefsRepo.setBiometricLockEnabled(enabled)
+      val msg = if (enabled) "Bloqueio por biometria/PIN ativado." else "Bloqueio do aplicativo desativado."
+      _events.tryEmit(UiEvent.ShowMessage(msg))
+    }
+  }
+
+  fun emitMessage(message: String) {
+    _events.tryEmit(UiEvent.ShowMessage(message))
   }
 
   fun toggleMonitoredApp(packageName: String, enabled: Boolean) {
@@ -457,7 +917,7 @@ class FinanceViewModel(
         DriveActionKind.RESTORE_NOW -> {
           when (val res = driveRepo.restoreBackupWithToken(accessToken)) {
             is AppResult.Success -> _events.tryEmit(
-              UiEvent.ShowMessage("Restauração concluída: ${res.data} despesas carregadas."),
+              UiEvent.ShowMessage("Restauração concluída: ${res.data} lançamentos carregados."),
             )
             is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
           }
@@ -483,6 +943,12 @@ class FinanceViewModel(
     val upcoming: List<Transaction>,
   )
 
+  private data class PortfolioTuple(
+    val accounts: List<WalletAccount>,
+    val cards: List<CreditCard>,
+    val goals: List<SavingsGoal>,
+  )
+
   private data class SecondaryTuple(
     val pendingList: List<PendingNotification>,
     val pendingCount: Int,
@@ -496,6 +962,13 @@ class FinanceViewModel(
     val catFilter: Long?,
     val chartCat: Long?,
     val driveBusy: Boolean,
+  )
+
+  private data class AiTuple(
+    val busy: Boolean,
+    val status: String?,
+    val error: String?,
+    val refiningId: Long?,
   )
 
   class Factory(

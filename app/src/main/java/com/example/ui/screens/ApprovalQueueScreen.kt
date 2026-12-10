@@ -1,7 +1,12 @@
 package com.example.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,17 +20,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,10 +46,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.core.model.PendingNotification
+import com.example.core.model.TransactionType
 import com.example.core.util.CurrencyFormatter
 import com.example.core.util.DateUtils
 import com.example.ui.FinanceUiState
@@ -49,7 +61,7 @@ import com.example.ui.components.PastelOutlinedButton
 import com.example.ui.components.PastelPrimaryButton
 import com.example.ui.components.PastelTonalButton
 import com.example.ui.components.StatusPill
-import com.example.ui.theme.PastelTokens
+import com.example.ui.theme.LocalSunsetAtmosphere
 
 @Composable
 fun ApprovalQueueScreen(
@@ -60,35 +72,58 @@ fun ApprovalQueueScreen(
   onEditBeforeApprove: (PendingNotification) -> Unit,
   onDismissPending: (PendingNotification) -> Unit,
   onSimulatePush: (packageName: String, title: String, body: String) -> Unit,
+  onScanReceiptToQueue: (Uri) -> Unit = {},
+  onRefinePendingWithAi: (PendingNotification) -> Unit = {},
+  onClearAiError: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
+  val atmosphere = LocalSunsetAtmosphere.current
   var showSimulator by remember { mutableStateOf(false) }
-  var simText by remember { mutableStateOf("Compra de R$ 64,90 aprovada em Mercado Central via Pix") }
+  var simText by remember { mutableStateOf("Compra de R$ 64,90 aprovada em FARMACIA SAO PAULO via Pix") }
+
+  val receiptPickerLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.PickVisualMedia(),
+  ) { uri ->
+    if (uri != null) {
+      onScanReceiptToQueue(uri)
+    }
+  }
 
   LazyColumn(
     modifier = modifier.fillMaxSize(),
     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-    verticalArrangement = Arrangement.spacedBy(14.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
     item {
-      Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Fila de aprovação", style = MaterialTheme.typography.headlineSmall)
+      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+          Box(
+            modifier = Modifier
+              .size(8.dp)
+              .clip(RoundedCornerShape(3.dp))
+              .background(
+                Brush.linearGradient(
+                  listOf(atmosphere.orbDuskRose, atmosphere.orbTwilightLavender),
+                ),
+              ),
+          )
+          Text("Fila de aprovação", style = MaterialTheme.typography.headlineSmall)
+        }
         Text(
-          text = "Notificações de bancos e maquininhas aparecem aqui para você revisar antes de salvar nos gastos.",
-          style = MaterialTheme.typography.bodyMedium,
+          text = "Notificações de bancos, maquininhas e cupons escaneados por OCR/IA aparecem aqui para você revisar antes de salvar.",
+          style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
       }
     }
 
-    // Status do leitor de notificacoes
+    // Status do leitor de notificacoes + atalho de leitura OCR/IA
     item {
       PastelCard(
-        containerColor = if (isListenerPermissionGranted) {
-          MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-        } else {
-          PastelTokens.WarningContainerLight
-        },
+        glowAccent = if (isListenerPermissionGranted) atmosphere.orbAccent else atmosphere.warning,
       ) {
         Column(
           modifier = Modifier
@@ -100,11 +135,22 @@ fun ApprovalQueueScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
           ) {
-            Icon(
-              Icons.Rounded.NotificationsActive,
-              contentDescription = null,
-              tint = if (isListenerPermissionGranted) PastelTokens.SuccessPastel else PastelTokens.WarningPastel,
-            )
+            Box(
+              modifier = Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(
+                  if (isListenerPermissionGranted) atmosphere.successContainer else atmosphere.warningContainer,
+                ),
+              contentAlignment = Alignment.Center,
+            ) {
+              Icon(
+                Icons.Rounded.NotificationsActive,
+                contentDescription = null,
+                tint = if (isListenerPermissionGranted) atmosphere.success else atmosphere.warning,
+                modifier = Modifier.size(19.dp),
+              )
+            }
             Column(modifier = Modifier.weight(1f)) {
               Text(
                 text = if (isListenerPermissionGranted) {
@@ -118,7 +164,7 @@ fun ApprovalQueueScreen(
                 text = if (isListenerPermissionGranted) {
                   "Monitorando ${state.preferences.monitoredPackages.size} app(s) selecionado(s)."
                 } else {
-                  "Libere o acesso às notificações do Android para ler alertas da Caixa, InfinitePay e outros bancos."
+                  "Libere o acesso às notificações do Android para ler alertas de bancos e maquininhas."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -128,18 +174,78 @@ fun ApprovalQueueScreen(
 
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PastelTonalButton(
-              text = if (isListenerPermissionGranted) "Gerenciar permissão" else "Ativar captura",
+              text = if (isListenerPermissionGranted) "Permissão" else "Ativar captura",
               onClick = onOpenListenerSettings,
               modifier = Modifier
                 .weight(1f)
                 .testTag("open_listener_settings_button"),
             )
-            PastelOutlinedButton(
-              text = "Testar leitor",
-              icon = Icons.Rounded.Science,
-              onClick = { showSimulator = !showSimulator },
-              modifier = Modifier.testTag("toggle_push_simulator_button"),
+            PastelTonalButton(
+              text = "Ler cupom (IA)",
+              icon = Icons.Rounded.DocumentScanner,
+              enabled = !state.isAiBusy,
+              onClick = {
+                receiptPickerLauncher.launch(
+                  PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                )
+              },
+              modifier = Modifier
+                .weight(1f)
+                .testTag("scan_receipt_queue_button"),
             )
+          }
+
+          PastelOutlinedButton(
+            text = "Testar leitor de notificações",
+            icon = Icons.Rounded.Science,
+            onClick = { showSimulator = !showSimulator },
+            modifier = Modifier
+              .fillMaxWidth()
+              .testTag("toggle_push_simulator_button"),
+          )
+
+          AnimatedVisibility(visible = state.isAiBusy) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+              LinearProgressIndicator(
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .clip(RoundedCornerShape(3.dp)),
+              )
+              Text(
+                text = state.aiStatusMessage ?: "Processando leitura inteligente...",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+              )
+            }
+          }
+
+          AnimatedVisibility(visible = state.aiErrorMessage != null) {
+            state.aiErrorMessage?.let { errMsg ->
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .clip(RoundedCornerShape(8.dp))
+                  .background(atmosphere.dangerContainer)
+                  .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+              ) {
+                Text(
+                  text = errMsg,
+                  style = MaterialTheme.typography.bodySmall,
+                  color = atmosphere.danger,
+                  modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onClearAiError) {
+                  Icon(
+                    Icons.Rounded.Close,
+                    contentDescription = "Fechar aviso",
+                    tint = atmosphere.danger,
+                  )
+                }
+              }
+            }
           }
 
           AnimatedVisibility(visible = showSimulator) {
@@ -152,25 +258,38 @@ fun ApprovalQueueScreen(
                 value = simText,
                 onValueChange = { simText = it },
                 label = { Text("Texto da notificação") },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(8.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                  focusedContainerColor = atmosphere.glassElevated.copy(alpha = 0.65f),
+                  unfocusedContainerColor = atmosphere.glassSurface.copy(alpha = 0.55f),
+                  unfocusedBorderColor = atmosphere.glassBorderBottom,
+                  focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                  unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                  focusedLabelColor = MaterialTheme.colorScheme.primary,
+                  unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
                 modifier = Modifier.fillMaxWidth(),
               )
-              Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 TextButton(
                   onClick = {
                     onSimulatePush("br.com.gabba.Caixa", "CAIXA • Pix enviado", simText)
                   },
-                ) { Text("Testar Caixa") }
+                ) { Text("Caixa (Saída)") }
                 TextButton(
                   onClick = {
-                    onSimulatePush("cl.infinitepay.app", "InfinitePay • Pagamento", simText)
+                    onSimulatePush(
+                      "cl.infinitepay.app",
+                      "InfinitePay • Venda aprovada",
+                      "Venda aprovada no valor de R$ 245,00 via Pix",
+                    )
                   },
-                ) { Text("Testar InfinitePay") }
+                ) { Text("InfinitePay (Entrada)") }
                 TextButton(
                   onClick = {
                     onSimulatePush("com.nu.production", "Nubank • Compra", simText)
                   },
-                ) { Text("Testar Nubank") }
+                ) { Text("Nubank") }
               }
             }
           }
@@ -182,14 +301,18 @@ fun ApprovalQueueScreen(
       item {
         PastelEmptyState(
           title = "Tudo revisado por aqui",
-          subtitle = "Quando uma notificação de compra ou pagamento chegar de um app habilitado, ela aparecerá nesta fila.",
+          subtitle = "Quando uma notificação chegar ou você escanear um comprovante, ela aparecerá nesta fila.",
           showIllustration = true,
         )
       }
     } else {
       items(state.pendingNotifications, key = { it.id }) { item ->
         val category = state.categories.firstOrNull { it.id == item.suggestedCategoryId }
+        val isIncome = item.detectedType == TransactionType.INCOME
+        val isRefiningThis = state.refiningPendingId == item.id
+
         PastelCard(
+          glowAccent = if (isIncome) atmosphere.orbAccent else atmosphere.orbDuskRose,
           modifier = Modifier
             .fillMaxWidth()
             .testTag("pending_card_${item.id}"),
@@ -203,11 +326,18 @@ fun ApprovalQueueScreen(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-              StatusPill(
-                label = item.appDisplayName,
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-              )
+              Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                StatusPill(
+                  label = item.appDisplayName,
+                  containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                  contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+                StatusPill(
+                  label = item.detectedType.labelPt,
+                  containerColor = if (isIncome) atmosphere.successContainer else atmosphere.warningContainer,
+                  contentColor = if (isIncome) atmosphere.success else atmosphere.warning,
+                )
+              }
               Text(
                 text = DateUtils.formatDateTime(item.receivedAtMillis),
                 style = MaterialTheme.typography.labelSmall,
@@ -234,16 +364,19 @@ fun ApprovalQueueScreen(
                 )
               }
               Text(
-                text = CurrencyFormatter.formatCents(item.detectedAmountCents),
+                text = if (isIncome) "+ ${CurrencyFormatter.formatCents(item.detectedAmountCents)}"
+                else CurrencyFormatter.formatCents(item.detectedAmountCents),
                 style = MaterialTheme.typography.headlineSmall,
+                color = if (isIncome) atmosphere.success else MaterialTheme.colorScheme.onSurface,
               )
             }
 
             Box(
               modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                .clip(RoundedCornerShape(8.dp))
+                .background(atmosphere.glassElevated.copy(alpha = 0.55f))
+                .border(0.75.dp, atmosphere.glassBorderBottom, RoundedCornerShape(8.dp))
                 .padding(10.dp),
             ) {
               Text(
@@ -258,6 +391,7 @@ fun ApprovalQueueScreen(
             Row(
               modifier = Modifier.fillMaxWidth(),
               horizontalArrangement = Arrangement.spacedBy(8.dp),
+              verticalAlignment = Alignment.CenterVertically,
             ) {
               PastelPrimaryButton(
                 text = "Aprovar",
@@ -280,11 +414,41 @@ fun ApprovalQueueScreen(
                 modifier = Modifier.testTag("dismiss_pending_${item.id}"),
               )
             }
+
+            // Botao dedicado para refinar estabelecimento, valor e categoria usando IA
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.End,
+              verticalAlignment = Alignment.CenterVertically,
+            ) {
+              TextButton(
+                enabled = !isRefiningThis && state.refiningPendingId == null,
+                onClick = { onRefinePendingWithAi(item) },
+                modifier = Modifier.testTag("refine_pending_ai_${item.id}"),
+              ) {
+                if (isRefiningThis) {
+                  CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                  )
+                  Spacer(Modifier.size(8.dp))
+                  Text("Refinando com IA...")
+                } else {
+                  Icon(
+                    Icons.Rounded.AutoAwesome,
+                    contentDescription = "Refinar com IA",
+                    modifier = Modifier.size(16.dp),
+                  )
+                  Spacer(Modifier.size(6.dp))
+                  Text("Refinar estabelecimento e categoria (IA)")
+                }
+              }
+            }
           }
         }
       }
     }
 
-    item { Spacer(Modifier.height(80.dp)) }
+    item { Spacer(Modifier.height(88.dp)) }
   }
 }

@@ -25,10 +25,10 @@ val OutfitFontFamily = FontFamily(
 val FinanceTypography = Typography(
   displaySmall = TextStyle(
     fontFamily = OutfitFontFamily,
-    fontWeight = FontWeight.Bold,
+    fontWeight = FontWeight.SemiBold,
     fontSize = 32.sp,
     lineHeight = 38.sp,
-    letterSpacing = (-0.5).sp,
+    letterSpacing = (-0.6).sp,
     fontFeatureSettings = "tnum",
   ),
   headlineMedium = TextStyle(
@@ -36,25 +36,28 @@ val FinanceTypography = Typography(
     fontWeight = FontWeight.SemiBold,
     fontSize = 24.sp,
     lineHeight = 30.sp,
+    letterSpacing = (-0.3).sp,
     fontFeatureSettings = "tnum",
   ),
   headlineSmall = TextStyle(
     fontFamily = PlusJakartaFontFamily,
-    fontWeight = FontWeight.Bold,
-    fontSize = 20.sp,
-    lineHeight = 26.sp,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 19.sp,
+    lineHeight = 25.sp,
+    letterSpacing = (-0.2).sp,
   ),
   titleLarge = TextStyle(
     fontFamily = PlusJakartaFontFamily,
     fontWeight = FontWeight.SemiBold,
     fontSize = 18.sp,
     lineHeight = 24.sp,
+    letterSpacing = (-0.15).sp,
   ),
   titleMedium = TextStyle(
     fontFamily = PlusJakartaFontFamily,
     fontWeight = FontWeight.SemiBold,
-    fontSize = 16.sp,
-    lineHeight = 22.sp,
+    fontSize = 15.sp,
+    lineHeight = 21.sp,
   ),
   titleSmall = TextStyle(
     fontFamily = PlusJakartaFontFamily,
@@ -71,7 +74,7 @@ val FinanceTypography = Typography(
   bodyMedium = TextStyle(
     fontFamily = PlusJakartaFontFamily,
     fontWeight = FontWeight.Normal,
-    fontSize = 14.sp,
+    fontSize = 13.5.sp,
     lineHeight = 20.sp,
   ),
   bodySmall = TextStyle(
@@ -83,19 +86,22 @@ val FinanceTypography = Typography(
   labelLarge = TextStyle(
     fontFamily = PlusJakartaFontFamily,
     fontWeight = FontWeight.SemiBold,
-    fontSize = 14.sp,
-    lineHeight = 20.sp,
+    fontSize = 13.5.sp,
+    lineHeight = 19.sp,
+    letterSpacing = 0.1.sp,
   ),
   labelMedium = TextStyle(
     fontFamily = PlusJakartaFontFamily,
     fontWeight = FontWeight.Medium,
     fontSize = 12.sp,
     lineHeight = 16.sp,
+    letterSpacing = 0.2.sp,
   ),
   labelSmall = TextStyle(
     fontFamily = PlusJakartaFontFamily,
     fontWeight = FontWeight.Medium,
     fontSize = 11.sp,
     lineHeight = 14.sp,
+    letterSpacing = 0.35.sp,
   ),
 )

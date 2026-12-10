@@ -5,9 +5,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,7 +38,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -45,9 +49,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.core.util.CurrencyFormatter
+import com.example.ui.theme.LocalSunsetAtmosphere
 import kotlin.math.roundToLong
 
-private val SlightlyRoundedButtonShape = RoundedCornerShape(14.dp)
+private val MinimalSquaredButtonShape = RoundedCornerShape(8.dp)
+private val MinimalSquaredCardShape = RoundedCornerShape(12.dp)
 
 @Composable
 fun PastelPrimaryButton(
@@ -60,7 +66,7 @@ fun PastelPrimaryButton(
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val scale by animateFloatAsState(
-    targetValue = if (isPressed) 0.97f else 1f,
+    targetValue = if (isPressed) 0.98f else 1f,
     animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
     label = "btnScale",
   )
@@ -69,12 +75,13 @@ fun PastelPrimaryButton(
     onClick = onClick,
     enabled = enabled,
     interactionSource = interactionSource,
-    shape = SlightlyRoundedButtonShape,
-    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+    shape = MinimalSquaredButtonShape,
+    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
     colors = ButtonDefaults.buttonColors(
       containerColor = MaterialTheme.colorScheme.primary,
       contentColor = MaterialTheme.colorScheme.onPrimary,
     ),
+    elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
     modifier = modifier
       .defaultMinSize(minHeight = 48.dp)
       .scale(scale),
@@ -94,13 +101,14 @@ fun PastelTonalButton(
   modifier: Modifier = Modifier,
   icon: ImageVector? = null,
   enabled: Boolean = true,
-  containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+  containerColor: Color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f),
   contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
 ) {
+  val atmosphere = LocalSunsetAtmosphere.current
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val scale by animateFloatAsState(
-    targetValue = if (isPressed) 0.97f else 1f,
+    targetValue = if (isPressed) 0.98f else 1f,
     animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
     label = "tonalScale",
   )
@@ -109,8 +117,9 @@ fun PastelTonalButton(
     onClick = onClick,
     enabled = enabled,
     interactionSource = interactionSource,
-    shape = SlightlyRoundedButtonShape,
-    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+    shape = MinimalSquaredButtonShape,
+    border = BorderStroke(0.75.dp, atmosphere.glassBorderBottom),
+    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
     colors = ButtonDefaults.filledTonalButtonColors(
       containerColor = containerColor,
       contentColor = contentColor,
@@ -135,10 +144,11 @@ fun PastelOutlinedButton(
   icon: ImageVector? = null,
   enabled: Boolean = true,
 ) {
+  val atmosphere = LocalSunsetAtmosphere.current
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val scale by animateFloatAsState(
-    targetValue = if (isPressed) 0.97f else 1f,
+    targetValue = if (isPressed) 0.98f else 1f,
     animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
     label = "outlinedScale",
   )
@@ -147,36 +157,72 @@ fun PastelOutlinedButton(
     onClick = onClick,
     enabled = enabled,
     interactionSource = interactionSource,
-    shape = SlightlyRoundedButtonShape,
+    shape = MinimalSquaredButtonShape,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+    colors = ButtonDefaults.outlinedButtonColors(
+      containerColor = atmosphere.glassSurface.copy(alpha = if (atmosphere.isDark) 0.72f else 0.55f),
+      contentColor = MaterialTheme.colorScheme.onSurface,
+    ),
+    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
     modifier = modifier
       .defaultMinSize(minHeight = 48.dp)
       .scale(scale),
   ) {
     if (icon != null) {
       Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-      Spacer(Modifier.width(8.dp))
+      if (text.isNotEmpty()) Spacer(Modifier.width(8.dp))
     }
-    Text(text, style = MaterialTheme.typography.labelLarge)
+    if (text.isNotEmpty()) {
+      Text(text, style = MaterialTheme.typography.labelLarge)
+    }
   }
 }
 
 @Composable
 fun PastelCard(
   modifier: Modifier = Modifier,
-  containerColor: Color = MaterialTheme.colorScheme.surface,
-  borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
+  containerColor: Color? = null,
+  borderColor: Color? = null,
+  shape: Shape = MinimalSquaredCardShape,
+  glowAccent: Color? = null,
   content: @Composable () -> Unit,
 ) {
+  val atmosphere = LocalSunsetAtmosphere.current
+  val resolvedContainer = containerColor ?: atmosphere.glassSurface
+  val borderBrush = if (borderColor != null) {
+    Brush.verticalGradient(listOf(borderColor, borderColor.copy(alpha = 0.4f)))
+  } else {
+    Brush.verticalGradient(listOf(atmosphere.glassBorderTop, atmosphere.glassBorderBottom))
+  }
+
   Card(
     modifier = modifier,
-    shape = MaterialTheme.shapes.large,
-    colors = CardDefaults.cardColors(containerColor = containerColor),
-    border = BorderStroke(1.dp, borderColor),
+    shape = shape,
+    colors = CardDefaults.cardColors(
+      containerColor = resolvedContainer,
+      contentColor = MaterialTheme.colorScheme.onSurface,
+    ),
+    border = BorderStroke(1.dp, borderBrush),
     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
   ) {
-    content()
+    if (glowAccent != null) {
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .background(
+            Brush.linearGradient(
+              colors = listOf(
+                glowAccent.copy(alpha = if (atmosphere.isDark) 0.14f else 0.18f),
+                Color.Transparent,
+              ),
+            ),
+          ),
+      ) {
+        content()
+      }
+    } else {
+      content()
+    }
   }
 }
 
@@ -208,21 +254,23 @@ fun StatusPill(
   modifier: Modifier = Modifier,
   icon: ImageVector? = null,
 ) {
+  val atmosphere = LocalSunsetAtmosphere.current
   Surface(
     modifier = modifier,
-    shape = RoundedCornerShape(10.dp),
-    color = containerColor,
+    shape = RoundedCornerShape(6.dp),
+    color = containerColor.copy(alpha = if (atmosphere.isDark) 0.92f else 0.90f),
     contentColor = contentColor,
+    border = BorderStroke(0.75.dp, contentColor.copy(alpha = if (atmosphere.isDark) 0.34f else 0.18f)),
   ) {
     Row(
-      modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+      modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
       if (icon != null) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(14.dp))
+        Icon(icon, contentDescription = null, modifier = Modifier.size(13.dp))
       }
-      Text(label, style = MaterialTheme.typography.labelMedium)
+      Text(label, style = MaterialTheme.typography.labelSmall)
     }
   }
 }
@@ -250,7 +298,7 @@ fun PastelEmptyState(
           contentScale = ContentScale.Crop,
           modifier = Modifier
             .size(width = 180.dp, height = 132.dp)
-            .clip(RoundedCornerShape(16.dp)),
+            .clip(RoundedCornerShape(10.dp)),
         )
         Spacer(Modifier.height(16.dp))
       }

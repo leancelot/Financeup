@@ -3,36 +3,124 @@ package com.example.ui.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import com.example.core.model.CustomPastelColor
 import com.example.core.model.PastelPalettePreset
 
 object PastelTokens {
-  val LightBackground = Color(0xFFFAF9F6)
-  val LightSurface = Color(0xFFFFFFFF)
-  val LightSurfaceVariant = Color(0xFFF1F0EC)
-  val LightOnSurface = Color(0xFF1A1F1E)
-  val LightOnSurfaceVariant = Color(0xFF5A6361)
-  val LightOutline = Color(0xFFDCE0DD)
+  // Modo claro: marfim entardecer suave e translúcido
+  val LightBackground = Color(0xFFFBF8F5)
+  val LightSurface = Color(0xCCFFFFFF)
+  val LightSurfaceSolid = Color(0xFFFFFCFA)
+  val LightSurfaceVariant = Color(0xFFF3ECE6)
+  val LightOnSurface = Color(0xFF1C191F)
+  val LightOnSurfaceVariant = Color(0xFF645E66)
+  val LightOutline = Color(0xFFE3D8D0)
 
-  val DarkBackground = Color(0xFF111417)
-  val DarkSurface = Color(0xFF191D22)
-  val DarkSurfaceVariant = Color(0xFF23282F)
-  val DarkOnSurface = Color(0xFFECEFF1)
-  val DarkOnSurfaceVariant = Color(0xFFA9B2B8)
-  val DarkOutline = Color(0xFF2F3640)
+  // Modo escuro: crepúsculo suave sem preto absoluto (ardósia aveludada)
+  val DarkBackground = Color(0xFF23212D)
+  val DarkSurface = Color(0xCC302D3D)
+  val DarkSurfaceSolid = Color(0xFF2C2938)
+  val DarkSurfaceVariant = Color(0xFF3B364A)
+  val DarkOnSurface = Color(0xFFF4EFF7)
+  val DarkOnSurfaceVariant = Color(0xFFC8C1D2)
+  val DarkOutline = Color(0xFF5A536D)
 
-  val SuccessPastel = Color(0xFF2E7D63)
-  val SuccessContainerLight = Color(0xFFD6F2E7)
-  val SuccessContainerDark = Color(0xFF1E3E33)
+  // Semântica pastel refinada (fallback claro/escuro)
+  val SuccessPastel = Color(0xFF257A60)
+  val SuccessContainerLight = Color(0xFFD9F2E8)
+  val SuccessContainerDark = Color(0xFF28483E)
 
-  val WarningPastel = Color(0xFFB56E3D)
-  val WarningContainerLight = Color(0xFFFCE7D6)
-  val WarningContainerDark = Color(0xFF3E2A1C)
+  val WarningPastel = Color(0xFFB86638)
+  val WarningContainerLight = Color(0xFFFCE6D8)
+  val WarningContainerDark = Color(0xFF4C3528)
 
-  val DangerPastel = Color(0xFFB85462)
-  val DangerContainerLight = Color(0xFFFBDCE1)
-  val DangerContainerDark = Color(0xFF422026)
+  val DangerPastel = Color(0xFFB84C5E)
+  val DangerContainerLight = Color(0xFFFADCE1)
+  val DangerContainerDark = Color(0xFF4F2B34)
+}
+
+@Immutable
+data class SunsetAtmosphere(
+  val isDark: Boolean = false,
+  val orbWarmPeach: Color = Color(0xFFF6C7AE),
+  val orbDuskRose: Color = Color(0xFFEEC1D3),
+  val orbTwilightLavender: Color = Color(0xFFD2C7EC),
+  val orbAccent: Color = Color(0xFFB9E2D4),
+  val glassSurface: Color = Color(0xB8FFFFFF),
+  val glassElevated: Color = Color(0xD6FFFFFF),
+  val glassBorderTop: Color = Color(0xCCFFFFFF),
+  val glassBorderBottom: Color = Color(0x4DE0D3CA),
+  val hairlineDivider: Color = Color(0x337A6E74),
+  val success: Color = PastelTokens.SuccessPastel,
+  val successContainer: Color = PastelTokens.SuccessContainerLight,
+  val warning: Color = PastelTokens.WarningPastel,
+  val warningContainer: Color = PastelTokens.WarningContainerLight,
+  val danger: Color = PastelTokens.DangerPastel,
+  val dangerContainer: Color = PastelTokens.DangerContainerLight,
+)
+
+val LocalSunsetAtmosphere = staticCompositionLocalOf { SunsetAtmosphere() }
+
+fun buildSunsetAtmosphere(
+  preset: PastelPalettePreset,
+  customColor: CustomPastelColor,
+  darkTheme: Boolean,
+): SunsetAtmosphere {
+  val hue = when (preset) {
+    PastelPalettePreset.CUSTOM -> customColor.hue.coerceIn(0f, 360f)
+    else -> preset.defaultHue
+  }
+  val sat = if (preset == PastelPalettePreset.CUSTOM) {
+    customColor.saturation.coerceIn(0.18f, 0.60f)
+  } else {
+    0.44f
+  }
+  val sunsetWarmHue = 22f
+  val sunsetRoseHue = 336f
+  val twilightHue = (hue + 245f) % 360f
+
+  return if (!darkTheme) {
+    SunsetAtmosphere(
+      isDark = false,
+      orbWarmPeach = Color.hsl(sunsetWarmHue, 0.68f, 0.84f),
+      orbDuskRose = Color.hsl(sunsetRoseHue, 0.52f, 0.85f),
+      orbTwilightLavender = Color.hsl(268f, 0.42f, 0.86f),
+      orbAccent = Color.hsl(hue, sat, 0.82f),
+      glassSurface = Color(0xBDFFFFFF),
+      glassElevated = Color(0xDEFFFDFB),
+      glassBorderTop = Color(0xE6FFFFFF),
+      glassBorderBottom = Color(0x52D6C8BF),
+      hairlineDivider = Color(0x2E5D535B),
+      success = PastelTokens.SuccessPastel,
+      successContainer = PastelTokens.SuccessContainerLight,
+      warning = PastelTokens.WarningPastel,
+      warningContainer = PastelTokens.WarningContainerLight,
+      danger = PastelTokens.DangerPastel,
+      dangerContainer = PastelTokens.DangerContainerLight,
+    )
+  } else {
+    SunsetAtmosphere(
+      isDark = true,
+      orbWarmPeach = Color.hsl(sunsetWarmHue, 0.62f, 0.64f),
+      orbDuskRose = Color.hsl(sunsetRoseHue, 0.52f, 0.62f),
+      orbTwilightLavender = Color.hsl(twilightHue, 0.46f, 0.62f),
+      orbAccent = Color.hsl(hue, (sat * 0.92f).coerceAtLeast(0.32f), 0.62f),
+      glassSurface = Color(0xBD302C3D),
+      glassElevated = Color(0xE3383448),
+      glassBorderTop = Color(0x4DFFFFFF),
+      glassBorderBottom = Color(0x3BD6CEE8),
+      hairlineDivider = Color(0x40EFE9F8),
+      success = Color(0xFF84E3C2),
+      successContainer = PastelTokens.SuccessContainerDark,
+      warning = Color(0xFFF5BE8F),
+      warningContainer = PastelTokens.WarningContainerDark,
+      danger = Color(0xFFF49AA7),
+      dangerContainer = PastelTokens.DangerContainerDark,
+    )
+  }
 }
 
 fun buildPastelColorScheme(
@@ -55,76 +143,76 @@ fun buildPastelColorScheme(
     0.76f
   }
 
-  val secondaryHue = (hue + 38f) % 360f
-  val tertiaryHue = (hue + 305f) % 360f
+  val secondaryHue = (hue + 28f) % 360f
+  val tertiaryHue = 334f
 
   return if (!darkTheme) {
-    val primary = Color.hsl(hue, (sat + 0.14f).coerceAtMost(0.65f), 0.34f)
-    val primaryContainer = Color.hsl(hue, sat, (light + 0.08f).coerceAtMost(0.90f))
-    val secondary = Color.hsl(secondaryHue, (sat * 0.85f).coerceAtLeast(0.16f), 0.40f)
-    val secondaryContainer = Color.hsl(secondaryHue, sat * 0.78f, 0.88f)
-    val tertiary = Color.hsl(tertiaryHue, sat.coerceAtLeast(0.24f), 0.42f)
-    val tertiaryContainer = Color.hsl(tertiaryHue, sat * 0.90f, 0.88f)
+    val primary = Color.hsl(hue, (sat + 0.14f).coerceAtMost(0.62f), 0.34f)
+    val primaryContainer = Color.hsl(hue, sat * 0.92f, (light + 0.10f).coerceAtMost(0.91f))
+    val secondary = Color.hsl(secondaryHue, (sat * 0.82f).coerceAtLeast(0.16f), 0.40f)
+    val secondaryContainer = Color.hsl(26f, 0.46f, 0.90f)
+    val tertiary = Color.hsl(tertiaryHue, 0.36f, 0.44f)
+    val tertiaryContainer = Color.hsl(tertiaryHue, 0.44f, 0.90f)
 
     lightColorScheme(
       primary = primary,
       onPrimary = Color.White,
       primaryContainer = primaryContainer,
-      onPrimaryContainer = Color(0xFF10241F),
+      onPrimaryContainer = Color(0xFF14211E),
       secondary = secondary,
       onSecondary = Color.White,
       secondaryContainer = secondaryContainer,
-      onSecondaryContainer = Color(0xFF1F2428),
+      onSecondaryContainer = Color(0xFF2B1E19),
       tertiary = tertiary,
       onTertiary = Color.White,
       tertiaryContainer = tertiaryContainer,
-      onTertiaryContainer = Color(0xFF281B22),
+      onTertiaryContainer = Color(0xFF2D1922),
       background = PastelTokens.LightBackground,
       onBackground = PastelTokens.LightOnSurface,
-      surface = PastelTokens.LightSurface,
+      surface = PastelTokens.LightSurfaceSolid,
       onSurface = PastelTokens.LightOnSurface,
       surfaceVariant = PastelTokens.LightSurfaceVariant,
       onSurfaceVariant = PastelTokens.LightOnSurfaceVariant,
       outline = PastelTokens.LightOutline,
-      outlineVariant = PastelTokens.LightOutline.copy(alpha = 0.6f),
+      outlineVariant = PastelTokens.LightOutline.copy(alpha = 0.65f),
       error = PastelTokens.DangerPastel,
       onError = Color.White,
       errorContainer = PastelTokens.DangerContainerLight,
       onErrorContainer = Color(0xFF4A151D),
     )
   } else {
-    val primary = Color.hsl(hue, (sat + 0.08f).coerceAtMost(0.65f), (light - 0.02f).coerceIn(0.62f, 0.82f))
-    val primaryContainer = Color.hsl(hue, (sat * 0.72f).coerceAtLeast(0.18f), 0.24f)
-    val secondary = Color.hsl(secondaryHue, (sat * 0.80f).coerceAtLeast(0.18f), 0.72f)
-    val secondaryContainer = Color.hsl(secondaryHue, sat * 0.60f, 0.25f)
-    val tertiary = Color.hsl(tertiaryHue, sat.coerceAtLeast(0.24f), 0.74f)
-    val tertiaryContainer = Color.hsl(tertiaryHue, sat * 0.65f, 0.26f)
+    val primary = Color.hsl(hue, (sat + 0.12f).coerceAtMost(0.65f), (light + 0.02f).coerceIn(0.68f, 0.84f))
+    val primaryContainer = Color.hsl(hue, (sat * 0.65f).coerceAtLeast(0.24f), 0.32f)
+    val secondary = Color.hsl(secondaryHue, (sat * 0.82f).coerceAtLeast(0.24f), 0.78f)
+    val secondaryContainer = Color.hsl(24f, 0.38f, 0.31f)
+    val tertiary = Color.hsl(tertiaryHue, 0.48f, 0.79f)
+    val tertiaryContainer = Color.hsl(tertiaryHue, 0.36f, 0.31f)
 
     darkColorScheme(
       primary = primary,
-      onPrimary = Color(0xFF0E1C18),
+      onPrimary = Color(0xFF1E232A),
       primaryContainer = primaryContainer,
-      onPrimaryContainer = Color(0xFFE5F4EF),
+      onPrimaryContainer = Color(0xFFF1F8F5),
       secondary = secondary,
-      onSecondary = Color(0xFF14181D),
+      onSecondary = Color(0xFF251F24),
       secondaryContainer = secondaryContainer,
-      onSecondaryContainer = Color(0xFFE3E9EE),
+      onSecondaryContainer = Color(0xFFF7ECE6),
       tertiary = tertiary,
-      onTertiary = Color(0xFF211319),
+      onTertiary = Color(0xFF271C23),
       tertiaryContainer = tertiaryContainer,
-      onTertiaryContainer = Color(0xFFF6E2EB),
+      onTertiaryContainer = Color(0xFFFAEAF1),
       background = PastelTokens.DarkBackground,
       onBackground = PastelTokens.DarkOnSurface,
-      surface = PastelTokens.DarkSurface,
+      surface = PastelTokens.DarkSurfaceSolid,
       onSurface = PastelTokens.DarkOnSurface,
       surfaceVariant = PastelTokens.DarkSurfaceVariant,
       onSurfaceVariant = PastelTokens.DarkOnSurfaceVariant,
       outline = PastelTokens.DarkOutline,
-      outlineVariant = PastelTokens.DarkOutline.copy(alpha = 0.6f),
-      error = Color(0xFFEFA5B0),
-      onError = Color(0xFF3A1017),
+      outlineVariant = PastelTokens.DarkOutline.copy(alpha = 0.82f),
+      error = Color(0xFFF49AA7),
+      onError = Color(0xFF331B22),
       errorContainer = PastelTokens.DangerContainerDark,
-      onErrorContainer = Color(0xFFFBDCE1),
+      onErrorContainer = Color(0xFFFCE4E8),
     )
   }
 }

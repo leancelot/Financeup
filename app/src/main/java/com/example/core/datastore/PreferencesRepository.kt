@@ -38,6 +38,7 @@ class PreferencesRepository(private val context: Context) {
     val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
     val LAST_BACKUP_MILLIS = longPreferencesKey("last_backup_millis")
     val CONNECTED_ACCOUNT_EMAIL = stringPreferencesKey("connected_account_email")
+    val BIOMETRIC_LOCK_ENABLED = booleanPreferencesKey("biometric_lock_enabled")
     val MONITORED_PACKAGES = stringSetPreferencesKey("monitored_packages")
   }
 
@@ -66,6 +67,7 @@ class PreferencesRepository(private val context: Context) {
       val autoBackup = prefs[Keys.AUTO_BACKUP_ENABLED] ?: true
       val lastBackup = prefs[Keys.LAST_BACKUP_MILLIS]
       val accountEmail = prefs[Keys.CONNECTED_ACCOUNT_EMAIL]
+      val biometricLock = prefs[Keys.BIOMETRIC_LOCK_ENABLED] ?: false
       val monitored = prefs[Keys.MONITORED_PACKAGES] ?: DefaultMonitoredApps.defaultEnabledPackages()
 
       UserPreferences(
@@ -75,6 +77,7 @@ class PreferencesRepository(private val context: Context) {
         autoBackupEnabled = autoBackup,
         lastBackupMillis = lastBackup,
         connectedAccountEmail = accountEmail,
+        biometricLockEnabled = biometricLock,
         monitoredPackages = monitored,
       )
     }
@@ -100,6 +103,10 @@ class PreferencesRepository(private val context: Context) {
 
   suspend fun setAutoBackupEnabled(enabled: Boolean) {
     context.financeDataStore.edit { it[Keys.AUTO_BACKUP_ENABLED] = enabled }
+  }
+
+  suspend fun setBiometricLockEnabled(enabled: Boolean) {
+    context.financeDataStore.edit { it[Keys.BIOMETRIC_LOCK_ENABLED] = enabled }
   }
 
   suspend fun recordBackupSuccess(timestampMillis: Long) {

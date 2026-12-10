@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -29,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,15 +39,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.core.model.Category
+import com.example.ui.theme.LocalSunsetAtmosphere
 
 /**
- * Seletor suspenso de categorias com busca rapida instantanea, evitando rolagem horizontal.
+ * Seletor suspenso de categorias com busca rápida e estética minimalista em vidro fosco.
  */
 @Composable
 fun CategoryDropdownSelector(
@@ -61,6 +63,7 @@ fun CategoryDropdownSelector(
   onCreateCategory: ((String) -> Unit)? = null,
   testTagPrefix: String = "category_dropdown",
 ) {
+  val atmosphere = LocalSunsetAtmosphere.current
   var isOpen by remember { mutableStateOf(false) }
   var query by remember { mutableStateOf("") }
 
@@ -77,13 +80,17 @@ fun CategoryDropdownSelector(
     }
 
     Surface(
-      shape = RoundedCornerShape(14.dp),
-      color = MaterialTheme.colorScheme.surface,
-      border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+      shape = RoundedCornerShape(8.dp),
+      color = atmosphere.glassSurface,
+      contentColor = MaterialTheme.colorScheme.onSurface,
+      border = BorderStroke(
+        1.dp,
+        Brush.verticalGradient(listOf(atmosphere.glassBorderTop, atmosphere.glassBorderBottom)),
+      ),
       modifier = Modifier
         .fillMaxWidth()
         .defaultMinSize(minHeight = 48.dp)
-        .clip(RoundedCornerShape(14.dp))
+        .clip(RoundedCornerShape(8.dp))
         .clickable {
           query = ""
           isOpen = true
@@ -100,10 +107,13 @@ fun CategoryDropdownSelector(
         Box(
           modifier = Modifier
             .size(28.dp)
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(7.dp))
             .background(
-              if (selectedCategory != null) Color(selectedCategory.colorHex).copy(alpha = 0.45f)
-              else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+              if (selectedCategory != null) {
+                Color(selectedCategory.colorHex).copy(alpha = if (atmosphere.isDark) 0.30f else 0.45f)
+              } else {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+              },
             ),
           contentAlignment = Alignment.Center,
         ) {
@@ -114,6 +124,7 @@ fun CategoryDropdownSelector(
               Icons.Rounded.Category
             },
             contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(16.dp),
           )
         }
@@ -145,9 +156,11 @@ fun CategoryDropdownSelector(
 
     Dialog(onDismissRequest = { isOpen = false }) {
       Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 4.dp,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, atmosphere.glassBorderBottom),
+        tonalElevation = 2.dp,
         modifier = Modifier.fillMaxWidth(),
       ) {
         Column(
@@ -171,7 +184,16 @@ fun CategoryDropdownSelector(
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
             placeholder = { Text("Buscar categoria...") },
             singleLine = true,
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(8.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+              focusedContainerColor = atmosphere.glassElevated.copy(alpha = 0.65f),
+              unfocusedContainerColor = atmosphere.glassSurface.copy(alpha = 0.55f),
+              unfocusedBorderColor = atmosphere.glassBorderBottom,
+              focusedTextColor = MaterialTheme.colorScheme.onSurface,
+              unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+              focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+              unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
             modifier = Modifier
               .fillMaxWidth()
               .testTag("${testTagPrefix}_search"),
@@ -203,7 +225,7 @@ fun CategoryDropdownSelector(
               CategoryOptionRow(
                 name = cat.name,
                 iconKey = cat.iconKey,
-                badgeColor = Color(cat.colorHex).copy(alpha = 0.55f),
+                badgeColor = Color(cat.colorHex).copy(alpha = if (atmosphere.isDark) 0.30f else 0.52f),
                 selected = selectedCategoryId == cat.id,
                 onClick = {
                   onSelectCategory(cat.id)
@@ -216,12 +238,12 @@ fun CategoryDropdownSelector(
             if (onCreateCategory != null && query.trim().length >= 2 && !hasExactMatch) {
               item(key = "create_new") {
                 Surface(
-                  shape = RoundedCornerShape(14.dp),
-                  color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                  shape = RoundedCornerShape(8.dp),
+                  color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
                   modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .clickable {
                       onCreateCategory(query.trim())
                       isOpen = false
@@ -274,12 +296,13 @@ private fun CategoryOptionRow(
   modifier: Modifier = Modifier,
 ) {
   Surface(
-    shape = RoundedCornerShape(14.dp),
+    shape = RoundedCornerShape(8.dp),
     color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f) else Color.Transparent,
+    contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
     modifier = modifier
       .fillMaxWidth()
       .defaultMinSize(minHeight = 48.dp)
-      .clip(RoundedCornerShape(14.dp))
+      .clip(RoundedCornerShape(8.dp))
       .clickable(onClick = onClick),
   ) {
     Row(
@@ -291,12 +314,17 @@ private fun CategoryOptionRow(
     ) {
       Box(
         modifier = Modifier
-          .size(34.dp)
-          .clip(CircleShape)
+          .size(32.dp)
+          .clip(RoundedCornerShape(7.dp))
           .background(badgeColor),
         contentAlignment = Alignment.Center,
       ) {
-        Icon(categoryIconFor(iconKey), contentDescription = null, modifier = Modifier.size(18.dp))
+        Icon(
+          categoryIconFor(iconKey),
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.onSurface,
+          modifier = Modifier.size(17.dp),
+        )
       }
       Text(
         text = name,

@@ -2,6 +2,11 @@ package com.example.core.model
 
 import com.squareup.moshi.JsonClass
 
+enum class TransactionType(val labelPt: String) {
+  EXPENSE("Despesa"),
+  INCOME("Receita"),
+}
+
 enum class RecurrenceType(val labelPt: String) {
   NONE("Única"),
   WEEKLY("Semanal"),
@@ -44,11 +49,59 @@ data class Category(
   val monthlyBudgetCents: Long = 0L,
 )
 
+data class WalletAccount(
+  val id: Long = 0L,
+  val name: String,
+  val initialBalanceCents: Long = 0L,
+  val iconKey: String = "account_balance",
+  val colorHex: Long = 0xFFA8DFD0,
+)
+
+data class AccountWithBalance(
+  val account: WalletAccount,
+  val currentBalanceCents: Long,
+)
+
+data class CreditCard(
+  val id: Long = 0L,
+  val name: String,
+  val limitCents: Long,
+  val closingDay: Int, // 1..28
+  val dueDay: Int,     // 1..28
+  val colorHex: Long = 0xFFC8BFE7,
+)
+
+data class CardInvoiceSummary(
+  val card: CreditCard,
+  val openAmountCents: Long,
+  val totalMonthAmountCents: Long,
+  val items: List<Transaction>,
+)
+
+data class SavingsGoal(
+  val id: Long = 0L,
+  val title: String,
+  val targetCents: Long,
+  val savedCents: Long = 0L,
+  val deadlineMillis: Long? = null,
+  val colorHex: Long = 0xFFA9D2F5,
+)
+
+data class BudgetAlert(
+  val category: Category,
+  val spentCents: Long,
+  val budgetCents: Long,
+  val ratio: Float,
+)
+
 data class Transaction(
   val id: Long = 0L,
   val title: String,
   val amountCents: Long,
+  val type: TransactionType = TransactionType.EXPENSE,
   val categoryId: Long,
+  val accountId: Long? = null,
+  val cardId: Long? = null,
   val dateMillis: Long,
   val dueDateMillis: Long? = null,
   val recurrence: RecurrenceType = RecurrenceType.NONE,
@@ -58,6 +111,9 @@ data class Transaction(
   val notes: String = "",
   val source: TransactionSource = TransactionSource.MANUAL,
   val sourceAppName: String? = null,
+  val installmentGroupId: String? = null,
+  val installmentIndex: Int = 1,
+  val installmentTotal: Int = 1,
 )
 
 data class PendingNotification(
@@ -67,21 +123,29 @@ data class PendingNotification(
   val title: String,
   val snippet: String,
   val detectedAmountCents: Long,
+  val detectedType: TransactionType = TransactionType.EXPENSE,
   val suggestedCategoryId: Long,
   val receivedAtMillis: Long,
   val dedupKey: String,
 )
 
+enum class FinancialAppCategory(val labelPt: String) {
+  DIGITAL_BANKS("Bancos digitais"),
+  TRADITIONAL_BANKS("Bancos tradicionais"),
+  WALLETS_AND_TERMINALS("Carteiras e maquininhas"),
+}
+
 data class MonitoredApp(
   val packageName: String,
   val displayName: String,
   val enabled: Boolean,
+  val category: FinancialAppCategory = FinancialAppCategory.DIGITAL_BANKS,
 )
 
 data class CustomPastelColor(
-  val hue: Float = 162f,        // 0f..360f
-  val saturation: Float = 0.36f, // 0.18f..0.60f (faixa pastel harmoniosa)
-  val lightness: Float = 0.72f,  // 0.55f..0.85f
+  val hue: Float = 162f,
+  val saturation: Float = 0.36f,
+  val lightness: Float = 0.72f,
 )
 
 data class UserPreferences(
@@ -91,21 +155,22 @@ data class UserPreferences(
   val autoBackupEnabled: Boolean = true,
   val lastBackupMillis: Long? = null,
   val connectedAccountEmail: String? = null,
+  val biometricLockEnabled: Boolean = false,
   val monitoredPackages: Set<String> = DefaultMonitoredApps.defaultEnabledPackages(),
 )
 
 object DefaultMonitoredApps {
   val catalog: List<MonitoredApp> = listOf(
-    MonitoredApp("br.com.gabba.Caixa", "Caixa Econômica", true),
-    MonitoredApp("br.com.caixa.tem", "Caixa Tem", true),
-    MonitoredApp("cl.infinitepay.app", "InfinitePay", true),
-    MonitoredApp("com.nu.production", "Nubank", true),
-    MonitoredApp("br.com.intermedium", "Banco Inter", true),
-    MonitoredApp("com.itau", "Itaú", true),
-    MonitoredApp("com.bradesco", "Bradesco", true),
-    MonitoredApp("com.santander.app", "Santander", true),
-    MonitoredApp("com.picpay", "PicPay", true),
-    MonitoredApp("com.mercadopago.wallet", "Mercado Pago", true),
+    MonitoredApp("com.nu.production", "Nubank", true, FinancialAppCategory.DIGITAL_BANKS),
+    MonitoredApp("br.com.intermedium", "Banco Inter", true, FinancialAppCategory.DIGITAL_BANKS),
+    MonitoredApp("br.com.gabba.Caixa", "Caixa Econômica", true, FinancialAppCategory.TRADITIONAL_BANKS),
+    MonitoredApp("br.com.caixa.tem", "Caixa Tem", true, FinancialAppCategory.TRADITIONAL_BANKS),
+    MonitoredApp("com.itau", "Itaú", true, FinancialAppCategory.TRADITIONAL_BANKS),
+    MonitoredApp("com.bradesco", "Bradesco", true, FinancialAppCategory.TRADITIONAL_BANKS),
+    MonitoredApp("com.santander.app", "Santander", true, FinancialAppCategory.TRADITIONAL_BANKS),
+    MonitoredApp("cl.infinitepay.app", "InfinitePay", true, FinancialAppCategory.WALLETS_AND_TERMINALS),
+    MonitoredApp("com.picpay", "PicPay", true, FinancialAppCategory.WALLETS_AND_TERMINALS),
+    MonitoredApp("com.mercadopago.wallet", "Mercado Pago", true, FinancialAppCategory.WALLETS_AND_TERMINALS),
   )
 
   fun defaultEnabledPackages(): Set<String> = catalog.map { it.packageName }.toSet()
@@ -117,11 +182,14 @@ object DefaultMonitoredApps {
 
 @JsonClass(generateAdapter = true)
 data class BackupPayload(
-  val schemaVersion: Int = 1,
+  val schemaVersion: Int = 2,
   val exportedAtMillis: Long,
   val appName: String = "financeup",
   val categories: List<BackupCategoryDto>,
   val transactions: List<BackupTransactionDto>,
+  val accounts: List<BackupAccountDto> = emptyList(),
+  val cards: List<BackupCardDto> = emptyList(),
+  val goals: List<BackupGoalDto> = emptyList(),
 )
 
 @JsonClass(generateAdapter = true)
@@ -134,11 +202,43 @@ data class BackupCategoryDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class BackupAccountDto(
+  val id: Long,
+  val name: String,
+  val initialBalanceCents: Long,
+  val iconKey: String,
+  val colorHex: Long,
+)
+
+@JsonClass(generateAdapter = true)
+data class BackupCardDto(
+  val id: Long,
+  val name: String,
+  val limitCents: Long,
+  val closingDay: Int,
+  val dueDay: Int,
+  val colorHex: Long,
+)
+
+@JsonClass(generateAdapter = true)
+data class BackupGoalDto(
+  val id: Long,
+  val title: String,
+  val targetCents: Long,
+  val savedCents: Long,
+  val deadlineMillis: Long?,
+  val colorHex: Long,
+)
+
+@JsonClass(generateAdapter = true)
 data class BackupTransactionDto(
   val id: Long,
   val title: String,
   val amountCents: Long,
+  val type: String = "EXPENSE",
   val categoryId: Long,
+  val accountId: Long? = null,
+  val cardId: Long? = null,
   val dateMillis: Long,
   val dueDateMillis: Long?,
   val recurrence: String,
@@ -148,4 +248,7 @@ data class BackupTransactionDto(
   val notes: String,
   val source: String,
   val sourceAppName: String?,
+  val installmentGroupId: String? = null,
+  val installmentIndex: Int = 1,
+  val installmentTotal: Int = 1,
 )
