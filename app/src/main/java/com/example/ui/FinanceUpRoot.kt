@@ -11,13 +11,18 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -29,11 +34,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Inbox
+import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -61,6 +66,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -93,7 +99,7 @@ import com.example.ui.components.SunsetAmbientBackdrop
 import com.example.ui.components.TopLevelDestination
 import com.example.ui.components.TransactionFormSheet
 import com.example.ui.components.WalletsSheet
-import com.example.ui.screens.ApprovalQueueScreen
+import com.example.ui.screens.HistoryScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.FinanceUpTheme
@@ -101,7 +107,7 @@ import com.example.ui.theme.LocalSunsetAtmosphere
 import kotlinx.serialization.Serializable
 
 @Serializable data object HomeRoute
-@Serializable data object ApprovalRoute
+@Serializable data object HistoryRoute
 @Serializable data object SettingsRoute
 
 @Composable
@@ -212,11 +218,11 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
         testTag = "nav_home",
       ),
       TopLevelDestination(
-        route = ApprovalRoute,
-        labelRes = R.string.nav_approval,
-        selectedIcon = Icons.Rounded.Inbox,
-        unselectedIcon = Icons.Outlined.Inbox,
-        testTag = "nav_approval",
+        route = HistoryRoute,
+        labelRes = R.string.nav_history,
+        selectedIcon = Icons.Rounded.ReceiptLong,
+        unselectedIcon = Icons.Outlined.ReceiptLong,
+        testTag = "nav_history",
         showPendingBadge = true,
       ),
       TopLevelDestination(
@@ -275,7 +281,8 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
 
       BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
-        val showFab = currentDestination?.hasRoute(HomeRoute::class) == true
+        val showFab = currentDestination?.hasRoute(HomeRoute::class) == true ||
+          (currentDestination?.hasRoute(HistoryRoute::class) == true && state.historyTabIndex == 0)
 
         Scaffold(
           containerColor = Color.Transparent,
@@ -283,20 +290,42 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
           contentWindowInsets = WindowInsets.safeDrawing,
           snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
           floatingActionButton = {
-            if (showFab) {
-              val fabShape = RoundedCornerShape(10.dp)
+            val fabEasing = CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f)
+            AnimatedVisibility(
+              visible = showFab,
+              enter = scaleIn(tween(320, easing = fabEasing), initialScale = 0.84f) +
+                fadeIn(tween(260, easing = fabEasing)),
+              exit = scaleOut(tween(220, easing = fabEasing), targetScale = 0.84f) +
+                fadeOut(tween(180, easing = fabEasing)),
+            ) {
+              val fabShape = RoundedCornerShape(12.dp)
+              val fabInteraction = remember { MutableInteractionSource() }
+              val fabPressed by fabInteraction.collectIsPressedAsState()
+              val fabScale by animateFloatAsState(
+                targetValue = if (fabPressed) 0.93f else 1f,
+                animationSpec = spring(dampingRatio = 0.74f, stiffness = 360f),
+                label = "fab_press_scale",
+              )
               FloatingActionButton(
                 onClick = {
                   pendingToEdit = null
                   editingTransaction = null
                   showFormSheet = true
                 },
+                interactionSource = fabInteraction,
                 shape = fabShape,
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 2.dp),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                elevation = FloatingActionButtonDefaults.elevation(
+                  defaultElevation = 4.dp,
+                  pressedElevation = 1.dp,
+                ),
                 modifier = Modifier
-                  .border(1.dp, atmosphere.glassBorderTop, fabShape)
+                  .graphicsLayer {
+                    scaleX = fabScale
+                    scaleY = fabScale
+                  }
+                  .border(1.dp, MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f), fabShape)
                   .testTag("fab_add_expense"),
               ) {
                 Icon(Icons.Rounded.Add, contentDescription = "Novo lançamento")
@@ -336,7 +365,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     alwaysShowLabel = false,
                     colors = railColors,
                     icon = {
-                      if (dest.route == ApprovalRoute && state.pendingCount > 0) {
+                      if (dest.showPendingBadge && state.pendingCount > 0) {
                         BadgedBox(badge = { Badge { Text("${state.pendingCount}") } }) {
                           Icon(
                             if (selected) dest.selectedIcon else dest.unselectedIcon,
@@ -362,26 +391,27 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
               modifier = Modifier.fillMaxSize(),
               contentAlignment = Alignment.TopCenter,
             ) {
-              val fluidEasing = CubicBezierEasing(0.18f, 1.0f, 0.30f, 1.0f)
+              val fluidEasing = CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f)
               NavHost(
                 navController = navController,
                 startDestination = HomeRoute,
                 enterTransition = {
-                  fadeIn(tween(280, easing = fluidEasing)) +
-                    slideInHorizontally(tween(300, easing = fluidEasing)) { it / 24 } +
-                    scaleIn(tween(300, easing = fluidEasing), initialScale = 0.988f)
+                  fadeIn(tween(360, easing = fluidEasing)) +
+                    slideInHorizontally(tween(380, easing = fluidEasing)) { it / 18 } +
+                    scaleIn(tween(380, easing = fluidEasing), initialScale = 0.985f)
                 },
                 exitTransition = {
-                  fadeOut(tween(200, easing = fluidEasing)) +
-                    slideOutHorizontally(tween(220, easing = fluidEasing)) { -it / 32 }
+                  fadeOut(tween(260, easing = fluidEasing)) +
+                    slideOutHorizontally(tween(260, easing = fluidEasing)) { -it / 24 }
                 },
                 popEnterTransition = {
-                  fadeIn(tween(280, easing = fluidEasing)) +
-                    slideInHorizontally(tween(300, easing = fluidEasing)) { -it / 24 }
+                  fadeIn(tween(360, easing = fluidEasing)) +
+                    slideInHorizontally(tween(380, easing = fluidEasing)) { -it / 18 } +
+                    scaleIn(tween(380, easing = fluidEasing), initialScale = 0.985f)
                 },
                 popExitTransition = {
-                  fadeOut(tween(200, easing = fluidEasing)) +
-                    slideOutHorizontally(tween(220, easing = fluidEasing)) { it / 32 }
+                  fadeOut(tween(260, easing = fluidEasing)) +
+                    slideOutHorizontally(tween(260, easing = fluidEasing)) { it / 24 }
                 },
                 modifier = Modifier
                   .fillMaxSize()
@@ -390,12 +420,51 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                 composable<HomeRoute> {
                   HomeScreen(
                     state = state,
-                    isListenerPermissionGranted = isListenerGranted,
-                    isNotificationPostGranted = isPostNotifGranted,
                     onShiftMonth = viewModel::shiftMonth,
                     onSelectChartCategory = viewModel::setSelectedChartCategory,
+                    onAddTransactionClick = {
+                      pendingToEdit = null
+                      editingTransaction = null
+                      showFormSheet = true
+                    },
+                    onEditTransaction = { tx ->
+                      pendingToEdit = null
+                      editingTransaction = tx
+                      showFormSheet = true
+                    },
+                    onTogglePaid = viewModel::togglePaidStatus,
+                    onDeleteTransaction = viewModel::deleteTransaction,
+                    onOpenHistory = {
+                      viewModel.setHistoryTabIndex(0)
+                      navigateToTab(HistoryRoute)
+                    },
+                    onOpenApprovalQueue = {
+                      viewModel.setHistoryTabIndex(1)
+                      navigateToTab(HistoryRoute)
+                    },
+                    onOpenWallets = { showWalletsSheet = true },
+                    onOpenCards = { showCardsSheet = true },
+                    onOpenGoals = { showGoalsSheet = true },
+                    onOpenBudgets = { showBudgetsSheet = true },
+                    onExportCsvClick = {
+                      val fileName = "financeup_${state.selectedYear}_${state.selectedMonth}.csv"
+                      exportCsvLauncher.launch(fileName)
+                    },
+                    onExportPdfClick = {
+                      val fileName = "financeup_${state.selectedYear}_${state.selectedMonth}.pdf"
+                      exportPdfLauncher.launch(fileName)
+                    },
+                  )
+                }
+
+                composable<HistoryRoute> {
+                  HistoryScreen(
+                    state = state,
+                    isListenerPermissionGranted = isListenerGranted,
+                    isNotificationPostGranted = isPostNotifGranted,
+                    onSelectTab = viewModel::setHistoryTabIndex,
+                    onShiftMonth = viewModel::shiftMonth,
                     onSearchChange = viewModel::setSearchQuery,
-                    onFilterModeChange = viewModel::setFilterMode,
                     onFilterCategoryChange = viewModel::setFilterCategory,
                     onCreateCategory = viewModel::createCategory,
                     onAddTransactionClick = {
@@ -410,11 +479,6 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     },
                     onTogglePaid = viewModel::togglePaidStatus,
                     onDeleteTransaction = viewModel::deleteTransaction,
-                    onOpenApprovalQueue = { navigateToTab(ApprovalRoute) },
-                    onOpenWallets = { showWalletsSheet = true },
-                    onOpenCards = { showCardsSheet = true },
-                    onOpenGoals = { showGoalsSheet = true },
-                    onOpenBudgets = { showBudgetsSheet = true },
                     onExportCsvClick = {
                       val fileName = "financeup_${state.selectedYear}_${state.selectedMonth}.csv"
                       exportCsvLauncher.launch(fileName)
@@ -423,16 +487,8 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                       val fileName = "financeup_${state.selectedYear}_${state.selectedMonth}.pdf"
                       exportPdfLauncher.launch(fileName)
                     },
+                    onOpenListenerSettings = openListenerSettings,
                     onRequestPostNotifications = requestPostNotifications,
-                    onOpenListenerSettings = openListenerSettings,
-                  )
-                }
-
-                composable<ApprovalRoute> {
-                  ApprovalQueueScreen(
-                    state = state,
-                    isListenerPermissionGranted = isListenerGranted,
-                    onOpenListenerSettings = openListenerSettings,
                     onApprovePending = { pending -> viewModel.approvePending(pending) },
                     onEditBeforeApprove = { pending ->
                       pendingToEdit = pending
@@ -452,7 +508,6 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                       showFormSheet = true
                     },
                     onDismissPending = viewModel::dismissPending,
-                    onSimulatePush = viewModel::simulateBankNotification,
                     onScanReceiptToQueue = viewModel::scanReceiptIntoPendingQueue,
                     onRefinePendingWithAi = viewModel::refinePendingWithAi,
                     onClearAiError = viewModel::clearAiError,
@@ -462,6 +517,8 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                 composable<SettingsRoute> {
                   SettingsScreen(
                     state = state,
+                    isListenerPermissionGranted = isListenerGranted,
+                    isNotificationPostGranted = isPostNotifGranted,
                     onThemeModeChange = viewModel::setThemeMode,
                     onPalettePresetChange = viewModel::setPalettePreset,
                     onCustomColorChange = viewModel::setCustomColor,
@@ -481,16 +538,15 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                         )
                       }
                     },
-                    onOpenWallets = { showWalletsSheet = true },
-                    onOpenCards = { showCardsSheet = true },
-                    onOpenGoals = { showGoalsSheet = true },
-                    onOpenBudgets = { showBudgetsSheet = true },
                     onAutoBackupToggle = viewModel::setAutoBackupEnabled,
                     onConnectDrive = { viewModel.triggerDriveAction(DriveActionKind.CONNECT_ONLY, activity) },
                     onBackupNow = { viewModel.triggerDriveAction(DriveActionKind.BACKUP_NOW, activity) },
                     onRestoreBackup = { viewModel.triggerDriveAction(DriveActionKind.RESTORE_NOW, activity) },
                     onDisconnectDrive = viewModel::disconnectDriveAccount,
                     onToggleMonitoredApp = viewModel::toggleMonitoredApp,
+                    onOpenListenerSettings = openListenerSettings,
+                    onRequestPostNotifications = requestPostNotifications,
+                    onSimulatePush = viewModel::simulateBankNotification,
                   )
                 }
               }

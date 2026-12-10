@@ -1,9 +1,15 @@
 package com.example.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,10 +33,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,6 +67,24 @@ fun TransactionCardItem(
   modifier: Modifier = Modifier,
 ) {
   val atmosphere = LocalSunsetAtmosphere.current
+  val interactionSource = remember { MutableInteractionSource() }
+  val pressed by interactionSource.collectIsPressedAsState()
+  val cardScale by animateFloatAsState(
+    targetValue = if (pressed) 0.985f else 1f,
+    animationSpec = spring(dampingRatio = 0.78f, stiffness = 360f),
+    label = "tx_card_scale",
+  )
+  val paidScale by animateFloatAsState(
+    targetValue = if (tx.isPaid) 1.08f else 1f,
+    animationSpec = spring(dampingRatio = 0.65f, stiffness = 320f),
+    label = "tx_paid_scale",
+  )
+  val paidTint by animateColorAsState(
+    targetValue = if (tx.isPaid) atmosphere.success else MaterialTheme.colorScheme.onSurfaceVariant,
+    animationSpec = tween(durationMillis = 300),
+    label = "tx_paid_tint",
+  )
+
   val isOverdue = tx.type == TransactionType.EXPENSE &&
     tx.dueDateMillis != null &&
     !tx.isPaid &&
@@ -68,12 +95,20 @@ fun TransactionCardItem(
     shape = RoundedCornerShape(10.dp),
     modifier = modifier
       .fillMaxWidth()
-      .clickable(onClick = onEdit)
+      .graphicsLayer {
+        scaleX = cardScale
+        scaleY = cardScale
+      }
+      .clickable(
+        interactionSource = interactionSource,
+        indication = androidx.compose.material3.ripple(),
+        onClick = onEdit,
+      )
       .testTag("transaction_card_${tx.id}"),
   ) {
     Column(
-      modifier = Modifier.padding(14.dp),
-      verticalArrangement = Arrangement.spacedBy(8.dp),
+      modifier = Modifier.padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -181,12 +216,17 @@ fun TransactionCardItem(
         Row(verticalAlignment = Alignment.CenterVertically) {
           IconButton(
             onClick = onTogglePaid,
-            modifier = Modifier.testTag("toggle_paid_${tx.id}"),
+            modifier = Modifier
+              .graphicsLayer {
+                scaleX = paidScale
+                scaleY = paidScale
+              }
+              .testTag("toggle_paid_${tx.id}"),
           ) {
             Icon(
               imageVector = if (tx.isPaid) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
               contentDescription = if (tx.isPaid) "Quitado" else "Marcar como quitado",
-              tint = if (tx.isPaid) atmosphere.success else MaterialTheme.colorScheme.onSurfaceVariant,
+              tint = paidTint,
             )
           }
           IconButton(

@@ -1,25 +1,20 @@
 package com.example.ui.components
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.dp
 import com.example.ui.theme.LocalSunsetAtmosphere
 
 /**
- * Fundo atmosférico de entardecer em tons pastéis otimizado para renderização fluida (120Hz):
- * usa gradientes radiais multi-stop suaves com camada offscreen sem gargalo de blur pesado em tela cheia.
+ * Fundo atmosférico de entardecer em tons pastéis com cache de gradientes radiais multi-stop,
+ * garantindo renderização leve e fluida sem quedas de FPS durante animações e rolagens.
  */
 @Composable
 fun SunsetAmbientBackdrop(
@@ -39,80 +34,69 @@ fun SunsetAmbientBackdrop(
     atmosphere.orbTwilightLavender.copy(alpha = 0.13f)
   }
 
+  val bgBrush = Brush.verticalGradient(
+    colors = listOf(
+      baseBg,
+      lerpOverlay(baseBg, topTint),
+      lerpOverlay(baseBg, bottomTint),
+      baseBg,
+    ),
+  )
+
   Box(
     modifier = modifier
       .fillMaxSize()
-      .background(
-        Brush.verticalGradient(
-          colors = listOf(
-            baseBg,
-            lerpOverlay(baseBg, topTint),
-            lerpOverlay(baseBg, bottomTint),
-            baseBg,
-          ),
-        ),
-      ),
-  ) {
-    Canvas(
-      modifier = Modifier
-        .fillMaxSize()
-        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-        .blur(radius = 16.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded),
-    ) {
-      val w = size.width
-      val h = size.height
-      val primaryAlpha = if (atmosphere.isDark) 0.26f else 0.36f
-      val secondaryAlpha = if (atmosphere.isDark) 0.21f else 0.30f
-      val accentAlpha = if (atmosphere.isDark) 0.19f else 0.26f
+      .background(bgBrush)
+      .drawWithCache {
+        val w = size.width
+        val h = size.height
+        val primaryAlpha = if (atmosphere.isDark) 0.25f else 0.34f
+        val secondaryAlpha = if (atmosphere.isDark) 0.20f else 0.28f
+        val accentAlpha = if (atmosphere.isDark) 0.18f else 0.24f
 
-      drawSmoothOrb(
-        color = atmosphere.orbWarmPeach,
-        alpha = primaryAlpha,
-        center = Offset(w * 0.86f, h * 0.10f),
-        radius = w * 0.86f,
-      )
-      drawSmoothOrb(
-        color = atmosphere.orbDuskRose,
-        alpha = secondaryAlpha,
-        center = Offset(w * 0.12f, h * 0.28f),
-        radius = w * 0.78f,
-      )
-      drawSmoothOrb(
-        color = atmosphere.orbAccent,
-        alpha = accentAlpha,
-        center = Offset(w * 0.78f, h * 0.64f),
-        radius = w * 0.80f,
-      )
-      drawSmoothOrb(
-        color = atmosphere.orbTwilightLavender,
-        alpha = secondaryAlpha * 0.9f,
-        center = Offset(w * 0.22f, h * 0.88f),
-        radius = w * 0.84f,
-      )
-    }
-  }
+        val orb1Center = Offset(w * 0.86f, h * 0.10f)
+        val orb1Radius = w * 0.92f
+        val orb1Brush = smoothOrbBrush(atmosphere.orbWarmPeach, primaryAlpha, orb1Center, orb1Radius)
+
+        val orb2Center = Offset(w * 0.12f, h * 0.28f)
+        val orb2Radius = w * 0.84f
+        val orb2Brush = smoothOrbBrush(atmosphere.orbDuskRose, secondaryAlpha, orb2Center, orb2Radius)
+
+        val orb3Center = Offset(w * 0.78f, h * 0.64f)
+        val orb3Radius = w * 0.86f
+        val orb3Brush = smoothOrbBrush(atmosphere.orbAccent, accentAlpha, orb3Center, orb3Radius)
+
+        val orb4Center = Offset(w * 0.22f, h * 0.88f)
+        val orb4Radius = w * 0.90f
+        val orb4Brush = smoothOrbBrush(atmosphere.orbTwilightLavender, secondaryAlpha * 0.9f, orb4Center, orb4Radius)
+
+        onDrawBehind {
+          drawCircle(brush = orb1Brush, radius = orb1Radius, center = orb1Center)
+          drawCircle(brush = orb2Brush, radius = orb2Radius, center = orb2Center)
+          drawCircle(brush = orb3Brush, radius = orb3Radius, center = orb3Center)
+          drawCircle(brush = orb4Brush, radius = orb4Radius, center = orb4Center)
+        }
+      },
+  )
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSmoothOrb(
+private fun smoothOrbBrush(
   color: Color,
   alpha: Float,
   center: Offset,
   radius: Float,
-) {
-  drawCircle(
-    brush = Brush.radialGradient(
-      colorStops = arrayOf(
-        0.0f to color.copy(alpha = alpha),
-        0.28f to color.copy(alpha = alpha * 0.68f),
-        0.58f to color.copy(alpha = alpha * 0.28f),
-        0.82f to color.copy(alpha = alpha * 0.08f),
-        1.0f to Color.Transparent,
-      ),
-      center = center,
-      radius = radius,
+): Brush {
+  val safeRadius = radius.coerceAtLeast(1f)
+  return Brush.radialGradient(
+    colorStops = arrayOf(
+      0.0f to color.copy(alpha = alpha),
+      0.24f to color.copy(alpha = alpha * 0.72f),
+      0.52f to color.copy(alpha = alpha * 0.34f),
+      0.78f to color.copy(alpha = alpha * 0.10f),
+      1.0f to Color.Transparent,
     ),
-    radius = radius,
     center = center,
+    radius = safeRadius,
   )
 }
 

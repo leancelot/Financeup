@@ -74,17 +74,24 @@ data class FinanceUiState(
   val filterMode: TransactionFilterMode = TransactionFilterMode.ALL,
   val filterCategoryId: Long? = null,
   val selectedChartCategoryId: Long? = null,
+  val historyTabIndex: Int = 0,
   val isDriveBusy: Boolean = false,
   val isAiBusy: Boolean = false,
   val aiStatusMessage: String? = null,
   val aiErrorMessage: String? = null,
   val refiningPendingId: Long? = null,
 ) {
+  val monthExpenseTransactions: List<Transaction>
+    get() = monthTransactions.filter { it.type == TransactionType.EXPENSE }
+
   val monthIncomeCents: Long
     get() = monthTransactions.filter { it.type == TransactionType.INCOME }.sumOf { it.amountCents }
 
   val monthExpenseCents: Long
-    get() = monthTransactions.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amountCents }
+    get() = monthExpenseTransactions.sumOf { it.amountCents }
+
+  val monthPaidExpenseCents: Long
+    get() = monthExpenseTransactions.filter { it.isPaid }.sumOf { it.amountCents }
 
   val monthNetBalanceCents: Long
     get() = monthIncomeCents - monthExpenseCents
@@ -93,8 +100,8 @@ data class FinanceUiState(
     get() = monthExpenseCents
 
   val monthUnpaidCents: Long
-    get() = monthTransactions
-      .filter { it.type == TransactionType.EXPENSE && !it.isPaid }
+    get() = monthExpenseTransactions
+      .filter { !it.isPaid }
       .sumOf { it.amountCents }
 
   val totalBudgetCents: Long
@@ -237,6 +244,7 @@ class FinanceViewModel(
   private val filterMode = MutableStateFlow(TransactionFilterMode.ALL)
   private val filterCategoryId = MutableStateFlow<Long?>(null)
   private val selectedChartCategoryId = MutableStateFlow<Long?>(null)
+  private val historyTabIndex = MutableStateFlow(0)
   private val isDriveBusy = MutableStateFlow(false)
   private val isAiBusy = MutableStateFlow(false)
   private val aiStatusMessage = MutableStateFlow<String?>(null)
@@ -299,8 +307,9 @@ class FinanceViewModel(
     aiStatusMessage,
     aiErrorMessage,
     refiningPendingId,
-  ) { busy, status, err, refiningId ->
-    AiTuple(busy, status, err, refiningId)
+    historyTabIndex,
+  ) { busy, status, err, refiningId, tabIdx ->
+    AiTuple(busy, status, err, refiningId, tabIdx)
   }
 
   val uiState: StateFlow<FinanceUiState> = combine(
@@ -328,6 +337,7 @@ class FinanceViewModel(
       filterMode = filter.mode,
       filterCategoryId = filter.catFilter,
       selectedChartCategoryId = filter.chartCat,
+      historyTabIndex = ai.historyTabIndex,
       isDriveBusy = filter.driveBusy,
       isAiBusy = ai.busy,
       aiStatusMessage = ai.status,
@@ -362,6 +372,10 @@ class FinanceViewModel(
   fun setSelectedChartCategory(categoryId: Long?) {
     selectedChartCategoryId.value = categoryId
     filterCategoryId.value = categoryId
+  }
+
+  fun setHistoryTabIndex(index: Int) {
+    historyTabIndex.value = index.coerceIn(0, 1)
   }
 
   fun createCategory(name: String, onCreated: (Long) -> Unit = {}) {
@@ -969,6 +983,7 @@ class FinanceViewModel(
     val status: String?,
     val error: String?,
     val refiningId: Long?,
+    val historyTabIndex: Int,
   )
 
   class Factory(

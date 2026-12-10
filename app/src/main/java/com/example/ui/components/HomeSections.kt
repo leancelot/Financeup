@@ -1,17 +1,24 @@
 package com.example.ui.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,34 +29,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PendingActions
 import androidx.compose.material.icons.rounded.PieChart
+import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Savings
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -57,6 +57,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -67,14 +68,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.core.model.Transaction
+import com.example.core.model.TransactionType
 import com.example.core.util.CurrencyFormatter
+import com.example.core.util.DateUtils
 import com.example.ui.FinanceUiState
-import com.example.ui.TransactionFilterMode
 import com.example.ui.theme.LocalSunsetAtmosphere
 
 /**
@@ -85,7 +90,6 @@ fun HomeHeroSummaryCard(
   monthLabel: String,
   state: FinanceUiState,
   onShiftMonth: (Int) -> Unit,
-  onAddTransactionClick: () -> Unit,
   onExportCsvClick: () -> Unit,
   onExportPdfClick: () -> Unit,
   modifier: Modifier = Modifier,
@@ -110,10 +114,9 @@ fun HomeHeroSummaryCard(
       modifier = Modifier
         .fillMaxWidth()
         .background(sunsetWash)
-        .padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
+        .padding(18.dp),
+      verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-      // Seletor mensal adaptado diretamente ao bloco de gastos/saldo + ação de exportação
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -136,12 +139,24 @@ fun HomeHeroSummaryCard(
                 tint = MaterialTheme.colorScheme.onSurface,
               )
             }
-            Text(
-              text = monthLabel,
-              style = MaterialTheme.typography.titleSmall,
-              color = MaterialTheme.colorScheme.onSurface,
-              modifier = Modifier.padding(horizontal = 4.dp),
-            )
+            val labelEasing = CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f)
+            AnimatedContent(
+              targetState = monthLabel,
+              transitionSpec = {
+                (fadeIn(tween(300, easing = labelEasing)) +
+                  slideInVertically(tween(300, easing = labelEasing)) { it / 3 }) togetherWith
+                  (fadeOut(tween(200, easing = labelEasing)) +
+                    slideOutVertically(tween(200, easing = labelEasing)) { -it / 3 })
+              },
+              label = "home_month_label",
+            ) { label ->
+              Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 4.dp),
+              )
+            }
             IconButton(
               onClick = { onShiftMonth(1) },
               modifier = Modifier.testTag("next_month_button"),
@@ -195,12 +210,12 @@ fun HomeHeroSummaryCard(
 
       Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-          text = "SALDO DO MÊS",
+          text = "SAÍDAS DO MÊS",
           style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         AnimatedCurrencyText(
-          amountCents = state.monthNetBalanceCents,
+          amountCents = state.monthExpenseCents,
           style = MaterialTheme.typography.displaySmall,
           color = MaterialTheme.colorScheme.onSurface,
         )
@@ -212,69 +227,69 @@ fun HomeHeroSummaryCard(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Column(modifier = Modifier.weight(1f)) {
-          Text(
-            "Entradas",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-          Text(
-            "+ ${CurrencyFormatter.formatCents(state.monthIncomeCents)}",
-            style = MaterialTheme.typography.titleSmall,
-            color = atmosphere.success,
-          )
-        }
+        HeroMetricColumn(
+          label = "Quitado",
+          value = CurrencyFormatter.formatCents(state.monthPaidExpenseCents),
+          dotColor = atmosphere.success,
+          valueColor = MaterialTheme.colorScheme.onSurface,
+          modifier = Modifier.weight(1f),
+        )
         VerticalDivider(
           modifier = Modifier
-            .height(26.dp)
-            .padding(horizontal = 8.dp),
+            .height(30.dp)
+            .padding(horizontal = 12.dp),
           thickness = 0.75.dp,
           color = atmosphere.hairlineDivider,
         )
-        Column(modifier = Modifier.weight(1f)) {
-          Text(
-            "Gastos",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-          Text(
-            "- ${CurrencyFormatter.formatCents(state.monthExpenseCents)}",
-            style = MaterialTheme.typography.titleSmall,
-            color = atmosphere.danger,
-          )
-        }
-        VerticalDivider(
-          modifier = Modifier
-            .height(26.dp)
-            .padding(horizontal = 8.dp),
-          thickness = 0.75.dp,
-          color = atmosphere.hairlineDivider,
+        HeroMetricColumn(
+          label = "A pagar",
+          value = if (state.monthUnpaidCents > 0L) {
+            CurrencyFormatter.formatCents(state.monthUnpaidCents)
+          } else {
+            "Tudo quitado"
+          },
+          dotColor = if (state.monthUnpaidCents > 0L) atmosphere.warning else atmosphere.success,
+          valueColor = if (state.monthUnpaidCents > 0L) atmosphere.warning else atmosphere.success,
+          modifier = Modifier.weight(1f),
         )
-        Column(modifier = Modifier.weight(1f)) {
-          Text(
-            "A pagar",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-          Text(
-            CurrencyFormatter.formatCompact(state.monthUnpaidCents),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-          )
-        }
       }
+    }
+  }
+}
 
-      PastelTonalButton(
-        text = "Novo lançamento",
-        icon = Icons.Rounded.Add,
-        onClick = onAddTransactionClick,
-        containerColor = atmosphere.glassElevated,
-        contentColor = MaterialTheme.colorScheme.onSurface,
+@Composable
+private fun HeroMetricColumn(
+  label: String,
+  value: String,
+  dotColor: Color,
+  valueColor: Color,
+  modifier: Modifier = Modifier,
+) {
+  Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+      Box(
         modifier = Modifier
-          .fillMaxWidth()
-          .testTag("home_add_expense_button"),
+          .size(6.dp)
+          .clip(CircleShape)
+          .background(dotColor),
+      )
+      Text(
+        text = label,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
       )
     }
+    Text(
+      text = value,
+      style = MaterialTheme.typography.titleSmall,
+      color = valueColor,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis,
+    )
   }
 }
 
@@ -313,7 +328,7 @@ fun HomeCompactHubCard(
             .testTag("hub_wallets_card"),
         )
         VerticalDivider(
-          modifier = Modifier.height(54.dp),
+          modifier = Modifier.height(62.dp),
           thickness = 0.75.dp,
           color = atmosphere.hairlineDivider,
         )
@@ -342,7 +357,7 @@ fun HomeCompactHubCard(
             .testTag("hub_goals_card"),
         )
         VerticalDivider(
-          modifier = Modifier.height(54.dp),
+          modifier = Modifier.height(62.dp),
           thickness = 0.75.dp,
           color = atmosphere.hairlineDivider,
         )
@@ -372,18 +387,34 @@ private fun CompactHubCell(
 ) {
   val atmosphere = LocalSunsetAtmosphere.current
   val iconTint = if (highlightWarning) atmosphere.warning else MaterialTheme.colorScheme.primary
+  val interactionSource = remember { MutableInteractionSource() }
+  val pressed by interactionSource.collectIsPressedAsState()
+  val cellScale by animateFloatAsState(
+    targetValue = if (pressed) 0.97f else 1f,
+    animationSpec = spring(dampingRatio = 0.76f, stiffness = 360f),
+    label = "hub_cell_scale",
+  )
+
   Row(
     modifier = modifier
-      .defaultMinSize(minHeight = 56.dp)
-      .clickable(onClick = onClick)
-      .padding(horizontal = 14.dp, vertical = 10.dp),
+      .defaultMinSize(minHeight = 62.dp)
+      .graphicsLayer {
+        scaleX = cellScale
+        scaleY = cellScale
+      }
+      .clickable(
+        interactionSource = interactionSource,
+        indication = ripple(),
+        onClick = onClick,
+      )
+      .padding(horizontal = 16.dp, vertical = 12.dp),
     verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(10.dp),
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
   ) {
     Box(
       modifier = Modifier
-        .size(30.dp)
-        .clip(RoundedCornerShape(7.dp))
+        .size(34.dp)
+        .clip(RoundedCornerShape(8.dp))
         .background(
           if (highlightWarning) atmosphere.warningContainer
           else MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (atmosphere.isDark) 0.7f else 0.6f),
@@ -394,7 +425,7 @@ private fun CompactHubCell(
         imageVector = icon,
         contentDescription = null,
         tint = iconTint,
-        modifier = Modifier.size(16.dp),
+        modifier = Modifier.size(18.dp),
       )
     }
     Column(modifier = Modifier.weight(1f)) {
@@ -417,25 +448,20 @@ private fun CompactHubCell(
 }
 
 /**
- * Faixa compacta de avisos (fila de aprovação, alertas de orçamento e permissões).
+ * Faixa compacta de avisos financeiros (fila de aprovação e alertas de orçamento).
  */
 @Composable
 fun HomeCompactNoticesCard(
   state: FinanceUiState,
-  isListenerPermissionGranted: Boolean,
-  isNotificationPostGranted: Boolean,
   onOpenApprovalQueue: () -> Unit,
   onOpenBudgets: () -> Unit,
-  onRequestPostNotifications: () -> Unit,
-  onOpenListenerSettings: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val atmosphere = LocalSunsetAtmosphere.current
   val hasPending = state.pendingCount > 0
   val hasBudgetAlert = state.budgetAlerts.isNotEmpty()
-  val needsPermissions = !isListenerPermissionGranted || !isNotificationPostGranted
 
-  if (!hasPending && !hasBudgetAlert && !needsPermissions) return
+  if (!hasPending && !hasBudgetAlert) return
 
   PastelCard(
     shape = RoundedCornerShape(12.dp),
@@ -451,7 +477,7 @@ fun HomeCompactNoticesCard(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
             .clickable(onClick = onOpenApprovalQueue)
-            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
             .testTag("pending_approval_banner"),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -487,7 +513,7 @@ fun HomeCompactNoticesCard(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 48.dp)
             .clickable(onClick = onOpenBudgets)
-            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
             .testTag("budget_alert_banner"),
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -515,40 +541,6 @@ fun HomeCompactNoticesCard(
           )
         }
       }
-
-      if (needsPermissions) {
-        if (shownAny) HorizontalDivider(thickness = 0.75.dp, color = atmosphere.hairlineDivider)
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-          Icon(
-            Icons.Rounded.NotificationsActive,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(18.dp),
-          )
-          Text(
-            text = "Ativar leitura e lembretes",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-          )
-          if (!isNotificationPostGranted) {
-            TextButton(onClick = onRequestPostNotifications) {
-              Text("Lembretes")
-            }
-          }
-          if (!isListenerPermissionGranted) {
-            TextButton(onClick = onOpenListenerSettings) {
-              Text("Push")
-            }
-          }
-        }
-      }
     }
   }
 }
@@ -574,11 +566,17 @@ fun HomeVisualAnalysisCard(
     inactiveContentColor = MaterialTheme.colorScheme.onSurface,
   )
 
+  val chevronRotation by animateFloatAsState(
+    targetValue = if (chartsExpanded) 180f else 0f,
+    animationSpec = spring(dampingRatio = 0.8f, stiffness = 280f),
+    label = "charts_chevron_rotation",
+  )
+
   PastelCard(
     shape = RoundedCornerShape(12.dp),
     modifier = modifier.fillMaxWidth(),
   ) {
-    Column(modifier = Modifier.padding(14.dp)) {
+    Column(modifier = Modifier.padding(16.dp)) {
       Row(
         modifier = Modifier
           .fillMaxWidth()
@@ -607,24 +605,25 @@ fun HomeVisualAnalysisCard(
               color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-              text = "Categorias • Fluxo • Gastos diários",
+              text = "Categorias • Gastos diários",
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
         }
         Icon(
-          imageVector = if (chartsExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+          imageVector = Icons.Rounded.ExpandMore,
           contentDescription = if (chartsExpanded) "Recolher gráficos" else "Expandir gráficos",
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.graphicsLayer { rotationZ = chevronRotation },
         )
       }
 
-      val fluidEasing = CubicBezierEasing(0.18f, 1.0f, 0.30f, 1.0f)
+      val fluidEasing = CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f)
       AnimatedVisibility(
         visible = chartsExpanded,
-        enter = expandVertically(tween(300, easing = fluidEasing)) + fadeIn(tween(240, easing = fluidEasing)),
-        exit = shrinkVertically(tween(240, easing = fluidEasing)) + fadeOut(tween(180, easing = fluidEasing)),
+        enter = expandVertically(tween(380, easing = fluidEasing)) + fadeIn(tween(320, easing = fluidEasing)),
+        exit = shrinkVertically(tween(280, easing = fluidEasing)) + fadeOut(tween(220, easing = fluidEasing)),
       ) {
         Column(
           modifier = Modifier.padding(top = 12.dp),
@@ -637,7 +636,7 @@ fun HomeVisualAnalysisCard(
               colors = segmentedColors,
               shape = SegmentedButtonDefaults.itemShape(
                 index = 0,
-                count = 3,
+                count = 2,
                 baseShape = RoundedCornerShape(8.dp),
               ),
             ) { Text("Categorias") }
@@ -647,34 +646,20 @@ fun HomeVisualAnalysisCard(
               colors = segmentedColors,
               shape = SegmentedButtonDefaults.itemShape(
                 index = 1,
-                count = 3,
-                baseShape = RoundedCornerShape(8.dp),
-              ),
-            ) { Text("Fluxo") }
-            SegmentedButton(
-              selected = selectedChartTab == 2,
-              onClick = { selectedChartTab = 2 },
-              colors = segmentedColors,
-              shape = SegmentedButtonDefaults.itemShape(
-                index = 2,
-                count = 3,
+                count = 2,
                 baseShape = RoundedCornerShape(8.dp),
               ),
             ) { Text("Diário") }
           }
 
-          when (selectedChartTab) {
-            0 -> CategoryDonutChart(
+          if (selectedChartTab == 0) {
+            CategoryDonutChart(
               slices = state.categorySlices,
               selectedCategoryId = state.selectedChartCategoryId,
               onSelectCategory = onSelectChartCategory,
             )
-            1 -> CashflowComparisonBar(
-              incomeCents = state.monthIncomeCents,
-              expenseCents = state.monthExpenseCents,
-              netCents = state.monthNetBalanceCents,
-            )
-            else -> DailySpendingBarChart(dailyTotalsCents = state.dailySpendingTotals)
+          } else {
+            DailySpendingBarChart(dailyTotalsCents = state.dailySpendingTotals)
           }
         }
       }
@@ -683,79 +668,156 @@ fun HomeVisualAnalysisCard(
 }
 
 /**
- * Cabeçalho e filtros da lista de lançamentos do mês selecionado.
+ * Prévia enxuta dos últimos lançamentos do mês com atalho direto para o Histórico completo.
  */
 @Composable
-fun HomeMovementsHeader(
+fun HomeRecentPreviewCard(
   monthLabel: String,
   state: FinanceUiState,
-  onSearchChange: (String) -> Unit,
-  onFilterModeChange: (TransactionFilterMode) -> Unit,
-  onFilterCategoryChange: (Long?) -> Unit,
-  onCreateCategory: (String, (Long) -> Unit) -> Unit,
+  onEditTransaction: (Transaction) -> Unit,
+  onOpenHistory: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val atmosphere = LocalSunsetAtmosphere.current
-  Column(
+  val monthExpenses = state.monthExpenseTransactions
+  val recent = remember(monthExpenses) {
+    monthExpenses.sortedByDescending { it.dateMillis }.take(3)
+  }
+  val categoriesById = remember(state.categories) { state.categories.associateBy { it.id } }
+
+  PastelCard(
+    shape = RoundedCornerShape(12.dp),
     modifier = modifier.fillMaxWidth(),
-    verticalArrangement = Arrangement.spacedBy(10.dp),
   ) {
-    Text(
-      text = "Movimentações • $monthLabel",
-      style = MaterialTheme.typography.titleMedium,
-      color = MaterialTheme.colorScheme.onBackground,
-    )
+    Column(modifier = Modifier.fillMaxWidth()) {
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Icon(
+            Icons.Rounded.ReceiptLong,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(18.dp),
+          )
+          Text(
+            text = "Últimas saídas em $monthLabel",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+        }
+        TextButton(
+          onClick = onOpenHistory,
+          modifier = Modifier.testTag("open_full_history_button"),
+        ) {
+          Text("Histórico")
+          Icon(
+            Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = "Abrir histórico completo",
+            modifier = Modifier.size(18.dp),
+          )
+        }
+      }
 
-    OutlinedTextField(
-      value = state.searchQuery,
-      onValueChange = onSearchChange,
-      leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-      placeholder = { Text("Buscar descrição, banco ou nota...") },
-      singleLine = true,
-      shape = RoundedCornerShape(8.dp),
-      colors = OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = atmosphere.glassSurface,
-        unfocusedContainerColor = atmosphere.glassSurface,
-        unfocusedBorderColor = atmosphere.glassBorderBottom,
-        focusedTextColor = MaterialTheme.colorScheme.onSurface,
-        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-        focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-      ),
-      modifier = Modifier
-        .fillMaxWidth()
-        .testTag("search_transactions_input"),
-    )
-
-    CategoryDropdownSelector(
-      categories = state.categories,
-      selectedCategoryId = state.filterCategoryId,
-      onSelectCategory = onFilterCategoryChange,
-      includeAllOption = true,
-      allOptionLabel = "Todas as categorias",
-      onCreateCategory = { name -> onCreateCategory(name) {} },
-      testTagPrefix = "filter_category_dropdown",
-    )
-
-    Row(
-      modifier = Modifier
-        .fillMaxWidth()
-        .horizontalScroll(rememberScrollState()),
-      horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-      TransactionFilterMode.entries.forEach { mode ->
-        FilterChip(
-          selected = state.filterMode == mode,
-          onClick = { onFilterModeChange(mode) },
-          label = { Text(mode.labelPt) },
-          shape = RoundedCornerShape(8.dp),
-          colors = FilterChipDefaults.filterChipColors(
-            containerColor = atmosphere.glassSurface,
-            labelColor = MaterialTheme.colorScheme.onSurface,
-            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-          ),
+      recent.forEachIndexed { index, tx ->
+        if (index > 0) {
+          HorizontalDivider(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            thickness = 0.75.dp,
+            color = atmosphere.hairlineDivider,
+          )
+        }
+        val cat = categoriesById[tx.categoryId]
+        val rowInteraction = remember { MutableInteractionSource() }
+        val rowPressed by rowInteraction.collectIsPressedAsState()
+        val rowScale by animateFloatAsState(
+          targetValue = if (rowPressed) 0.985f else 1f,
+          animationSpec = spring(dampingRatio = 0.78f, stiffness = 360f),
+          label = "recent_row_scale",
         )
+
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 58.dp)
+            .graphicsLayer {
+              scaleX = rowScale
+              scaleY = rowScale
+            }
+            .clickable(
+              interactionSource = rowInteraction,
+              indication = ripple(),
+              onClick = { onEditTransaction(tx) },
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+          Box(
+            modifier = Modifier
+              .size(34.dp)
+              .clip(RoundedCornerShape(8.dp))
+              .background(Color(cat?.colorHex ?: 0xFFA8DFD0).copy(alpha = if (atmosphere.isDark) 0.28f else 0.42f))
+              .border(0.75.dp, atmosphere.glassBorderTop, RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center,
+          ) {
+            Icon(
+              categoryIconFor(cat?.iconKey ?: "category"),
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.onSurface,
+              modifier = Modifier.size(17.dp),
+            )
+          }
+
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = tx.title,
+              style = MaterialTheme.typography.titleSmall,
+              color = MaterialTheme.colorScheme.onSurface,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+              text = "${cat?.name ?: "Outros"} • ${DateUtils.formatDayMonth(tx.dateMillis)}",
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+
+          Text(
+            text = CurrencyFormatter.formatCents(tx.amountCents),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+        }
+      }
+
+      if (monthExpenses.size > 3) {
+        HorizontalDivider(thickness = 0.75.dp, color = atmosphere.hairlineDivider)
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .clickable(onClick = onOpenHistory)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+          horizontalArrangement = Arrangement.Center,
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            text = "Ver todas as ${monthExpenses.size} saídas no Histórico",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+          )
+        }
       }
     }
   }

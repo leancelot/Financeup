@@ -66,8 +66,8 @@ fun PastelPrimaryButton(
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val scale by animateFloatAsState(
-    targetValue = if (isPressed) 0.975f else 1f,
-    animationSpec = spring(dampingRatio = 0.80f, stiffness = 600f),
+    targetValue = if (isPressed) 0.965f else 1f,
+    animationSpec = spring(dampingRatio = 0.76f, stiffness = 360f),
     label = "btnScale",
   )
 
@@ -108,8 +108,8 @@ fun PastelTonalButton(
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val scale by animateFloatAsState(
-    targetValue = if (isPressed) 0.975f else 1f,
-    animationSpec = spring(dampingRatio = 0.80f, stiffness = 600f),
+    targetValue = if (isPressed) 0.965f else 1f,
+    animationSpec = spring(dampingRatio = 0.76f, stiffness = 360f),
     label = "tonalScale",
   )
 
@@ -148,8 +148,8 @@ fun PastelOutlinedButton(
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val scale by animateFloatAsState(
-    targetValue = if (isPressed) 0.975f else 1f,
-    animationSpec = spring(dampingRatio = 0.80f, stiffness = 600f),
+    targetValue = if (isPressed) 0.965f else 1f,
+    animationSpec = spring(dampingRatio = 0.76f, stiffness = 360f),
     label = "outlinedScale",
   )
 
@@ -235,7 +235,7 @@ fun AnimatedCurrencyText(
 ) {
   val animatedCents by animateFloatAsState(
     targetValue = amountCents.toFloat(),
-    animationSpec = spring(dampingRatio = 0.92f, stiffness = 360f),
+    animationSpec = spring(dampingRatio = 0.88f, stiffness = 200f),
     label = "currencyCounter",
   )
   Text(

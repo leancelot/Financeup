@@ -3,6 +3,7 @@ package com.example.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -16,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -67,7 +69,7 @@ data class TopLevelDestination<T : Any>(
   val showPendingBadge: Boolean = false,
 )
 
-private val FluidEasing = CubicBezierEasing(0.18f, 1.0f, 0.30f, 1.0f)
+private val GentleGlideEasing = CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f)
 
 @Composable
 fun FinanceNowBar(
@@ -81,14 +83,13 @@ fun FinanceNowBar(
   val primaryColor = MaterialTheme.colorScheme.primary
   val barShape = RoundedCornerShape(14.dp)
 
-  // Vidro translúcido tingido suavemente com a cor principal do tema (sem "dois brancos")
   val glassTop = if (atmosphere.isDark) {
-    lerp(Color(0x9E2B273A), primaryColor.copy(alpha = 0.62f), 0.14f)
+    lerp(Color(0xA42B273A), primaryColor.copy(alpha = 0.62f), 0.14f)
   } else {
     lerp(Color(0x9CFFFFFF), primaryColor.copy(alpha = 0.52f), 0.12f)
   }
   val glassBottom = if (atmosphere.isDark) {
-    lerp(Color(0x8A231F30), atmosphere.orbAccent.copy(alpha = 0.56f), 0.14f)
+    lerp(Color(0x90231F30), atmosphere.orbAccent.copy(alpha = 0.56f), 0.14f)
   } else {
     lerp(Color(0x7AFFFFFF), atmosphere.orbAccent.copy(alpha = 0.46f), 0.16f)
   }
@@ -103,7 +104,7 @@ fun FinanceNowBar(
     modifier = modifier
       .fillMaxWidth()
       .navigationBarsPadding()
-      .padding(horizontal = 20.dp, vertical = 10.dp),
+      .padding(horizontal = 16.dp, vertical = 8.dp),
     contentAlignment = Alignment.Center,
   ) {
     Box(
@@ -112,19 +113,19 @@ fun FinanceNowBar(
         .height(IntrinsicSize.Min),
       contentAlignment = Alignment.Center,
     ) {
-      // Camada difusa com blur leve sob o vidro translúcido refletindo a cor do tema
+      // Halo suave com blur leve sob o vidro translúcido da Now Bar
       Box(
         modifier = Modifier
           .matchParentSize()
-          .padding(horizontal = 8.dp, vertical = 3.dp)
-          .blur(radius = 18.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
+          .padding(horizontal = 10.dp, vertical = 3.dp)
+          .blur(radius = 14.dp, edgeTreatment = BlurredEdgeTreatment.Unbounded)
           .clip(barShape)
           .background(
             Brush.horizontalGradient(
               colors = listOf(
-                primaryColor.copy(alpha = if (atmosphere.isDark) 0.26f else 0.20f),
-                atmosphere.orbAccent.copy(alpha = if (atmosphere.isDark) 0.22f else 0.18f),
-                atmosphere.orbDuskRose.copy(alpha = if (atmosphere.isDark) 0.20f else 0.16f),
+                primaryColor.copy(alpha = if (atmosphere.isDark) 0.24f else 0.18f),
+                atmosphere.orbAccent.copy(alpha = if (atmosphere.isDark) 0.20f else 0.16f),
+                atmosphere.orbDuskRose.copy(alpha = if (atmosphere.isDark) 0.18f else 0.14f),
               ),
             ),
           ),
@@ -143,13 +144,15 @@ fun FinanceNowBar(
           modifier = Modifier
             .fillMaxWidth()
             .background(Brush.verticalGradient(listOf(glassTop, glassBottom)))
-            .padding(horizontal = 8.dp, vertical = 7.dp),
+            .padding(horizontal = 6.dp, vertical = 6.dp),
           horizontalArrangement = Arrangement.SpaceEvenly,
           verticalAlignment = Alignment.CenterVertically,
         ) {
           destinations.forEach { dest ->
             val selected = currentDestination?.hasRoute(dest.route::class) == true
             val label = stringResource(dest.labelRes)
+            val interactionSource = remember { MutableInteractionSource() }
+            val isPressed by interactionSource.collectIsPressedAsState()
 
             val pillBg by animateColorAsState(
               targetValue = if (selected) {
@@ -157,7 +160,7 @@ fun FinanceNowBar(
               } else {
                 Color.Transparent
               },
-              animationSpec = tween(durationMillis = 260, easing = FluidEasing),
+              animationSpec = tween(durationMillis = 340, easing = GentleGlideEasing),
               label = "nowBarPillBg",
             )
             val pillBorder by animateColorAsState(
@@ -166,35 +169,44 @@ fun FinanceNowBar(
               } else {
                 Color.Transparent
               },
-              animationSpec = tween(durationMillis = 240, easing = FluidEasing),
+              animationSpec = tween(durationMillis = 320, easing = GentleGlideEasing),
               label = "nowBarPillBorder",
             )
             val contentTint by animateColorAsState(
               targetValue = if (selected) {
                 MaterialTheme.colorScheme.onPrimary
               } else {
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.74f)
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
               },
-              animationSpec = tween(durationMillis = 220, easing = FluidEasing),
+              animationSpec = tween(durationMillis = 300, easing = GentleGlideEasing),
               label = "nowBarTint",
             )
             val iconScale by animateFloatAsState(
-              targetValue = if (selected) 1.06f else 1.0f,
-              animationSpec = spring(dampingRatio = 0.86f, stiffness = 480f),
+              targetValue = when {
+                isPressed -> 0.90f
+                selected -> 1.08f
+                else -> 1.0f
+              },
+              animationSpec = spring(dampingRatio = 0.76f, stiffness = 280f),
               label = "nowBarIconScale",
             )
+            val pressScale by animateFloatAsState(
+              targetValue = if (isPressed) 0.95f else 1.0f,
+              animationSpec = spring(dampingRatio = 0.76f, stiffness = 320f),
+              label = "nowBarPressScale",
+            )
             val horizontalPad by animateDpAsState(
-              targetValue = if (selected) 16.dp else 13.dp,
-              animationSpec = spring(dampingRatio = 0.88f, stiffness = 480f),
+              targetValue = if (selected) 15.dp else 11.dp,
+              animationSpec = spring(dampingRatio = 0.82f, stiffness = 260f),
               label = "nowBarPad",
             )
 
             val pillShape = RoundedCornerShape(10.dp)
-            val interactionSource = remember { MutableInteractionSource() }
 
             Box(
               modifier = Modifier
-                .defaultMinSize(minWidth = 52.dp, minHeight = 48.dp)
+                .scale(pressScale)
+                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                 .clip(pillShape)
                 .background(pillBg, pillShape)
                 .border(0.75.dp, pillBorder, pillShape)
@@ -212,7 +224,7 @@ fun FinanceNowBar(
                 horizontalArrangement = Arrangement.Center,
               ) {
                 val iconModifier = Modifier
-                  .size(22.dp)
+                  .size(21.dp)
                   .scale(iconScale)
                 if (dest.showPendingBadge && pendingCount > 0) {
                   BadgedBox(
@@ -243,19 +255,19 @@ fun FinanceNowBar(
 
                 AnimatedVisibility(
                   visible = selected,
-                  enter = fadeIn(tween(durationMillis = 240, easing = FluidEasing)) +
+                  enter = fadeIn(tween(durationMillis = 320, delayMillis = 45, easing = FastOutSlowInEasing)) +
                     expandHorizontally(
-                      animationSpec = tween(durationMillis = 280, easing = FluidEasing),
+                      animationSpec = spring(dampingRatio = 0.84f, stiffness = 250f),
                       expandFrom = Alignment.Start,
                     ),
-                  exit = fadeOut(tween(durationMillis = 150, easing = FluidEasing)) +
+                  exit = fadeOut(tween(durationMillis = 200, easing = GentleGlideEasing)) +
                     shrinkHorizontally(
-                      animationSpec = tween(durationMillis = 200, easing = FluidEasing),
+                      animationSpec = spring(dampingRatio = 0.88f, stiffness = 310f),
                       shrinkTowards = Alignment.Start,
                     ),
                 ) {
                   Row(verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(7.dp))
                     Text(
                       text = label,
                       style = MaterialTheme.typography.labelLarge,

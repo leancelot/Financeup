@@ -1,14 +1,11 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -20,70 +17,71 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 import com.example.core.model.CustomPastelColor
 import com.example.core.model.PastelPalettePreset
 import com.example.core.model.ThemeMode
 import com.example.ui.FinanceUiState
+import com.example.ui.components.AdvancedNotificationsAndSimulatorCard
 import com.example.ui.components.AppearanceSettingsCard
 import com.example.ui.components.BackupSettingsCard
 import com.example.ui.components.ConnectedAppsSection
-import com.example.ui.components.FinancialManagementCard
+import com.example.ui.components.PastelCard
 import com.example.ui.components.SecuritySettingsCard
-import com.example.ui.theme.LocalSunsetAtmosphere
 
+/**
+ * Tela de Ajustes alinhada ao padrão visual modular em cartões translúcidos da tela inicial e Histórico,
+ * sem duplicar atalhos já presentes no painel principal.
+ */
 @Composable
 fun SettingsScreen(
   state: FinanceUiState,
+  isListenerPermissionGranted: Boolean,
+  isNotificationPostGranted: Boolean,
   onThemeModeChange: (ThemeMode) -> Unit,
   onPalettePresetChange: (PastelPalettePreset) -> Unit,
   onCustomColorChange: (CustomPastelColor) -> Unit,
   onToggleBiometricLock: (Boolean) -> Unit,
-  onOpenWallets: () -> Unit,
-  onOpenCards: () -> Unit,
-  onOpenGoals: () -> Unit,
-  onOpenBudgets: () -> Unit,
   onAutoBackupToggle: (Boolean) -> Unit,
   onConnectDrive: () -> Unit,
   onBackupNow: () -> Unit,
   onRestoreBackup: () -> Unit,
   onDisconnectDrive: () -> Unit,
   onToggleMonitoredApp: (String, Boolean) -> Unit,
+  onOpenListenerSettings: () -> Unit,
+  onRequestPostNotifications: () -> Unit,
+  onSimulatePush: (String, String, String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
   val prefs = state.preferences
   var showRestoreConfirm by remember { mutableStateOf(false) }
 
   LazyColumn(
     modifier = modifier.fillMaxSize(),
-    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp),
+    contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 20.dp),
+    verticalArrangement = Arrangement.spacedBy(14.dp),
   ) {
     item {
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      PastelCard(
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth(),
       ) {
-        Box(
-          modifier = Modifier
-            .size(8.dp)
-            .clip(RoundedCornerShape(3.dp))
-            .background(
-              Brush.linearGradient(
-                listOf(atmosphere.orbTwilightLavender, atmosphere.orbWarmPeach),
-              ),
-            ),
-        )
-        Text(
-          text = "Ajustes e personalização",
-          style = MaterialTheme.typography.headlineSmall,
-          color = MaterialTheme.colorScheme.onBackground,
-        )
+        Column(
+          modifier = Modifier.padding(16.dp),
+          verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+          Text(
+            text = "Ajustes",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          Text(
+            text = "Segurança, bancos conectados, tema pastel e backup",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
       }
     }
 
@@ -91,15 +89,6 @@ fun SettingsScreen(
       SecuritySettingsCard(
         biometricLockEnabled = prefs.biometricLockEnabled,
         onToggleBiometricLock = onToggleBiometricLock,
-      )
-    }
-
-    item {
-      FinancialManagementCard(
-        onOpenWallets = onOpenWallets,
-        onOpenCards = onOpenCards,
-        onOpenGoals = onOpenGoals,
-        onOpenBudgets = onOpenBudgets,
       )
     }
 
@@ -131,7 +120,15 @@ fun SettingsScreen(
       )
     }
 
-    item { Spacer(Modifier.height(84.dp)) }
+    item {
+      AdvancedNotificationsAndSimulatorCard(
+        isListenerPermissionGranted = isListenerPermissionGranted,
+        isNotificationPostGranted = isNotificationPostGranted,
+        onOpenListenerSettings = onOpenListenerSettings,
+        onRequestPostNotifications = onRequestPostNotifications,
+        onSimulatePush = onSimulatePush,
+      )
+    }
   }
 
   if (showRestoreConfirm) {

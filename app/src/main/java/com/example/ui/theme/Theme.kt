@@ -54,8 +54,8 @@ fun FinanceUpTheme(
   )
 
   val animSpec = androidx.compose.animation.core.tween<androidx.compose.ui.graphics.Color>(
-    durationMillis = 340,
-    easing = androidx.compose.animation.core.CubicBezierEasing(0.22f, 1f, 0.36f, 1f),
+    durationMillis = 420,
+    easing = androidx.compose.animation.core.CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f),
   )
   val animatedScheme = targetScheme.copy(
     primary = animateColorAsState(targetScheme.primary, animSpec, label = "primary").value,

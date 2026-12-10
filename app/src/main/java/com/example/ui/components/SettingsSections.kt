@@ -26,12 +26,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.ColorLens
-import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -39,8 +37,7 @@ import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.PieChart
-import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.SettingsBrightness
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Storefront
@@ -50,6 +47,8 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -90,7 +89,7 @@ fun SecuritySettingsCard(
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(14.dp),
+        .padding(16.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -129,56 +128,6 @@ fun SecuritySettingsCard(
   }
 }
 
-@Composable
-fun FinancialManagementCard(
-  onOpenWallets: () -> Unit,
-  onOpenCards: () -> Unit,
-  onOpenGoals: () -> Unit,
-  onOpenBudgets: () -> Unit,
-  modifier: Modifier = Modifier,
-) {
-  PastelCard(modifier = modifier.fillMaxWidth()) {
-    Column(
-      modifier = Modifier.padding(14.dp),
-      verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-      Text(
-        text = "Gestão financeira",
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurface,
-      )
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PastelTonalButton(
-          text = "Contas",
-          icon = Icons.Rounded.AccountBalanceWallet,
-          onClick = onOpenWallets,
-          modifier = Modifier.weight(1f),
-        )
-        PastelTonalButton(
-          text = "Cartões",
-          icon = Icons.Rounded.CreditCard,
-          onClick = onOpenCards,
-          modifier = Modifier.weight(1f),
-        )
-      }
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PastelTonalButton(
-          text = "Metas",
-          icon = Icons.Rounded.Savings,
-          onClick = onOpenGoals,
-          modifier = Modifier.weight(1f),
-        )
-        PastelTonalButton(
-          text = "Orçamentos",
-          icon = Icons.Rounded.PieChart,
-          onClick = onOpenBudgets,
-          modifier = Modifier.weight(1f),
-        )
-      }
-    }
-  }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppearanceSettingsCard(
@@ -192,7 +141,7 @@ fun AppearanceSettingsCard(
   var expanded by remember { mutableStateOf(true) }
 
   PastelCard(modifier = modifier.fillMaxWidth()) {
-    Column(modifier = Modifier.padding(14.dp)) {
+    Column(modifier = Modifier.padding(16.dp)) {
       Row(
         modifier = Modifier
           .fillMaxWidth()
@@ -228,11 +177,11 @@ fun AppearanceSettingsCard(
         )
       }
 
-      val fluidEasing = CubicBezierEasing(0.18f, 1.0f, 0.30f, 1.0f)
+      val fluidEasing = CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f)
       AnimatedVisibility(
         visible = expanded,
-        enter = expandVertically(tween(280, easing = fluidEasing)) + fadeIn(tween(220, easing = fluidEasing)),
-        exit = shrinkVertically(tween(220, easing = fluidEasing)) + fadeOut(tween(170, easing = fluidEasing)),
+        enter = expandVertically(tween(380, easing = fluidEasing)) + fadeIn(tween(320, easing = fluidEasing)),
+        exit = shrinkVertically(tween(280, easing = fluidEasing)) + fadeOut(tween(220, easing = fluidEasing)),
       ) {
         Column(
           modifier = Modifier.padding(top = 10.dp),
@@ -384,7 +333,7 @@ fun BackupSettingsCard(
   var expanded by remember { mutableStateOf(false) }
 
   PastelCard(modifier = modifier.fillMaxWidth()) {
-    Column(modifier = Modifier.padding(14.dp)) {
+    Column(modifier = Modifier.padding(16.dp)) {
       Row(
         modifier = Modifier
           .fillMaxWidth()
@@ -422,11 +371,11 @@ fun BackupSettingsCard(
         )
       }
 
-      val fluidEasing = CubicBezierEasing(0.18f, 1.0f, 0.30f, 1.0f)
+      val fluidEasing = CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f)
       AnimatedVisibility(
         visible = expanded,
-        enter = expandVertically(tween(280, easing = fluidEasing)) + fadeIn(tween(220, easing = fluidEasing)),
-        exit = shrinkVertically(tween(220, easing = fluidEasing)) + fadeOut(tween(170, easing = fluidEasing)),
+        enter = expandVertically(tween(380, easing = fluidEasing)) + fadeIn(tween(320, easing = fluidEasing)),
+        exit = shrinkVertically(tween(280, easing = fluidEasing)) + fadeOut(tween(220, easing = fluidEasing)),
       ) {
         Column(
           modifier = Modifier.padding(top = 10.dp),
@@ -549,8 +498,8 @@ fun ConnectedAppsSection(
 
   PastelCard(modifier = modifier.fillMaxWidth()) {
     Column(
-      modifier = Modifier.padding(14.dp),
-      verticalArrangement = Arrangement.spacedBy(10.dp),
+      modifier = Modifier.padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       Row(
         modifier = Modifier
@@ -592,11 +541,11 @@ fun ConnectedAppsSection(
         )
       }
 
-      val fluidEasing = CubicBezierEasing(0.18f, 1.0f, 0.30f, 1.0f)
+      val fluidEasing = CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f)
       AnimatedVisibility(
         visible = sectionExpanded,
-        enter = expandVertically(tween(280, easing = fluidEasing)) + fadeIn(tween(220, easing = fluidEasing)),
-        exit = shrinkVertically(tween(220, easing = fluidEasing)) + fadeOut(tween(170, easing = fluidEasing)),
+        enter = expandVertically(tween(380, easing = fluidEasing)) + fadeIn(tween(320, easing = fluidEasing)),
+        exit = shrinkVertically(tween(280, easing = fluidEasing)) + fadeOut(tween(220, easing = fluidEasing)),
       ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
           grouped.forEach { (category, apps) ->
@@ -688,8 +637,8 @@ fun ConnectedAppsSection(
 
               AnimatedVisibility(
                 visible = isCategoryOpen,
-                enter = expandVertically(tween(260, easing = fluidEasing)) + fadeIn(tween(200, easing = fluidEasing)),
-                exit = shrinkVertically(tween(200, easing = fluidEasing)) + fadeOut(tween(150, easing = fluidEasing)),
+                enter = expandVertically(tween(340, easing = fluidEasing)) + fadeIn(tween(280, easing = fluidEasing)),
+                exit = shrinkVertically(tween(260, easing = fluidEasing)) + fadeOut(tween(200, easing = fluidEasing)),
               ) {
                 Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                   apps.forEachIndexed { idx, app ->
@@ -748,6 +697,210 @@ fun ConnectedAppsSection(
                   }
                 }
               }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+fun AdvancedNotificationsAndSimulatorCard(
+  isListenerPermissionGranted: Boolean,
+  isNotificationPostGranted: Boolean,
+  onOpenListenerSettings: () -> Unit,
+  onRequestPostNotifications: () -> Unit,
+  onSimulatePush: (String, String, String) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val atmosphere = LocalSunsetAtmosphere.current
+  var expanded by remember { mutableStateOf(false) }
+  var simText by remember { mutableStateOf("PIX enviado para Padaria Central no valor de R$ 28,90") }
+
+  PastelCard(modifier = modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.padding(16.dp)) {
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .defaultMinSize(minHeight = 48.dp)
+          .clip(RoundedCornerShape(8.dp))
+          .clickable { expanded = !expanded }
+          .testTag("toggle_push_simulator_button"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(10.dp),
+          modifier = Modifier.weight(1f),
+        ) {
+          Icon(
+            Icons.Rounded.Science,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+          )
+          Column {
+            Text(
+              text = "Permissões e simulador avançado",
+              style = MaterialTheme.typography.titleSmall,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+              text = "Leitura push, lembretes e teste de regras",
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+            )
+          }
+        }
+        Icon(
+          imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+          contentDescription = if (expanded) "Encolher opções avançadas" else "Expandir opções avançadas",
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+
+      val fluidEasing = CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f)
+      AnimatedVisibility(
+        visible = expanded,
+        enter = expandVertically(tween(380, easing = fluidEasing)) + fadeIn(tween(320, easing = fluidEasing)),
+        exit = shrinkVertically(tween(280, easing = fluidEasing)) + fadeOut(tween(220, easing = fluidEasing)),
+      ) {
+        Column(
+          modifier = Modifier.padding(top = 12.dp),
+          verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .defaultMinSize(minHeight = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = "Leitura automática (Push)",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+              )
+              Text(
+                text = if (isListenerPermissionGranted) {
+                  "Acesso às notificações ativo"
+                } else {
+                  "Permite detectar compras de bancos"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+            TextButton(
+              onClick = onOpenListenerSettings,
+              modifier = Modifier.testTag("settings_open_listener_button"),
+            ) {
+              Text(if (isListenerPermissionGranted) "Ajustar" else "Ativar")
+            }
+          }
+
+          HorizontalDivider(color = atmosphere.hairlineDivider)
+
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .defaultMinSize(minHeight = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = "Lembretes de vencimento",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+              )
+              Text(
+                text = if (isNotificationPostGranted) {
+                  "Alertas diários autorizados"
+                } else {
+                  "Receba avisos de contas a vencer"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+            if (isNotificationPostGranted) {
+              StatusPill(
+                label = "Ativo",
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+              )
+            } else {
+              TextButton(
+                onClick = onRequestPostNotifications,
+                modifier = Modifier.testTag("settings_request_notifications_button"),
+              ) {
+                Text("Permitir")
+              }
+            }
+          }
+
+          HorizontalDivider(color = atmosphere.hairlineDivider)
+
+          Text(
+            text = "Simular notificação bancária",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          OutlinedTextField(
+            value = simText,
+            onValueChange = { simText = it },
+            label = { Text("Texto simulado do banco") },
+            shape = RoundedCornerShape(10.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+              focusedTextColor = MaterialTheme.colorScheme.onSurface,
+              unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+              focusedBorderColor = MaterialTheme.colorScheme.primary,
+              unfocusedBorderColor = atmosphere.glassBorderBottom,
+              focusedLabelColor = MaterialTheme.colorScheme.primary,
+              unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+            modifier = Modifier
+              .fillMaxWidth()
+              .testTag("simulator_notification_input"),
+          )
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+          ) {
+            TextButton(
+              onClick = { onSimulatePush("com.caixa.tem", "Caixa", simText) },
+              modifier = Modifier
+                .weight(1f)
+                .testTag("simulate_caixa_button"),
+            ) {
+              Text("Caixa (Saída)", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            TextButton(
+              onClick = {
+                onSimulatePush(
+                  "io.infinitepay.app",
+                  "InfinitePay",
+                  "Você recebeu um Pix de R$ 240,00 de Cliente João",
+                )
+              },
+              modifier = Modifier
+                .weight(1f)
+                .testTag("simulate_infinitepay_button"),
+            ) {
+              Text("InfinitePay", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            TextButton(
+              onClick = { onSimulatePush("com.nu.production", "Nubank", simText) },
+              modifier = Modifier
+                .weight(1f)
+                .testTag("simulate_nubank_button"),
+            ) {
+              Text("Nubank", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
           }
         }

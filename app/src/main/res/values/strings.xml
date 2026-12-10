@@ -8,6 +8,7 @@
 
     <!-- Navegacao -->
     <string name="nav_dashboard">Início</string>
+    <string name="nav_history">Histórico</string>
     <string name="nav_transactions">Gastos</string>
     <string name="nav_approval">Aprovar</string>
     <string name="nav_settings">Ajustes</string>

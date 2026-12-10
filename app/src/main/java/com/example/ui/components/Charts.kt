@@ -61,7 +61,10 @@ fun CategoryDonutChart(
 
   LaunchedEffect(slices) {
     progress.snapTo(0f)
-    progress.animateTo(1f, animationSpec = tween(550, easing = FastOutSlowInEasing))
+    progress.animateTo(
+      1f,
+      animationSpec = tween(760, easing = androidx.compose.animation.core.CubicBezierEasing(0.24f, 0.76f, 0.22f, 1.0f)),
+    )
   }
 
   val selectedSlice = slices.firstOrNull { it.category.id == selectedCategoryId }
@@ -228,7 +231,10 @@ fun DailySpendingBarChart(
 
   LaunchedEffect(dailyTotalsCents) {
     progress.snapTo(0f)
-    progress.animateTo(1f, animationSpec = tween(550, easing = FastOutSlowInEasing))
+    progress.animateTo(
+      1f,
+      animationSpec = tween(760, easing = androidx.compose.animation.core.CubicBezierEasing(0.24f, 0.76f, 0.22f, 1.0f)),
+    )
   }
 
   val atmosphere = LocalSunsetAtmosphere.current
@@ -309,7 +315,10 @@ fun CashflowComparisonBar(
 
   LaunchedEffect(incomeCents, expenseCents) {
     progress.snapTo(0f)
-    progress.animateTo(1f, animationSpec = tween(550, easing = FastOutSlowInEasing))
+    progress.animateTo(
+      1f,
+      animationSpec = tween(720, easing = androidx.compose.animation.core.CubicBezierEasing(0.24f, 0.76f, 0.22f, 1.0f)),
+    )
   }
 
   val atmosphere = LocalSunsetAtmosphere.current
