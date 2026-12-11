@@ -39,6 +39,7 @@ class PreferencesRepository(private val context: Context) {
     val LAST_BACKUP_MILLIS = longPreferencesKey("last_backup_millis")
     val CONNECTED_ACCOUNT_EMAIL = stringPreferencesKey("connected_account_email")
     val BIOMETRIC_LOCK_ENABLED = booleanPreferencesKey("biometric_lock_enabled")
+    val AGENT_CLOUD_FALLBACK_ENABLED = booleanPreferencesKey("agent_cloud_fallback_enabled")
     val MONITORED_PACKAGES = stringSetPreferencesKey("monitored_packages")
   }
 
@@ -68,6 +69,7 @@ class PreferencesRepository(private val context: Context) {
       val lastBackup = prefs[Keys.LAST_BACKUP_MILLIS]
       val accountEmail = prefs[Keys.CONNECTED_ACCOUNT_EMAIL]
       val biometricLock = prefs[Keys.BIOMETRIC_LOCK_ENABLED] ?: false
+      val agentCloudFallback = prefs[Keys.AGENT_CLOUD_FALLBACK_ENABLED] ?: true
       val monitored = prefs[Keys.MONITORED_PACKAGES] ?: DefaultMonitoredApps.defaultEnabledPackages()
 
       UserPreferences(
@@ -78,6 +80,7 @@ class PreferencesRepository(private val context: Context) {
         lastBackupMillis = lastBackup,
         connectedAccountEmail = accountEmail,
         biometricLockEnabled = biometricLock,
+        agentCloudFallbackEnabled = agentCloudFallback,
         monitoredPackages = monitored,
       )
     }
@@ -107,6 +110,10 @@ class PreferencesRepository(private val context: Context) {
 
   suspend fun setBiometricLockEnabled(enabled: Boolean) {
     context.financeDataStore.edit { it[Keys.BIOMETRIC_LOCK_ENABLED] = enabled }
+  }
+
+  suspend fun setAgentCloudFallbackEnabled(enabled: Boolean) {
+    context.financeDataStore.edit { it[Keys.AGENT_CLOUD_FALLBACK_ENABLED] = enabled }
   }
 
   suspend fun recordBackupSuccess(timestampMillis: Long) {

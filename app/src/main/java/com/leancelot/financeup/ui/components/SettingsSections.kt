@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudUpload
@@ -124,6 +125,60 @@ fun SecuritySettingsCard(
         checked = biometricLockEnabled,
         onCheckedChange = onToggleBiometricLock,
         modifier = Modifier.testTag("biometric_lock_switch"),
+      )
+    }
+  }
+}
+
+@Composable
+fun AgentSettingsCard(
+  agentCloudFallbackEnabled: Boolean,
+  onToggleAgentCloudFallback: (Boolean) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val atmosphere = LocalFinanceAtmosphere.current
+  FinanceCard(
+    glowAccent = atmosphere.accentSoft,
+    modifier = modifier.fillMaxWidth(),
+  ) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(16.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Box(
+        modifier = Modifier
+          .size(36.dp)
+          .clip(RoundedCornerShape(8.dp))
+          .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+          Icons.Rounded.AutoAwesome,
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.onPrimaryContainer,
+          modifier = Modifier.size(19.dp),
+        )
+      }
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = "Agente: usar IA na nuvem quando não entender",
+          style = MaterialTheme.typography.titleSmall,
+          color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+          text = "Só o texto do comando é enviado para a IA. " +
+            "Desligue para manter tudo no aparelho.",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+      Switch(
+        checked = agentCloudFallbackEnabled,
+        onCheckedChange = onToggleAgentCloudFallback,
+        modifier = Modifier.testTag("agent_cloud_fallback_switch"),
       )
     }
   }

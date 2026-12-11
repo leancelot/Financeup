@@ -915,6 +915,10 @@ class FinanceViewModel(
     _events.tryEmit(UiEvent.ShowMessage(message))
   }
 
+  fun setAgentCloudFallbackEnabled(enabled: Boolean) {
+    viewModelScope.launch { prefsRepo.setAgentCloudFallbackEnabled(enabled) }
+  }
+
   fun toggleMonitoredApp(packageName: String, enabled: Boolean) {
     viewModelScope.launch { prefsRepo.toggleMonitoredPackage(packageName, enabled) }
   }

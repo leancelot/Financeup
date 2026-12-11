@@ -519,6 +519,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                       showFormSheet = true
                     },
                     onOpenNotifications = openNotifications,
+                    onToggleAgentCloudFallback = viewModel::setAgentCloudFallbackEnabled,
                     onOpenCards = { navigateToTab(CardsRoute) },
                     onOpenGoals = openGoals,
                     onOpenBudgets = { showBudgetsSheet = true },
@@ -585,6 +586,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onClearAiError = viewModel::clearAiError,
                     screenTitle = "Carteira",
                     onOpenNotifications = openNotifications,
+                    onToggleAgentCloudFallback = viewModel::setAgentCloudFallbackEnabled,
                     contentBottomPadding = contentBottomPadding,
                     headerContent = {
                       WalletAccountsStrip(
