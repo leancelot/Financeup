@@ -33,6 +33,7 @@ fun HomeScreen(
   onOpenAnalytics: () -> Unit,
   contentBottomPadding: Dp = 110.dp,
   modifier: Modifier = Modifier,
+  onOpenAgent: () -> Unit = {},
 ) {
   LazyColumn(
     modifier = modifier.fillMaxSize(),
@@ -43,6 +44,7 @@ fun HomeScreen(
       HomeHeader(
         pendingCount = state.pendingCount,
         onOpenNotifications = onOpenNotifications,
+        onOpenAgent = onOpenAgent,
       )
     }
 

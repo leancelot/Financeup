@@ -88,6 +88,7 @@ import com.leancelot.financeup.core.model.TransactionType
 import com.leancelot.financeup.core.security.BiometricAuthHelper
 import com.leancelot.financeup.core.util.DateUtils
 import com.leancelot.financeup.service.FinanceNotificationListenerService
+import com.leancelot.financeup.ui.agent.AgentChatSheet
 import com.leancelot.financeup.ui.components.BudgetsSheet
 import com.leancelot.financeup.ui.components.CardsAndInvoicesSheet
 import com.leancelot.financeup.ui.components.FinanceNowBar
@@ -146,6 +147,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
   var showCardsSheet by remember { mutableStateOf(false) }
   var showGoalsSheet by remember { mutableStateOf(false) }
   var showBudgetsSheet by remember { mutableStateOf(false) }
+  var showAgentSheet by remember { mutableStateOf(false) }
   var goalsSheetInitialDepositId by remember { mutableStateOf<Long?>(null) }
   var goalsSheetInitialAdd by remember { mutableStateOf(false) }
   var cardsSheetInitialAdd by remember { mutableStateOf(false) }
@@ -522,6 +524,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onOpenBudgets = { showBudgetsSheet = true },
                     onOpenAnalytics = openAnalytics,
                     contentBottomPadding = contentBottomPadding,
+                    onOpenAgent = { showAgentSheet = true },
                   )
                 }
 
@@ -903,6 +906,14 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
             monthTransactions = state.monthTransactions,
             onUpdateBudget = viewModel::updateCategoryBudget,
             onDismiss = { showBudgetsSheet = false },
+          )
+        }
+
+        if (showAgentSheet) {
+          AgentChatSheet(
+            state = state,
+            onDismiss = { showAgentSheet = false },
+            onSaveTransaction = viewModel::saveTransaction,
           )
         }
       }
