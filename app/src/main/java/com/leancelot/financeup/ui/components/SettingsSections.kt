@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.CloudDone
@@ -50,6 +51,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,15 +59,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.google.firebase.appcheck.FirebaseAppCheck
+import com.leancelot.financeup.core.ai.readAppCheckDebugSecret
 import com.leancelot.financeup.core.model.DefaultMonitoredApps
 import com.leancelot.financeup.core.model.FinancialAppCategory
 import com.leancelot.financeup.core.model.ThemeMode
 import com.leancelot.financeup.core.model.UserPreferences
 import com.leancelot.financeup.core.util.DateUtils
 import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
+import kotlinx.coroutines.delay
 
 @Composable
 fun SecuritySettingsCard(
@@ -793,6 +802,155 @@ fun AdvancedNotificationsAndSimulatorCard(
             ) {
               Text("Nubank", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+          }
+        }
+      }
+    }
+  }
+}
+
+/**
+ * Seção de desenvolvedor, exibida apenas em builds de depuração: mostra o
+ * token de depuração do App Check gerado neste aparelho para ser registrado
+ * na lista de permissões do console do Firebase.
+ */
+@Composable
+fun DeveloperAppCheckCard(
+  modifier: Modifier = Modifier,
+) {
+  val context = LocalContext.current
+  val clipboardManager = LocalClipboardManager.current
+  var debugSecret by remember { mutableStateOf<String?>(null) }
+  var loadFailed by remember { mutableStateOf(false) }
+  var copied by remember { mutableStateOf(false) }
+
+  LaunchedEffect(Unit) {
+    try {
+      val existing = readAppCheckDebugSecret(context)
+      if (existing != null) {
+        debugSecret = existing
+      } else {
+        // Solicitar um token força o provedor de depuração a gerar e
+        // persistir o segredo; depois é só reler a preferência.
+        FirebaseAppCheck.getInstance().getAppCheckToken(false)
+          .addOnCompleteListener {
+            val generated = readAppCheckDebugSecret(context)
+            if (generated != null) {
+              debugSecret = generated
+            } else {
+              loadFailed = true
+            }
+          }
+      }
+    } catch (e: Exception) {
+      loadFailed = true
+    }
+  }
+
+  LaunchedEffect(copied) {
+    if (copied) {
+      delay(2000)
+      copied = false
+    }
+  }
+
+  FinanceCard(
+    modifier = modifier
+      .fillMaxWidth()
+      .testTag("developer_appcheck_section"),
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        Box(
+          modifier = Modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.primaryContainer),
+          contentAlignment = Alignment.Center,
+        ) {
+          Icon(
+            Icons.Rounded.Science,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.size(19.dp),
+          )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+          Text(
+            text = "Desenvolvedor",
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+          )
+          Text(
+            text = "Token de depuração do App Check",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      }
+
+      Text(
+        text = "Registre este token no console do Firebase em Segurança → App Check → " +
+          "Apps → Gerenciar tokens de depuração para a leitura inteligente funcionar " +
+          "neste aparelho.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+
+      val secret = debugSecret
+      when {
+        secret != null -> {
+          SelectionContainer {
+            Text(
+              text = secret,
+              style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+              color = MaterialTheme.colorScheme.onSurface,
+              modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .testTag("appcheck_debug_token"),
+            )
+          }
+          FinancePrimaryButton(
+            text = if (copied) "Copiado" else "Copiar token",
+            onClick = {
+              clipboardManager.setText(AnnotatedString(secret))
+              copied = true
+            },
+            modifier = Modifier
+              .fillMaxWidth()
+              .testTag("appcheck_copy_token_button"),
+          )
+        }
+        loadFailed -> {
+          Text(
+            text = "Não foi possível gerar o token neste aparelho. Verifique se o " +
+              "Firebase está configurado e tente abrir os ajustes novamente.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+          )
+        }
+        else -> {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            Text(
+              text = "Gerando token…",
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
           }
         }
       }

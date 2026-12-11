@@ -20,12 +20,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.leancelot.financeup.BuildConfig
 import com.leancelot.financeup.core.model.ThemeMode
 import com.leancelot.financeup.ui.FinanceUiState
 import com.leancelot.financeup.ui.components.AdvancedNotificationsAndSimulatorCard
 import com.leancelot.financeup.ui.components.AppearanceSettingsCard
 import com.leancelot.financeup.ui.components.BackupSettingsCard
 import com.leancelot.financeup.ui.components.ConnectedAppsSection
+import com.leancelot.financeup.ui.components.DeveloperAppCheckCard
 import com.leancelot.financeup.ui.components.FinanceCard
 import com.leancelot.financeup.ui.components.ReferenceHeader
 import com.leancelot.financeup.ui.components.SecuritySettingsCard
@@ -134,6 +136,12 @@ fun SettingsScreen(
         onRequestPostNotifications = onRequestPostNotifications,
         onSimulatePush = onSimulatePush,
       )
+    }
+
+    if (BuildConfig.DEBUG) {
+      item {
+        DeveloperAppCheckCard()
+      }
     }
   }
 
