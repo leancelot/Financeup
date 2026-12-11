@@ -312,10 +312,12 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
 
       BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
-        // No celular o Scaffold já reserva a altura da pílula flutuante
-        // (com as margens dela), então as telas só precisam de respiro;
-        // no layout largo o respiro maior livra o FAB sobreposto.
-        val contentBottomPadding = if (useRail) 110.dp else 28.dp
+        // No celular a pílula flutua como overlay sobre o conteúdo (fora
+        // do slot bottomBar do Scaffold, sem faixa sólida atrás), então
+        // as telas precisam de respiro inferior para o último item não
+        // ficar escondido atrás dela: 68dp da pílula + 18dp de margem +
+        // respiro. No layout largo o respiro livra o FAB sobreposto.
+        val contentBottomPadding = if (useRail) 110.dp else 112.dp
         val showFab = useRail && (currentDestination?.hasRoute(HomeRoute::class) == true ||
           currentDestination?.hasRoute(AnalyticsRoute::class) == true ||
           currentDestination?.hasRoute(GoalsRoute::class) == true ||
@@ -336,7 +338,14 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
           containerColor = Color.Transparent,
           contentColor = MaterialTheme.colorScheme.onBackground,
           contentWindowInsets = WindowInsets.safeDrawing,
-          snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+          snackbarHost = {
+            // Acima da pílula flutuante no celular (68dp + 18dp de margem
+            // + respiro); no layout largo, posição padrão.
+            SnackbarHost(
+              hostState = snackbarHostState,
+              modifier = Modifier.padding(bottom = if (useRail) 0.dp else 98.dp),
+            )
+          },
           floatingActionButton = {
             val fabEasing = CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f)
             AnimatedVisibility(
@@ -381,23 +390,9 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
               }
             }
           },
-          bottomBar = {
-            if (!useRail) {
-              FinanceNowBar(
-                destinations = destinations,
-                currentDestination = currentDestination,
-                pendingCount = state.pendingCount,
-                onNavigate = navigateToTab,
-                onAddClick = {
-                  pendingToEdit = null
-                  editingTransaction = null
-                  formInitialType = TransactionType.EXPENSE
-                  showFormSheet = true
-                },
-                selectedRoute = selectedRoute,
-              )
-            }
-          },
+          // Sem bottomBar: a pílula de navegação é um overlay sobre o
+          // conteúdo (abaixo, depois do Scaffold), para flutuar de
+          // verdade sobre o degradê, sem faixa sólida atrás dela.
         ) { innerPadding ->
           Row(
             modifier = Modifier
@@ -750,6 +745,26 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
               }
             }
           }
+        }
+
+        // Pílula de navegação flutuante: overlay alinhado embaixo, sobre
+        // o conteúdo e o degradê. Nenhum contêiner sólido atrás dela —
+        // o Scaffold é transparente e não reserva área para a barra.
+        if (!useRail) {
+          FinanceNowBar(
+            destinations = destinations,
+            currentDestination = currentDestination,
+            pendingCount = state.pendingCount,
+            onNavigate = navigateToTab,
+            onAddClick = {
+              pendingToEdit = null
+              editingTransaction = null
+              formInitialType = TransactionType.EXPENSE
+              showFormSheet = true
+            },
+            selectedRoute = selectedRoute,
+            modifier = Modifier.align(Alignment.BottomCenter),
+          )
         }
 
         if (showFormSheet) {

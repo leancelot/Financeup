@@ -166,9 +166,9 @@ fun HomeHeader(
 }
 
 /**
- * Cartão de saldo limpo da referência: rótulo com ícone, botão circular
- * marinho, valor enorme com olho para ocultar, pílula do mês e os dois
- * subitens Receitas/Despesas. Seletor de mês, exportação e quitado/a pagar
+ * Cartão principal da referência: rótulo com ícone, botão circular marinho,
+ * gasto mensal em valor enorme com olho para ocultar e os dois subitens
+ * Receitas/Saldo do mês. Seletor de mês, exportação e quitado/a pagar
  * vivem fora daqui (seção de gastos e Carteira/Histórico).
  */
 @Composable
@@ -180,11 +180,6 @@ fun HomeHeroSummaryCard(
   val atmosphere = LocalFinanceAtmosphere.current
   var valuesHidden by rememberSaveable { mutableStateOf(false) }
   val net = state.monthNetBalanceCents
-  val netLabel = if (valuesHidden) {
-    "Este mês • saldo líquido oculto"
-  } else {
-    "Este mês • saldo líquido ${CurrencyFormatter.formatCents(net)}"
-  }
 
   FinanceCard(
     modifier = modifier.fillMaxWidth(),
@@ -214,7 +209,7 @@ fun HomeHeroSummaryCard(
             modifier = Modifier.size(17.dp),
           )
           Text(
-            text = "Saldo total",
+            text = "Gasto mensal",
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -254,12 +249,14 @@ fun HomeHeroSummaryCard(
             style = MaterialTheme.typography.displaySmall,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
+            modifier = Modifier.testTag("home_monthly_spending_amount"),
           )
         } else {
           AnimatedCurrencyText(
-            amountCents = state.totalWalletsBalanceCents,
+            amountCents = state.monthExpenseCents,
             style = MaterialTheme.typography.displaySmall,
             color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.testTag("home_monthly_spending_amount"),
           )
         }
         IconButton(
@@ -270,37 +267,12 @@ fun HomeHeroSummaryCard(
         ) {
           Icon(
             imageVector = if (valuesHidden) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-            contentDescription = if (valuesHidden) "Mostrar saldo" else "Ocultar saldo",
+            contentDescription = if (valuesHidden) "Mostrar gasto mensal" else "Ocultar gasto mensal",
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(22.dp),
           )
         }
       }
-
-      Row(
-        modifier = Modifier
-          .clip(RoundedCornerShape(999.dp))
-          .background(atmosphere.accentSoft)
-          .padding(horizontal = 12.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-      ) {
-        Box(
-          modifier = Modifier
-            .size(7.dp)
-            .clip(CircleShape)
-            .background(if (net >= 0L) atmosphere.success else atmosphere.danger),
-        )
-        Text(
-          text = netLabel,
-          style = MaterialTheme.typography.labelMedium,
-          color = MaterialTheme.colorScheme.onSurface,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
-      }
-
-      Spacer(Modifier.height(2.dp))
 
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -316,12 +288,12 @@ fun HomeHeroSummaryCard(
           modifier = Modifier.weight(1f),
         )
         HeroFlowItem(
-          label = "Despesas",
-          cents = state.monthExpenseCents,
+          label = "Saldo do mês",
+          cents = net,
           hidden = valuesHidden,
-          icon = Icons.Outlined.ArrowUpward,
-          iconTint = atmosphere.danger,
-          iconContainer = atmosphere.dangerContainer,
+          icon = if (net >= 0L) Icons.Outlined.ArrowDownward else Icons.Outlined.ArrowUpward,
+          iconTint = if (net >= 0L) atmosphere.success else atmosphere.danger,
+          iconContainer = if (net >= 0L) atmosphere.successContainer else atmosphere.dangerContainer,
           modifier = Modifier.weight(1f),
         )
       }

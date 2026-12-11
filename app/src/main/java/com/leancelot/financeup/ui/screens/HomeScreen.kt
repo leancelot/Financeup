@@ -16,7 +16,7 @@ import com.leancelot.financeup.ui.components.HomeQuickActions
 import com.leancelot.financeup.ui.components.HomeSpendingOverviewCard
 
 /**
- * Tela inicial no layout da referência: cabeçalho, cartão de saldo limpo,
+ * Tela inicial no layout da referência: cabeçalho, cartão de gasto mensal,
  * ações rápidas e visão semanal de gastos. Contas, histórico, análise,
  * cartões e metas vivem nas suas telas (Carteira, Análise, Cartões, Metas).
  */

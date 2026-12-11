@@ -62,7 +62,9 @@ private val GentleGlideEasing = CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f)
 /**
  * Barra de navegação da referência: uma pílula branca flutuante, solta de
  * todas as bordas da tela, com extremidades totalmente arredondadas e uma
- * sombra larga e difusa sobre o degradê do fundo. Todos os ícones são de
+ * sombra larga e difusa sobre o degradê do fundo. É renderizada como
+ * overlay sobre o conteúdo (fora do slot bottomBar do Scaffold), sem
+ * nenhum contêiner sólido atrás dela. Todos os ícones são de
  * contorno fino — inclusive o selecionado, que se destaca apenas pelo tom
  * marinho e pelo rótulo em negrito. O botão circular marinho de novo
  * lançamento fica alinhado ao centro da pílula, sem anel e sem elevação
