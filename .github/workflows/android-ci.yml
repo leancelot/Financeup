@@ -38,7 +38,7 @@ jobs:
       - name: Checkout do repositório
         uses: actions/checkout@v4
 
-- name: Restaurar google-services.json (quando secret configurado)
+      - name: Restaurar google-services.json (quando secret configurado)
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
