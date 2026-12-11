@@ -110,7 +110,7 @@ private const val HELP_TEXT =
     "• \"Últimos lançamentos\"\n" +
     "• \"Estourei algum orçamento?\"\n" +
     "• \"Torrei 80 no lanche\" / \"Caiu 500 do freela\"\n" +
-    "• \"Gastei 40 ontem\" e depois \"e no mês passado?\""""
+    "• \"Gastei 40 ontem\" e depois \"e no mês passado?\""
 
 /**
  * Chat do agente (fase intermediária): bottom sheet com parser por regras
