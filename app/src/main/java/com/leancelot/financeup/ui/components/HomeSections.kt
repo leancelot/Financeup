@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material.icons.rounded.Notifications
@@ -64,6 +65,7 @@ fun ReferenceHeader(
   pendingCount: Int,
   onOpenNotifications: () -> Unit,
   modifier: Modifier = Modifier,
+  onOpenAgent: (() -> Unit)? = null,
 ) {
   val atmosphere = LocalFinanceAtmosphere.current
   Row(
@@ -112,6 +114,31 @@ fun ReferenceHeader(
         overflow = TextOverflow.Ellipsis,
       )
     }
+    if (onOpenAgent != null) {
+      Box(
+        modifier = Modifier
+          .size(46.dp)
+          .shadow(
+            elevation = 12.dp,
+            shape = CircleShape,
+            clip = false,
+            ambientColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.20f else 0.05f),
+            spotColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.24f else 0.08f),
+          )
+          .clip(CircleShape)
+          .background(atmosphere.cardSurface)
+          .clickable { onOpenAgent() }
+          .testTag("home_agent_button"),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+          imageVector = Icons.Rounded.AutoAwesome,
+          contentDescription = "Assistente",
+          tint = atmosphere.iconTint,
+          modifier = Modifier.size(22.dp),
+        )
+      }
+    }
     BadgedBox(
       badge = {
         if (pendingCount > 0) {
@@ -156,12 +183,14 @@ fun HomeHeader(
   pendingCount: Int,
   onOpenNotifications: () -> Unit,
   modifier: Modifier = Modifier,
+  onOpenAgent: (() -> Unit)? = null,
 ) {
   ReferenceHeader(
     title = "Visão geral",
     pendingCount = pendingCount,
     onOpenNotifications = onOpenNotifications,
     modifier = modifier,
+    onOpenAgent = onOpenAgent,
   )
 }
 
