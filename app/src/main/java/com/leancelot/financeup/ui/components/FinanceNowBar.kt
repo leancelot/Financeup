@@ -73,6 +73,7 @@ fun FinanceNowBar(
   onNavigate: (Any) -> Unit,
   onAddClick: () -> Unit,
   modifier: Modifier = Modifier,
+  selectedRoute: Any? = null,
 ) {
   val atmosphere = LocalFinanceAtmosphere.current
   // O botão central fica entre o segundo destino e o restante da barra.
@@ -82,6 +83,7 @@ fun FinanceNowBar(
   Surface(
     color = atmosphere.cardSurface,
     contentColor = MaterialTheme.colorScheme.onSurface,
+    shadowElevation = 10.dp,
     modifier = modifier.fillMaxWidth(),
   ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -103,7 +105,11 @@ fun FinanceNowBar(
           leadingDestinations.forEach { dest ->
             NowBarItem(
               destination = dest,
-              selected = currentDestination?.hasRoute(dest.route::class) == true,
+              selected = if (selectedRoute != null) {
+                dest.route == selectedRoute
+              } else {
+                currentDestination?.hasRoute(dest.route::class) == true
+              },
               pendingCount = pendingCount,
               onNavigate = onNavigate,
               modifier = Modifier.weight(1f),
@@ -120,7 +126,11 @@ fun FinanceNowBar(
           trailingDestinations.forEach { dest ->
             NowBarItem(
               destination = dest,
-              selected = currentDestination?.hasRoute(dest.route::class) == true,
+              selected = if (selectedRoute != null) {
+                dest.route == selectedRoute
+              } else {
+                currentDestination?.hasRoute(dest.route::class) == true
+              },
               pendingCount = pendingCount,
               onNavigate = onNavigate,
               modifier = Modifier.weight(1f),

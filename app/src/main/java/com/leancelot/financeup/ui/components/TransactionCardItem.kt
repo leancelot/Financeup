@@ -92,7 +92,7 @@ fun TransactionCardItem(
   val isIncome = tx.type == TransactionType.INCOME
 
   FinanceCard(
-    shape = RoundedCornerShape(20.dp),
+    shape = RoundedCornerShape(24.dp),
     modifier = modifier
       .fillMaxWidth()
       .graphicsLayer {

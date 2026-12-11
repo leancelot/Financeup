@@ -26,11 +26,12 @@ import com.leancelot.financeup.ui.components.AppearanceSettingsCard
 import com.leancelot.financeup.ui.components.BackupSettingsCard
 import com.leancelot.financeup.ui.components.ConnectedAppsSection
 import com.leancelot.financeup.ui.components.FinanceCard
+import com.leancelot.financeup.ui.components.ReferenceHeader
 import com.leancelot.financeup.ui.components.SecuritySettingsCard
 
 /**
- * Tela de Ajustes alinhada ao padrão visual modular em cartões translúcidos da tela inicial e Histórico,
- * sem duplicar atalhos já presentes no painel principal.
+ * Perfil/Ajustes no padrão da referência, mantendo segurança, apps
+ * monitorados, aparência, backup e notificações.
  */
 @Composable
 fun SettingsScreen(
@@ -48,6 +49,7 @@ fun SettingsScreen(
   onOpenListenerSettings: () -> Unit,
   onRequestPostNotifications: () -> Unit,
   onSimulatePush: (String, String, String) -> Unit,
+  onOpenApprovalQueue: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val prefs = state.preferences
@@ -55,26 +57,34 @@ fun SettingsScreen(
 
   LazyColumn(
     modifier = modifier.fillMaxSize(),
-    contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 20.dp),
-    verticalArrangement = Arrangement.spacedBy(14.dp),
+    contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 110.dp),
+    verticalArrangement = Arrangement.spacedBy(18.dp),
   ) {
     item {
+      ReferenceHeader(
+        title = "Perfil",
+        pendingCount = state.pendingCount,
+        onOpenApprovalQueue = onOpenApprovalQueue,
+      )
+    }
+
+    item {
       FinanceCard(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(28.dp),
         modifier = Modifier.fillMaxWidth(),
       ) {
         Column(
-          modifier = Modifier.padding(16.dp),
+          modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
           verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
           Text(
-            text = "Ajustes",
+            text = "Leandro",
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
           )
           Text(
-            text = "Segurança, bancos conectados, aparência e backup",
-            style = MaterialTheme.typography.bodySmall,
+            text = "Ajustes de segurança, bancos conectados, aparência e backup",
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
         }

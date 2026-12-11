@@ -12,6 +12,9 @@
     <string name="nav_transactions">Gastos</string>
     <string name="nav_approval">Aprovar</string>
     <string name="nav_settings">Ajustes</string>
+    <string name="nav_wallet">Carteira</string>
+    <string name="nav_cards">Cartões</string>
+    <string name="nav_profile">Perfil</string>
 
     <!-- Erros seguros sem vazamento -->
     <string name="error_network_unavailable">Sem conexão com a internet. Tente novamente quando estiver online.</string>

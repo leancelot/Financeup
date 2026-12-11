@@ -83,6 +83,7 @@ import com.leancelot.financeup.ui.components.FinanceEmptyState
 import com.leancelot.financeup.ui.components.FinanceOutlinedButton
 import com.leancelot.financeup.ui.components.FinancePrimaryButton
 import com.leancelot.financeup.ui.components.FinanceTonalButton
+import com.leancelot.financeup.ui.components.ReferenceHeader
 import com.leancelot.financeup.ui.components.StatusPill
 import com.leancelot.financeup.ui.components.TransactionCardItem
 import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
@@ -116,6 +117,9 @@ fun HistoryScreen(
   onScanReceiptToQueue: (Uri) -> Unit = {},
   onRefinePendingWithAi: (PendingNotification) -> Unit = {},
   onClearAiError: () -> Unit = {},
+  screenTitle: String = "Histórico",
+  onOpenApprovalQueue: () -> Unit = {},
+  headerContent: (@Composable () -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
   val atmosphere = LocalFinanceAtmosphere.current
@@ -159,21 +163,35 @@ fun HistoryScreen(
   LazyColumn(
     modifier = modifier.fillMaxSize(),
     contentPadding = PaddingValues(
-      start = 16.dp,
-      top = 16.dp,
-      end = 16.dp,
-      bottom = if (isApprovalsTab) 24.dp else 84.dp,
+      start = 20.dp,
+      top = 20.dp,
+      end = 20.dp,
+      bottom = 110.dp,
     ),
-    verticalArrangement = Arrangement.spacedBy(12.dp),
+    verticalArrangement = Arrangement.spacedBy(18.dp),
   ) {
+    if (screenTitle == "Carteira") {
+      item {
+        ReferenceHeader(
+          title = "Carteira",
+          pendingCount = state.pendingCount,
+          onOpenApprovalQueue = onOpenApprovalQueue,
+        )
+      }
+    }
+
+    if (headerContent != null) {
+      item { headerContent() }
+    }
+
     item {
       FinanceCard(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(28.dp),
         modifier = Modifier.fillMaxWidth(),
       ) {
         Column(
-          modifier = Modifier.padding(16.dp),
-          verticalArrangement = Arrangement.spacedBy(12.dp),
+          modifier = Modifier.padding(20.dp),
+          verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
           Row(
             modifier = Modifier.fillMaxWidth(),
@@ -185,7 +203,11 @@ fun HistoryScreen(
               verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
               Text(
-                text = "Histórico",
+                text = when {
+                  isApprovalsTab -> "Aprovar"
+                  screenTitle == "Carteira" -> "Lançamentos"
+                  else -> screenTitle
+                },
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
               )

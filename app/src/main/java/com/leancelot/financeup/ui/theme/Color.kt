@@ -79,6 +79,9 @@ data class FinanceAtmosphere(
   val divider: Color = FinanceTokens.LightOutline,
   val accentSoft: Color = FinanceTokens.LightPrimaryContainer,
   val chartBar: Color = FinanceTokens.LightChartBar,
+  val gradientTop: Color = Color(0xFFEDF3FB),
+  val gradientMiddle: Color = Color(0xFFF8F7FA),
+  val gradientBottom: Color = Color(0xFFFBEFF2),
   val success: Color = FinanceTokens.LightSuccess,
   val successContainer: Color = FinanceTokens.LightSuccessContainer,
   val warning: Color = FinanceTokens.LightWarning,
@@ -102,6 +105,9 @@ fun buildFinanceAtmosphere(darkTheme: Boolean): FinanceAtmosphere {
       divider = FinanceTokens.DarkOutline,
       accentSoft = FinanceTokens.DarkPrimaryContainer,
       chartBar = FinanceTokens.DarkChartBar,
+      gradientTop = Color(0xFF202633),
+      gradientMiddle = FinanceTokens.DarkBackground,
+      gradientBottom = Color(0xFF241F2B),
       success = FinanceTokens.DarkSuccess,
       successContainer = FinanceTokens.DarkSuccessContainer,
       warning = FinanceTokens.DarkWarning,
@@ -177,25 +183,25 @@ fun buildFinanceColorScheme(darkTheme: Boolean): ColorScheme {
 fun financeChartPalette(darkTheme: Boolean): List<Color> {
   return if (!darkTheme) {
     listOf(
+      Color(0xFF159A8C),
+      Color(0xFFF2A11F),
+      Color(0xFF6C5CE7),
+      Color(0xFF2E7FC2),
       Color(0xFF16283F),
-      Color(0xFF2E6DA4),
-      Color(0xFF14855F),
-      Color(0xFFE8A33D),
-      Color(0xFF667085),
-      Color(0xFF7FA8C9),
-      Color(0xFFB7791F),
+      Color(0xFF2E9E62),
+      Color(0xFFE86A92),
       Color(0xFF98A2B3),
     )
   } else {
     listOf(
+      Color(0xFF35C4B5),
+      Color(0xFFF5B84C),
+      Color(0xFF9B8CF2),
+      Color(0xFF63A4DC),
       Color(0xFF8FB4E3),
-      Color(0xFF5B8CC0),
       Color(0xFF4CC38A),
-      Color(0xFFE3B341),
+      Color(0xFFF28BB4),
       Color(0xFF9AA3B2),
-      Color(0xFFA9C2E0),
-      Color(0xFFD9A441),
-      Color(0xFF7A8699),
     )
   }
 }

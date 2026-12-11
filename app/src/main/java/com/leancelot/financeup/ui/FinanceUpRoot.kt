@@ -31,15 +31,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.ReceiptLong
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.ReceiptLong
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.FloatingActionButton
@@ -100,14 +101,23 @@ import com.leancelot.financeup.ui.components.FinanceBackdrop
 import com.leancelot.financeup.ui.components.TopLevelDestination
 import com.leancelot.financeup.ui.components.TransactionFormSheet
 import com.leancelot.financeup.ui.components.WalletsSheet
+import com.leancelot.financeup.ui.screens.AnalyticsScreen
+import com.leancelot.financeup.ui.screens.CardsScreen
+import com.leancelot.financeup.ui.screens.GoalsScreen
 import com.leancelot.financeup.ui.screens.HistoryScreen
 import com.leancelot.financeup.ui.screens.HomeScreen
 import com.leancelot.financeup.ui.screens.SettingsScreen
+import com.leancelot.financeup.ui.screens.WalletAccountsStrip
 import com.leancelot.financeup.ui.theme.FinanceUpTheme
 import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
 import kotlinx.serialization.Serializable
 
 @Serializable data object HomeRoute
+@Serializable data object WalletRoute
+@Serializable data object CardsRoute
+@Serializable data object ProfileRoute
+@Serializable data object AnalyticsRoute
+@Serializable data object GoalsRoute
 @Serializable data object HistoryRoute
 @Serializable data object SettingsRoute
 
@@ -138,6 +148,9 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
   var showCardsSheet by remember { mutableStateOf(false) }
   var showGoalsSheet by remember { mutableStateOf(false) }
   var showBudgetsSheet by remember { mutableStateOf(false) }
+  var goalsSheetInitialDepositId by remember { mutableStateOf<Long?>(null) }
+  var goalsSheetInitialAdd by remember { mutableStateOf(false) }
+  var cardsSheetInitialAdd by remember { mutableStateOf(false) }
 
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
     isListenerGranted = FinanceNotificationListenerService.isPermissionGranted(context)
@@ -220,19 +233,26 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
         testTag = "nav_home",
       ),
       TopLevelDestination(
-        route = HistoryRoute,
-        labelRes = R.string.nav_history,
-        selectedIcon = Icons.Rounded.ReceiptLong,
-        unselectedIcon = Icons.Outlined.ReceiptLong,
-        testTag = "nav_history",
+        route = WalletRoute,
+        labelRes = R.string.nav_wallet,
+        selectedIcon = Icons.Rounded.AccountBalanceWallet,
+        unselectedIcon = Icons.Outlined.AccountBalanceWallet,
+        testTag = "nav_wallet",
         showPendingBadge = true,
       ),
       TopLevelDestination(
-        route = SettingsRoute,
-        labelRes = R.string.nav_settings,
-        selectedIcon = Icons.Rounded.Settings,
-        unselectedIcon = Icons.Outlined.Settings,
-        testTag = "nav_settings",
+        route = CardsRoute,
+        labelRes = R.string.nav_cards,
+        selectedIcon = Icons.Rounded.CreditCard,
+        unselectedIcon = Icons.Outlined.CreditCard,
+        testTag = "nav_cards",
+      ),
+      TopLevelDestination(
+        route = ProfileRoute,
+        labelRes = R.string.nav_profile,
+        selectedIcon = Icons.Rounded.Person,
+        unselectedIcon = Icons.Outlined.Person,
+        testTag = "nav_profile",
       ),
     )
   }
@@ -248,6 +268,25 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
       launchSingleTop = true
       restoreState = true
     }
+  }
+
+  val openApprovalQueue: () -> Unit = {
+    viewModel.setHistoryTabIndex(1)
+    navigateToTab(WalletRoute)
+  }
+
+  val openWalletHistory: (Long?) -> Unit = { categoryId ->
+    viewModel.setFilterCategory(categoryId)
+    viewModel.setHistoryTabIndex(0)
+    navigateToTab(WalletRoute)
+  }
+
+  val openAnalytics: () -> Unit = {
+    navController.navigate(AnalyticsRoute) { launchSingleTop = true }
+  }
+
+  val openGoals: () -> Unit = {
+    navController.navigate(GoalsRoute) { launchSingleTop = true }
   }
 
   val openListenerSettings: () -> Unit = {
@@ -282,7 +321,20 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
       BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
         val showFab = useRail && (currentDestination?.hasRoute(HomeRoute::class) == true ||
-          (currentDestination?.hasRoute(HistoryRoute::class) == true && state.historyTabIndex == 0))
+          currentDestination?.hasRoute(AnalyticsRoute::class) == true ||
+          currentDestination?.hasRoute(GoalsRoute::class) == true ||
+          currentDestination?.hasRoute(CardsRoute::class) == true ||
+          ((currentDestination?.hasRoute(WalletRoute::class) == true ||
+            currentDestination?.hasRoute(HistoryRoute::class) == true) && state.historyTabIndex == 0))
+        val selectedRoute: Any = when {
+          currentDestination?.hasRoute(AnalyticsRoute::class) == true ||
+            currentDestination?.hasRoute(HistoryRoute::class) == true -> WalletRoute
+          currentDestination?.hasRoute(GoalsRoute::class) == true -> CardsRoute
+          currentDestination?.hasRoute(SettingsRoute::class) == true -> ProfileRoute
+          else -> destinations.firstOrNull { dest ->
+            currentDestination?.hasRoute(dest.route::class) == true
+          }?.route ?: HomeRoute
+        }
 
         Scaffold(
           containerColor = Color.Transparent,
@@ -346,6 +398,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                   formInitialType = TransactionType.EXPENSE
                   showFormSheet = true
                 },
+                selectedRoute = selectedRoute,
               )
             }
           },
@@ -365,7 +418,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                   unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 destinations.forEach { dest ->
-                  val selected = currentDestination?.hasRoute(dest.route::class) == true
+                  val selected = dest.route == selectedRoute
                   NavigationRailItem(
                     selected = selected,
                     onClick = { navigateToTab(dest.route) },
@@ -428,7 +481,6 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                   HomeScreen(
                     state = state,
                     onShiftMonth = viewModel::shiftMonth,
-                    onSelectChartCategory = viewModel::setSelectedChartCategory,
                     onAddTransactionClick = {
                       pendingToEdit = null
                       editingTransaction = null
@@ -441,6 +493,30 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                       formInitialType = TransactionType.INCOME
                       showFormSheet = true
                     },
+                    onOpenApprovalQueue = openApprovalQueue,
+                    onOpenCards = { navigateToTab(CardsRoute) },
+                    onOpenGoals = openGoals,
+                    onOpenBudgets = { showBudgetsSheet = true },
+                    onOpenAnalytics = openAnalytics,
+                  )
+                }
+
+                composable<WalletRoute> {
+                  HistoryScreen(
+                    state = state,
+                    isListenerPermissionGranted = isListenerGranted,
+                    isNotificationPostGranted = isPostNotifGranted,
+                    onSelectTab = viewModel::setHistoryTabIndex,
+                    onShiftMonth = viewModel::shiftMonth,
+                    onSearchChange = viewModel::setSearchQuery,
+                    onFilterCategoryChange = viewModel::setFilterCategory,
+                    onCreateCategory = viewModel::createCategory,
+                    onAddTransactionClick = {
+                      pendingToEdit = null
+                      editingTransaction = null
+                      formInitialType = TransactionType.EXPENSE
+                      showFormSheet = true
+                    },
                     onEditTransaction = { tx ->
                       pendingToEdit = null
                       editingTransaction = tx
@@ -448,18 +524,6 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     },
                     onTogglePaid = viewModel::togglePaidStatus,
                     onDeleteTransaction = viewModel::deleteTransaction,
-                    onOpenHistory = {
-                      viewModel.setHistoryTabIndex(0)
-                      navigateToTab(HistoryRoute)
-                    },
-                    onOpenApprovalQueue = {
-                      viewModel.setHistoryTabIndex(1)
-                      navigateToTab(HistoryRoute)
-                    },
-                    onOpenWallets = { showWalletsSheet = true },
-                    onOpenCards = { showCardsSheet = true },
-                    onOpenGoals = { showGoalsSheet = true },
-                    onOpenBudgets = { showBudgetsSheet = true },
                     onExportCsvClick = {
                       val fileName = "financeup_${state.selectedYear}_${state.selectedMonth}.csv"
                       exportCsvLauncher.launch(fileName)
@@ -467,6 +531,88 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onExportPdfClick = {
                       val fileName = "financeup_${state.selectedYear}_${state.selectedMonth}.pdf"
                       exportPdfLauncher.launch(fileName)
+                    },
+                    onOpenListenerSettings = openListenerSettings,
+                    onRequestPostNotifications = requestPostNotifications,
+                    onApprovePending = { pending -> viewModel.approvePending(pending) },
+                    onEditBeforeApprove = { pending ->
+                      pendingToEdit = pending
+                      editingTransaction = Transaction(
+                        title = pending.title,
+                        amountCents = pending.detectedAmountCents,
+                        type = pending.detectedType,
+                        categoryId = pending.suggestedCategoryId,
+                        accountId = state.accounts.firstOrNull()?.id,
+                        dateMillis = pending.receivedAtMillis,
+                        recurrence = RecurrenceType.NONE,
+                        isPaid = true,
+                        notes = pending.snippet,
+                        source = TransactionSource.NOTIFICATION,
+                        sourceAppName = pending.appDisplayName,
+                      )
+                      showFormSheet = true
+                    },
+                    onDismissPending = viewModel::dismissPending,
+                    onScanReceiptToQueue = viewModel::scanReceiptIntoPendingQueue,
+                    onRefinePendingWithAi = viewModel::refinePendingWithAi,
+                    onClearAiError = viewModel::clearAiError,
+                    screenTitle = "Carteira",
+                    onOpenApprovalQueue = openApprovalQueue,
+                    headerContent = {
+                      WalletAccountsStrip(
+                        state = state,
+                        onOpenWallets = { showWalletsSheet = true },
+                        onOpenAnalytics = openAnalytics,
+                        onOpenGoals = openGoals,
+                        onOpenBudgets = { showBudgetsSheet = true },
+                      )
+                    },
+                  )
+                }
+
+                composable<AnalyticsRoute> {
+                  AnalyticsScreen(
+                    state = state,
+                    onShiftMonth = viewModel::shiftMonth,
+                    onSelectChartCategory = viewModel::setSelectedChartCategory,
+                    onOpenApprovalQueue = openApprovalQueue,
+                    onOpenHistoryCategory = openWalletHistory,
+                  )
+                }
+
+                composable<GoalsRoute> {
+                  GoalsScreen(
+                    state = state,
+                    onOpenApprovalQueue = openApprovalQueue,
+                    onAddGoal = {
+                      goalsSheetInitialDepositId = null
+                      goalsSheetInitialAdd = true
+                      showGoalsSheet = true
+                    },
+                    onContributeGoal = { goalId ->
+                      goalsSheetInitialDepositId = goalId
+                      goalsSheetInitialAdd = false
+                      showGoalsSheet = true
+                    },
+                    onManageGoals = {
+                      goalsSheetInitialDepositId = null
+                      goalsSheetInitialAdd = false
+                      showGoalsSheet = true
+                    },
+                  )
+                }
+
+                composable<CardsRoute> {
+                  CardsScreen(
+                    state = state,
+                    onOpenApprovalQueue = openApprovalQueue,
+                    onAddCard = {
+                      cardsSheetInitialAdd = true
+                      showCardsSheet = true
+                    },
+                    onManageCards = {
+                      cardsSheetInitialAdd = false
+                      showCardsSheet = true
                     },
                   )
                 }
@@ -529,6 +675,40 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                   )
                 }
 
+                composable<ProfileRoute> {
+                  SettingsScreen(
+                    state = state,
+                    isListenerPermissionGranted = isListenerGranted,
+                    isNotificationPostGranted = isPostNotifGranted,
+                    onThemeModeChange = viewModel::setThemeMode,
+                    onToggleBiometricLock = { enabled ->
+                      if (!enabled) {
+                        viewModel.setBiometricLockEnabled(false)
+                      } else if (fragmentActivity != null) {
+                        BiometricAuthHelper.authenticate(
+                          activity = fragmentActivity,
+                          title = "Ativar bloqueio do financeup",
+                          subtitle = "Confirme sua biometria ou PIN para habilitar o bloqueio",
+                          onSuccess = {
+                            isUnlocked = true
+                            viewModel.setBiometricLockEnabled(true)
+                          },
+                          onError = { msg -> viewModel.emitMessage(msg) },
+                        )
+                      }
+                    },
+                    onAutoBackupToggle = viewModel::setAutoBackupEnabled,
+                    onConnectDrive = { viewModel.triggerDriveAction(DriveActionKind.CONNECT_ONLY, activity) },
+                    onBackupNow = { viewModel.triggerDriveAction(DriveActionKind.BACKUP_NOW, activity) },
+                    onRestoreBackup = { viewModel.triggerDriveAction(DriveActionKind.RESTORE_NOW, activity) },
+                    onDisconnectDrive = viewModel::disconnectDriveAccount,
+                    onToggleMonitoredApp = viewModel::toggleMonitoredApp,
+                    onOpenListenerSettings = openListenerSettings,
+                    onRequestPostNotifications = requestPostNotifications,
+                    onSimulatePush = viewModel::simulateBankNotification,
+                    onOpenApprovalQueue = openApprovalQueue,
+                  )
+                }
                 composable<SettingsRoute> {
                   SettingsScreen(
                     state = state,
@@ -560,6 +740,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onOpenListenerSettings = openListenerSettings,
                     onRequestPostNotifications = requestPostNotifications,
                     onSimulatePush = viewModel::simulateBankNotification,
+                    onOpenApprovalQueue = openApprovalQueue,
                   )
                 }
               }
@@ -628,7 +809,11 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
             onSaveCard = viewModel::saveCreditCard,
             onDeleteCard = viewModel::deleteCreditCard,
             onPayInvoice = viewModel::payCardInvoice,
-            onDismiss = { showCardsSheet = false },
+            onDismiss = {
+              showCardsSheet = false
+              cardsSheetInitialAdd = false
+            },
+            initialShowAddForm = cardsSheetInitialAdd,
           )
         }
 
@@ -639,7 +824,13 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
             onSaveGoal = viewModel::saveSavingsGoal,
             onContributeGoal = viewModel::contributeToGoal,
             onDeleteGoal = viewModel::deleteSavingsGoal,
-            onDismiss = { showGoalsSheet = false },
+            onDismiss = {
+              showGoalsSheet = false
+              goalsSheetInitialDepositId = null
+              goalsSheetInitialAdd = false
+            },
+            initialDepositGoalId = goalsSheetInitialDepositId,
+            initialShowAddForm = goalsSheetInitialAdd,
           )
         }
 

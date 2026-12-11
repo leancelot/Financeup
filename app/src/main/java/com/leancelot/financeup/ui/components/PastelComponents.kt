@@ -49,8 +49,8 @@ import com.leancelot.financeup.core.util.CurrencyFormatter
 import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
 import kotlin.math.roundToLong
 
-private val FinanceButtonShape = RoundedCornerShape(14.dp)
-private val FinanceCardShape = RoundedCornerShape(20.dp)
+private val FinanceButtonShape = RoundedCornerShape(16.dp)
+private val FinanceCardShape = RoundedCornerShape(28.dp)
 
 @Composable
 fun FinancePrimaryButton(
@@ -173,8 +173,8 @@ fun FinanceOutlinedButton(
 }
 
 /**
- * Cartão sólido do tema profissional: superfície branca (ou cinza-azulada no
- * tema escuro), borda fina de 1dp e sombra suave. Sem vidro nem transparência.
+ * Cartão sólido da referência: superfície branca (ou cinza-azulada no tema
+ * escuro), cantos bem arredondados, borda quase invisível e sombra macia.
  */
 @Composable
 fun FinanceCard(
@@ -198,8 +198,11 @@ fun FinanceCard(
       containerColor = containerColor ?: atmosphere.cardSurface,
       contentColor = MaterialTheme.colorScheme.onSurface,
     ),
-    border = BorderStroke(1.dp, borderColor ?: atmosphere.border),
-    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    border = BorderStroke(
+      1.dp,
+      borderColor ?: atmosphere.border.copy(alpha = if (atmosphere.isDark) 0.55f else 0.38f),
+    ),
+    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
   ) {
     content()
   }

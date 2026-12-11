@@ -9,11 +9,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +39,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.leancelot.financeup.core.model.Category
 import com.leancelot.financeup.core.util.CurrencyFormatter
 import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
@@ -56,6 +59,8 @@ fun CategoryDonutChart(
   selectedCategoryId: Long?,
   onSelectCategory: (Long?) -> Unit,
   modifier: Modifier = Modifier,
+  centerSubLabel: String? = null,
+  showLegend: Boolean = true,
 ) {
   val totalCents = slices.sumOf { it.totalCents }
   val progress = remember { Animatable(0f) }
@@ -76,13 +81,13 @@ fun CategoryDonutChart(
     Box(
       modifier = Modifier
         .fillMaxWidth()
-        .height(210.dp),
+        .height(248.dp),
       contentAlignment = Alignment.Center,
     ) {
       val surfaceBg = MaterialTheme.colorScheme.surfaceVariant
       Canvas(
         modifier = Modifier
-          .size(188.dp)
+          .size(224.dp)
           .semantics { contentDescription = "Gráfico de distribuição de gastos por categoria" }
           .pointerInput(slices) {
             detectTapGestures { tapOffset ->
@@ -111,7 +116,7 @@ fun CategoryDonutChart(
             }
           },
       ) {
-        val strokeWidth = 28.dp.toPx()
+        val strokeWidth = 34.dp.toPx()
         val inset = strokeWidth / 2f
         val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
         val topLeft = Offset(inset, inset)
@@ -153,28 +158,35 @@ fun CategoryDonutChart(
 
       Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-          text = selectedSlice?.category?.name ?: "Saídas no mês",
-          style = MaterialTheme.typography.labelMedium,
+          text = (selectedSlice?.category?.name ?: "Saídas no mês").uppercase(),
+          style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
         )
         Text(
-          text = CurrencyFormatter.formatCompact(selectedSlice?.totalCents ?: totalCents),
-          style = MaterialTheme.typography.titleLarge,
+          text = CurrencyFormatter.formatCents(selectedSlice?.totalCents ?: totalCents),
+          style = MaterialTheme.typography.headlineSmall,
           color = MaterialTheme.colorScheme.onSurface,
+          maxLines = 1,
         )
         if (selectedSlice != null) {
           Text(
-            text = "${(selectedSlice.share * 100).toInt()}%",
+            text = "${(selectedSlice.share * 100).toInt()}% do mês",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.primary,
+          )
+        } else if (centerSubLabel != null) {
+          Text(
+            text = centerSubLabel,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
         }
       }
     }
 
-    if (slices.isNotEmpty()) {
+    if (showLegend && slices.isNotEmpty()) {
       Spacer(Modifier.height(12.dp))
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         slices.forEachIndexed { index, slice ->
@@ -310,6 +322,114 @@ fun DailySpendingBarChart(
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
+    }
+  }
+}
+
+/**
+ * Barras da semana (Seg–Dom) como na referência: barras arredondadas
+ * azul-acinzentadas, dia de pico em marinho com chip acima da barra.
+ */
+@Composable
+fun WeeklySpendingBarChart(
+  weeklyTotals: List<Pair<String, Long>>,
+  modifier: Modifier = Modifier,
+) {
+  val atmosphere = LocalFinanceAtmosphere.current
+  val maxCents = weeklyTotals.maxOfOrNull { it.second }?.coerceAtLeast(1L) ?: 1L
+  val peakIndex = weeklyTotals.indices.maxByOrNull { weeklyTotals[it].second } ?: 0
+  val peak = weeklyTotals.getOrNull(peakIndex)
+  val progress = remember(weeklyTotals) { Animatable(0f) }
+
+  LaunchedEffect(weeklyTotals) {
+    progress.snapTo(0f)
+    progress.animateTo(
+      1f,
+      animationSpec = tween(680, easing = FastOutSlowInEasing),
+    )
+  }
+
+  Column(modifier = modifier.fillMaxWidth()) {
+    BoxWithConstraints(
+      modifier = Modifier
+        .fillMaxWidth()
+        .height(178.dp),
+    ) {
+      val columnWidth = maxWidth / weeklyTotals.size.coerceAtLeast(1)
+      if (peak != null && peak.second > 0L) {
+        val chipWidth = 150.dp
+        val peakCenter = columnWidth * peakIndex + columnWidth / 2
+        val chipX = (peakCenter - chipWidth / 2).coerceIn(0.dp, (maxWidth - chipWidth).coerceAtLeast(0.dp))
+        Box(
+          modifier = Modifier
+            .offset(x = chipX, y = 0.dp)
+            .width(chipWidth),
+          contentAlignment = Alignment.Center,
+        ) {
+          Box(
+            modifier = Modifier
+              .clip(RoundedCornerShape(999.dp))
+              .background(MaterialTheme.colorScheme.primary)
+              .padding(horizontal = 12.dp, vertical = 6.dp),
+          ) {
+            Text(
+              text = "Pico ${peak.first}: ${CurrencyFormatter.formatCents(peak.second)}",
+              style = MaterialTheme.typography.labelSmall,
+              color = MaterialTheme.colorScheme.onPrimary,
+              maxLines = 1,
+            )
+          }
+        }
+      }
+
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .height(140.dp)
+          .align(Alignment.BottomCenter),
+        verticalAlignment = Alignment.Bottom,
+      ) {
+        weeklyTotals.forEachIndexed { index, day ->
+          val fraction = (day.second.toFloat() / maxCents.toFloat()).coerceIn(0f, 1f)
+          val barHeight = (18 + 112 * fraction * progress.value).dp
+          Column(
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Bottom,
+          ) {
+            Box(
+              modifier = Modifier
+                .width(30.dp)
+                .height(barHeight)
+                .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
+                .background(
+                  if (index == peakIndex && day.second > 0L) {
+                    MaterialTheme.colorScheme.primary
+                  } else {
+                    atmosphere.chartBar
+                  },
+                ),
+            )
+          }
+        }
+      }
+    }
+
+    Spacer(Modifier.height(8.dp))
+    Row(modifier = Modifier.fillMaxWidth()) {
+      weeklyTotals.forEachIndexed { index, day ->
+        Text(
+          text = day.first,
+          style = MaterialTheme.typography.labelMedium,
+          color = if (index == peakIndex && day.second > 0L) {
+            MaterialTheme.colorScheme.primary
+          } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+          },
+          modifier = Modifier.weight(1f),
+          textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
+      }
     }
   }
 }

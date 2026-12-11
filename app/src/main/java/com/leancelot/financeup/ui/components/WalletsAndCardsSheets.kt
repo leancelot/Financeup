@@ -78,7 +78,7 @@ fun WalletsSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
     containerColor = MaterialTheme.colorScheme.surface,
-    shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
   ) {
     Column(
       modifier = Modifier
@@ -271,10 +271,11 @@ fun CardsAndInvoicesSheet(
   onDeleteCard: (Long) -> Unit,
   onPayInvoice: (cardId: Long, fromAccountId: Long?) -> Unit,
   onDismiss: () -> Unit,
+  initialShowAddForm: Boolean = false,
 ) {
   val atmosphere = LocalFinanceAtmosphere.current
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-  var showAddCard by remember { mutableStateOf(false) }
+  var showAddCard by remember { mutableStateOf(initialShowAddForm) }
   var cardName by remember { mutableStateOf("") }
   var limitText by remember { mutableStateOf("") }
   var closingDayText by remember { mutableStateOf("10") }
@@ -287,7 +288,7 @@ fun CardsAndInvoicesSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
     containerColor = MaterialTheme.colorScheme.surface,
-    shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
   ) {
     Column(
       modifier = Modifier

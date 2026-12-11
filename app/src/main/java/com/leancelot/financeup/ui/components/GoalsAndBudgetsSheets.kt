@@ -66,16 +66,20 @@ fun GoalsSheet(
   onContributeGoal: (goalId: Long, amountCents: Long, fromAccountId: Long?) -> Unit,
   onDeleteGoal: (Long) -> Unit,
   onDismiss: () -> Unit,
+  initialDepositGoalId: Long? = null,
+  initialShowAddForm: Boolean = false,
 ) {
   val atmosphere = LocalFinanceAtmosphere.current
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-  var showAddForm by remember { mutableStateOf(false) }
+  var showAddForm by remember { mutableStateOf(initialShowAddForm) }
   var goalTitle by remember { mutableStateOf("") }
   var targetText by remember { mutableStateOf("") }
   var initialSavedText by remember { mutableStateOf("") }
   var formError by remember { mutableStateOf<String?>(null) }
 
-  var depositGoal by remember { mutableStateOf<SavingsGoal?>(null) }
+  var depositGoal by remember {
+    mutableStateOf<SavingsGoal?>(goals.firstOrNull { it.id == initialDepositGoalId })
+  }
   var depositAmountText by remember { mutableStateOf("") }
   var depositAccountId by remember(accounts) { mutableStateOf<Long?>(accounts.firstOrNull()?.id) }
 
@@ -83,7 +87,7 @@ fun GoalsSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
     containerColor = MaterialTheme.colorScheme.surface,
-    shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
   ) {
     Column(
       modifier = Modifier
@@ -438,7 +442,7 @@ fun BudgetsSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
     containerColor = MaterialTheme.colorScheme.surface,
-    shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
   ) {
     Column(
       modifier = Modifier

@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Calendar
 
 enum class TransactionFilterMode(val labelPt: String) {
   ALL("Todas"),
@@ -55,6 +56,14 @@ enum class TransactionFilterMode(val labelPt: String) {
   UNPAID("A pagar"),
   INSTALLMENTS("Parceladas"),
 }
+
+data class MerchantSpend(
+  val title: String,
+  val count: Int,
+  val categoryId: Long,
+  val categoryName: String,
+  val totalCents: Long,
+)
 
 data class FinanceUiState(
   val selectedYear: Int = DateUtils.currentYearMonth().first,
@@ -190,6 +199,72 @@ data class FinanceUiState(
       return (1..daysCount).map { day ->
         day to (byDay[day]?.sumOf { it.amountCents } ?: 0L)
       }
+    }
+
+  /**
+   * Gastos da semana (segunda a domingo) que contém hoje, quando o mês
+   * selecionado é o atual, ou o último dia do mês selecionado. Usa todas as
+   * transações porque a semana pode atravessar a virada do mês.
+   */
+  val weeklySpendingTotals: List<Pair<String, Long>>
+    get() {
+      val labels = listOf("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
+      val (currentYear, currentMonth) = DateUtils.currentYearMonth()
+      val anchorDay = if (selectedYear == currentYear && selectedMonth == currentMonth) {
+        Calendar.getInstance().get(Calendar.DAY_OF_MONTH)
+      } else {
+        DateUtils.daysInMonth(selectedYear, selectedMonth)
+      }
+      val monday = Calendar.getInstance().apply {
+        set(Calendar.YEAR, selectedYear)
+        set(Calendar.MONTH, selectedMonth - 1)
+        set(Calendar.DAY_OF_MONTH, anchorDay)
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+        val offsetFromMonday = (get(Calendar.DAY_OF_WEEK) + 5) % 7
+        add(Calendar.DAY_OF_YEAR, -offsetFromMonday)
+      }
+      val startMillis = monday.timeInMillis
+      val endMillis = DateUtils.addDays(startMillis, 7)
+      val totals = LongArray(7)
+      allTransactions
+        .filter {
+          it.type == TransactionType.EXPENSE &&
+            it.dateMillis >= startMillis &&
+            it.dateMillis < endMillis
+        }
+        .forEach { tx ->
+          val dayIndex = ((tx.dateMillis - startMillis) / 86_400_000L).toInt().coerceIn(0, 6)
+          totals[dayIndex] += tx.amountCents
+        }
+      return labels.mapIndexed { index, label -> label to totals[index] }
+    }
+
+  val weeklySpendingTotalCents: Long
+    get() = weeklySpendingTotals.sumOf { it.second }
+
+  val weeklyDailyAverageCents: Long
+    get() = weeklySpendingTotalCents / 7L
+
+  /** Maiores estabelecimentos do mês selecionado, para a tela de análise. */
+  val topMerchants: List<MerchantSpend>
+    get() {
+      val categoriesById = categories.associateBy { it.id }
+      return monthExpenseTransactions
+        .groupBy { tx -> tx.title.trim().lowercase() to tx.categoryId }
+        .map { (key, txs) ->
+          MerchantSpend(
+            title = txs.first().title,
+            count = txs.size,
+            categoryId = key.second,
+            categoryName = categoriesById[key.second]?.name ?: "Outros",
+            totalCents = txs.sumOf { it.amountCents },
+          )
+        }
+        .sortedByDescending { it.totalCents }
+        .take(5)
     }
 
   val filteredTransactions: List<Transaction>
