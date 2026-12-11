@@ -177,7 +177,7 @@ fun CategoryDonutChart(
     if (slices.isNotEmpty()) {
       Spacer(Modifier.height(12.dp))
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        slices.forEach { slice ->
+        slices.forEachIndexed { index, slice ->
           val selected = selectedCategoryId == slice.category.id
           Row(
             modifier = Modifier
