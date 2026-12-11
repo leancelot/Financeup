@@ -12,8 +12,8 @@ import com.google.firebase.appcheck.recaptcha.RecaptchaAppCheckProviderFactory
 private const val TAG = "AppCheckInit"
 
 private const val DEBUG_TOKEN_EXTRA = "FIREBASE_APPCHECK_DEBUG_TOKEN"
-private const val DEBUG_STORE_PREFIX = "com.google.firebase.appcheck.debug.store."
-private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_SECRET"
+internal const val APP_CHECK_DEBUG_STORE_PREFIX = "com.google.firebase.appcheck.debug.store."
+internal const val APP_CHECK_DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_SECRET"
 private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
 
 fun configureAppCheck(context: Context, intent: Intent?) {
@@ -27,11 +27,11 @@ fun configureAppCheck(context: Context, intent: Intent?) {
       if (!debugToken.isNullOrEmpty()) {
         val persistenceKey = FirebaseApp.getInstance().persistenceKey
         val prefs = context.getSharedPreferences(
-          "$DEBUG_STORE_PREFIX$persistenceKey",
+          "$APP_CHECK_DEBUG_STORE_PREFIX$persistenceKey",
           Context.MODE_PRIVATE,
         )
         prefs.edit()
-          .putString(DEBUG_SECRET_KEY, debugToken)
+          .putString(APP_CHECK_DEBUG_SECRET_KEY, debugToken)
           .commit()
         Log.d(TAG, "App Check debug secret configured successfully.")
       } else {
@@ -60,5 +60,28 @@ fun configureAppCheck(context: Context, intent: Intent?) {
     }
   } catch (e: Exception) {
     Log.e(TAG, "Failed to initialize Firebase App Check", e)
+  }
+}
+
+/**
+ * Lê o segredo de depuração do App Check gerado neste aparelho, do mesmo
+ * armazenamento usado pelo DebugAppCheckProviderFactory. Retorna null se o
+ * Firebase não estiver configurado ou o segredo ainda não tiver sido gerado.
+ * Só deve ser exposto em builds de depuração.
+ */
+fun readAppCheckDebugSecret(context: Context): String? {
+  return try {
+    if (FirebaseApp.getApps(context).isEmpty()) {
+      return null
+    }
+    val persistenceKey = FirebaseApp.getInstance().persistenceKey
+    val prefs = context.getSharedPreferences(
+      "$APP_CHECK_DEBUG_STORE_PREFIX$persistenceKey",
+      Context.MODE_PRIVATE,
+    )
+    prefs.getString(APP_CHECK_DEBUG_SECRET_KEY, null)?.takeIf { it.isNotBlank() }
+  } catch (e: Exception) {
+    Log.w(TAG, "Could not read App Check debug secret", e)
+    null
   }
 }
