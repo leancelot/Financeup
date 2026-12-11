@@ -35,9 +35,7 @@ class CloudActionValidatorTest {
         "title" to "Lanche",
         "dateIso" to "2026-12-10",
       ),
-    )
-    assertTrue(action is AgentAction.AddExpense)
-    action as AgentAction.AddExpense
+    ) as AgentAction.AddExpense
     assertEquals(2500L, action.amountCents)
     assertEquals("Alimentação", action.categoryName)
     assertEquals("Lanche", action.title)

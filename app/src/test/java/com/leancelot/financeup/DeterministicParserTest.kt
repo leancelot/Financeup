@@ -185,9 +185,8 @@ class DeterministicParserTest {
       AgentAction.ShowBalance(AgentPeriod(2026, 12)),
       parse("qanto gastei esse mes?"),
     )
-    val expense = parse("gastei 50 no mercaod")
-    assertTrue(expense is AgentAction.AddExpense)
-    assertEquals("Alimentação", (expense as AgentAction.AddExpense).categoryName)
+    val expense = parse("gastei 50 no mercaod") as AgentAction.AddExpense
+    assertEquals("Alimentação", expense.categoryName)
     assertEquals(5000L, expense.amountCents)
     assertEquals(
       AgentAction.ShowCategorySpending("Alimentação"),
@@ -209,14 +208,12 @@ class DeterministicParserTest {
     assertTrue(sexta is AgentAction.AddExpense)
     assertEquals(noonMillis(2026, 12, 4), (sexta as AgentAction.AddExpense).dateMillis)
     // "dia 5" não pode ser lido como valor.
-    val dia5 = parse("dia 5 paguei 200 de boleto")
-    assertTrue(dia5 is AgentAction.AddExpense)
-    assertEquals(20000L, (dia5 as AgentAction.AddExpense).amountCents)
+    val dia5 = parse("dia 5 paguei 200 de boleto") as AgentAction.AddExpense
+    assertEquals(20000L, dia5.amountCents)
     assertEquals(noonMillis(2026, 12, 5), dia5.dateMillis)
     // "dia 20" ainda não chegou em dezembro: vale novembro.
-    val dia20 = parse("recebi 1000 de salário dia 20")
-    assertTrue(dia20 is AgentAction.AddIncome)
-    assertEquals(noonMillis(2026, 11, 20), (dia20 as AgentAction.AddIncome).dateMillis)
+    val dia20 = parse("recebi 1000 de salário dia 20") as AgentAction.AddIncome
+    assertEquals(noonMillis(2026, 11, 20), dia20.dateMillis)
   }
 
   @Test
