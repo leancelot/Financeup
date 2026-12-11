@@ -50,7 +50,7 @@ fun SettingsScreen(
   onOpenListenerSettings: () -> Unit,
   onRequestPostNotifications: () -> Unit,
   onSimulatePush: (String, String, String) -> Unit,
-  onOpenApprovalQueue: () -> Unit = {},
+  onOpenNotifications: () -> Unit = {},
   contentBottomPadding: Dp = 110.dp,
   modifier: Modifier = Modifier,
 ) {
@@ -66,7 +66,7 @@ fun SettingsScreen(
       ReferenceHeader(
         title = "Perfil",
         pendingCount = state.pendingCount,
-        onOpenApprovalQueue = onOpenApprovalQueue,
+        onOpenNotifications = onOpenNotifications,
       )
     }
 

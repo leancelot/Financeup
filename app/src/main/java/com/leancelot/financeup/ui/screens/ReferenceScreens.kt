@@ -20,18 +20,18 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.NorthEast
-import androidx.compose.material.icons.outlined.PieChart
-import androidx.compose.material.icons.outlined.Savings
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CreditCard
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.NorthEast
+import androidx.compose.material.icons.rounded.PieChart
+import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -89,7 +89,7 @@ private fun MonthPill(
         .testTag("${testTagPrefix}_prev_month_button"),
     ) {
       Icon(
-        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
+        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
         contentDescription = "Mês anterior",
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(19.dp),
@@ -108,7 +108,7 @@ private fun MonthPill(
         .testTag("${testTagPrefix}_next_month_button"),
     ) {
       Icon(
-        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
         contentDescription = "Próximo mês",
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(19.dp),
@@ -155,7 +155,7 @@ fun AnalyticsScreen(
   state: FinanceUiState,
   onShiftMonth: (Int) -> Unit,
   onSelectChartCategory: (Long?) -> Unit,
-  onOpenApprovalQueue: () -> Unit,
+  onOpenNotifications: () -> Unit,
   onOpenHistoryCategory: (Long?) -> Unit,
   contentBottomPadding: Dp = 110.dp,
   modifier: Modifier = Modifier,
@@ -176,7 +176,7 @@ fun AnalyticsScreen(
       ReferenceHeader(
         title = "Carteira",
         pendingCount = state.pendingCount,
-        onOpenApprovalQueue = onOpenApprovalQueue,
+        onOpenNotifications = onOpenNotifications,
       )
     }
 
@@ -226,7 +226,7 @@ fun AnalyticsScreen(
               horizontalArrangement = Arrangement.spacedBy(7.dp),
             ) {
               Icon(
-                imageVector = Icons.Outlined.PieChart,
+                imageVector = Icons.Rounded.PieChart,
                 contentDescription = null,
                 tint = atmosphere.iconTint,
                 modifier = Modifier.size(17.dp),
@@ -254,7 +254,7 @@ fun AnalyticsScreen(
               contentAlignment = Alignment.Center,
             ) {
               Icon(
-                imageVector = Icons.Outlined.NorthEast,
+                imageVector = Icons.Rounded.NorthEast,
                 contentDescription = "Ver lançamentos do mês",
                 tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(20.dp),
@@ -430,7 +430,7 @@ fun AnalyticsScreen(
 @Composable
 fun GoalsScreen(
   state: FinanceUiState,
-  onOpenApprovalQueue: () -> Unit,
+  onOpenNotifications: () -> Unit,
   onAddGoal: () -> Unit,
   onContributeGoal: (Long) -> Unit,
   onManageGoals: () -> Unit,
@@ -456,7 +456,7 @@ fun GoalsScreen(
       ReferenceHeader(
         title = "Metas",
         pendingCount = state.pendingCount,
-        onOpenApprovalQueue = onOpenApprovalQueue,
+        onOpenNotifications = onOpenNotifications,
       )
     }
 
@@ -483,7 +483,7 @@ fun GoalsScreen(
               horizontalArrangement = Arrangement.spacedBy(7.dp),
             ) {
               Icon(
-                imageVector = Icons.Outlined.Savings,
+                imageVector = Icons.Rounded.Savings,
                 contentDescription = null,
                 tint = atmosphere.iconTint,
                 modifier = Modifier.size(17.dp),
@@ -501,7 +501,7 @@ fun GoalsScreen(
                 .testTag("goals_toggle_visibility"),
             ) {
               Icon(
-                imageVector = if (valuesHidden) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                imageVector = if (valuesHidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                 contentDescription = if (valuesHidden) "Mostrar valores" else "Ocultar valores",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp),
@@ -623,7 +623,7 @@ fun GoalsScreen(
                 contentAlignment = Alignment.Center,
               ) {
                 Icon(
-                  imageVector = Icons.Outlined.Flag,
+                  imageVector = Icons.Rounded.Flag,
                   contentDescription = null,
                   tint = atmosphere.iconTint,
                   modifier = Modifier.size(22.dp),
@@ -683,7 +683,7 @@ fun GoalsScreen(
               verticalAlignment = Alignment.CenterVertically,
             ) {
               Icon(
-                imageVector = Icons.Outlined.Savings,
+                imageVector = Icons.Rounded.Savings,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
@@ -745,7 +745,7 @@ fun GoalsScreen(
 @Composable
 fun CardsScreen(
   state: FinanceUiState,
-  onOpenApprovalQueue: () -> Unit,
+  onOpenNotifications: () -> Unit,
   onAddCard: () -> Unit,
   onManageCards: () -> Unit,
   contentBottomPadding: Dp = 110.dp,
@@ -769,7 +769,7 @@ fun CardsScreen(
       ReferenceHeader(
         title = "Cartões",
         pendingCount = state.pendingCount,
-        onOpenApprovalQueue = onOpenApprovalQueue,
+        onOpenNotifications = onOpenNotifications,
       )
     }
 
@@ -791,7 +791,7 @@ fun CardsScreen(
             horizontalArrangement = Arrangement.spacedBy(7.dp),
           ) {
             Icon(
-              imageVector = Icons.Outlined.CreditCard,
+              imageVector = Icons.Rounded.CreditCard,
               contentDescription = null,
               tint = atmosphere.iconTint,
               modifier = Modifier.size(17.dp),
@@ -911,7 +911,7 @@ fun CardsScreen(
                 contentAlignment = Alignment.Center,
               ) {
                 Icon(
-                  imageVector = Icons.Outlined.CreditCard,
+                  imageVector = Icons.Rounded.CreditCard,
                   contentDescription = null,
                   tint = atmosphere.iconTint,
                   modifier = Modifier.size(22.dp),
@@ -966,7 +966,7 @@ fun CardsScreen(
               verticalAlignment = Alignment.CenterVertically,
             ) {
               Icon(
-                imageVector = Icons.Outlined.CreditCard,
+                imageVector = Icons.Rounded.CreditCard,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
@@ -995,7 +995,7 @@ fun CardsScreen(
                 contentAlignment = Alignment.Center,
               ) {
                 Icon(
-                  imageVector = Icons.Outlined.NorthEast,
+                  imageVector = Icons.Rounded.NorthEast,
                   contentDescription = "Gerenciar ${card.name}",
                   tint = MaterialTheme.colorScheme.onPrimary,
                   modifier = Modifier.size(20.dp),
@@ -1042,10 +1042,10 @@ fun WalletAccountsStrip(
 ) {
   val atmosphere = LocalFinanceAtmosphere.current
   val shortcuts = listOf(
-    WalletShortcut("Análise", Icons.Outlined.BarChart, "wallet_open_analytics", onOpenAnalytics),
-    WalletShortcut("Metas", Icons.Outlined.Savings, "wallet_open_goals", onOpenGoals),
-    WalletShortcut("Orçamentos", Icons.Outlined.PieChart, "wallet_open_budgets", onOpenBudgets),
-    WalletShortcut("Contas", Icons.Outlined.AccountBalanceWallet, "wallet_open_accounts", onOpenWallets),
+    WalletShortcut("Análise", Icons.Rounded.BarChart, "wallet_open_analytics", onOpenAnalytics),
+    WalletShortcut("Metas", Icons.Rounded.Savings, "wallet_open_goals", onOpenGoals),
+    WalletShortcut("Orçamentos", Icons.Rounded.PieChart, "wallet_open_budgets", onOpenBudgets),
+    WalletShortcut("Contas", Icons.Rounded.AccountBalanceWallet, "wallet_open_accounts", onOpenWallets),
   )
 
   FinanceCard(
@@ -1082,7 +1082,7 @@ fun WalletAccountsStrip(
           contentAlignment = Alignment.Center,
         ) {
           Icon(
-            imageVector = Icons.Outlined.NorthEast,
+            imageVector = Icons.Rounded.NorthEast,
             contentDescription = "Gerenciar contas",
             tint = atmosphere.iconTint,
             modifier = Modifier.size(18.dp),

@@ -26,7 +26,7 @@ fun HomeScreen(
   onShiftMonth: (Int) -> Unit,
   onAddTransactionClick: () -> Unit,
   onAddIncomeClick: () -> Unit,
-  onOpenApprovalQueue: () -> Unit,
+  onOpenNotifications: () -> Unit,
   onOpenCards: () -> Unit,
   onOpenGoals: () -> Unit,
   onOpenBudgets: () -> Unit,
@@ -36,13 +36,13 @@ fun HomeScreen(
 ) {
   LazyColumn(
     modifier = modifier.fillMaxSize(),
-    contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = contentBottomPadding),
-    verticalArrangement = Arrangement.spacedBy(22.dp),
+    contentPadding = PaddingValues(start = 20.dp, top = 14.dp, end = 20.dp, bottom = contentBottomPadding),
+    verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
     item {
       HomeHeader(
         pendingCount = state.pendingCount,
-        onOpenApprovalQueue = onOpenApprovalQueue,
+        onOpenNotifications = onOpenNotifications,
       )
     }
 
@@ -66,7 +66,7 @@ fun HomeScreen(
       item {
         HomeCompactNoticesCard(
           state = state,
-          onOpenApprovalQueue = onOpenApprovalQueue,
+          onOpenNotifications = onOpenNotifications,
           onOpenBudgets = onOpenBudgets,
         )
       }

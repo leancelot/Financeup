@@ -23,16 +23,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.DocumentScanner
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CreditCard
+import androidx.compose.material.icons.rounded.DocumentScanner
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -254,7 +254,7 @@ fun TransactionFormSheet(
       ) {
         Text(sheetTitle, style = MaterialTheme.typography.headlineSmall)
         IconButton(onClick = onDismiss) {
-          Icon(Icons.Outlined.Close, contentDescription = "Fechar formulário")
+          Icon(Icons.Rounded.Close, contentDescription = "Fechar formulário")
         }
       }
 
@@ -273,7 +273,7 @@ fun TransactionFormSheet(
           horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
           Icon(
-            Icons.Outlined.AutoAwesome,
+            Icons.Rounded.AutoAwesome,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(16.dp),
@@ -290,7 +290,7 @@ fun TransactionFormSheet(
         ) {
           FinanceTonalButton(
             text = "Foto / Cupom",
-            icon = Icons.Outlined.DocumentScanner,
+            icon = Icons.Rounded.DocumentScanner,
             enabled = !isAiBusy,
             onClick = {
               receiptPickerLauncher.launch(
@@ -303,7 +303,7 @@ fun TransactionFormSheet(
           )
           FinanceOutlinedButton(
             text = "Colar texto",
-            icon = Icons.Outlined.AutoAwesome,
+            icon = Icons.Rounded.AutoAwesome,
             enabled = !isAiBusy,
             onClick = {
               pasteAiText = ""
@@ -349,7 +349,7 @@ fun TransactionFormSheet(
                 modifier = Modifier.weight(1f),
               )
               IconButton(onClick = onClearAiError) {
-                Icon(Icons.Outlined.Close, contentDescription = "Fechar erro", tint = atmosphere.danger)
+                Icon(Icons.Rounded.Close, contentDescription = "Fechar erro", tint = atmosphere.danger)
               }
             }
           }
@@ -461,7 +461,7 @@ fun TransactionFormSheet(
             onClick = { useCreditCard = false },
             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2, baseShape = RoundedCornerShape(8.dp)),
             colors = segmentedColors,
-            icon = { Icon(Icons.Outlined.AccountBalanceWallet, contentDescription = null, modifier = Modifier.size(16.dp)) },
+            icon = { Icon(Icons.Rounded.AccountBalanceWallet, contentDescription = null, modifier = Modifier.size(16.dp)) },
             modifier = Modifier.testTag("payment_method_wallet"),
           ) {
             Text("Conta / Pix")
@@ -474,7 +474,7 @@ fun TransactionFormSheet(
             },
             shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2, baseShape = RoundedCornerShape(8.dp)),
             colors = segmentedColors,
-            icon = { Icon(Icons.Outlined.CreditCard, contentDescription = null, modifier = Modifier.size(16.dp)) },
+            icon = { Icon(Icons.Rounded.CreditCard, contentDescription = null, modifier = Modifier.size(16.dp)) },
             modifier = Modifier.testTag("payment_method_card"),
           ) {
             Text("Cartão de crédito")
@@ -554,7 +554,7 @@ fun TransactionFormSheet(
           IconButton(
             onClick = { if (installmentCount > 1) installmentCount -= 1 },
           ) {
-            Icon(Icons.Outlined.Remove, contentDescription = "Diminuir parcelas")
+            Icon(Icons.Rounded.Remove, contentDescription = "Diminuir parcelas")
           }
           Text("${installmentCount}x", style = MaterialTheme.typography.titleSmall)
           IconButton(
@@ -581,7 +581,7 @@ fun TransactionFormSheet(
       ) {
         FinanceOutlinedButton(
           text = "Data: ${DateUtils.formatShortDate(dateMillis)}",
-          icon = Icons.Outlined.CalendarToday,
+          icon = Icons.Rounded.CalendarToday,
           onClick = { showDatePickerFor = "TX" },
           modifier = Modifier.weight(1f),
         )
@@ -661,7 +661,7 @@ fun TransactionFormSheet(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
               FinanceOutlinedButton(
                 text = "Vencimento: ${DateUtils.formatShortDate(dueDateMillis)}",
-                icon = Icons.Outlined.CalendarToday,
+                icon = Icons.Rounded.CalendarToday,
                 onClick = { showDatePickerFor = "DUE" },
                 modifier = Modifier.fillMaxWidth(),
               )
@@ -676,7 +676,7 @@ fun TransactionFormSheet(
                   modifier = Modifier.weight(1f),
                 ) {
                   Icon(
-                    Icons.Outlined.NotificationsActive,
+                    Icons.Rounded.NotificationsActive,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp),
@@ -724,7 +724,7 @@ fun TransactionFormSheet(
 
       FinancePrimaryButton(
         text = confirmLabel,
-        icon = Icons.Outlined.Check,
+        icon = Icons.Rounded.Check,
         onClick = {
           val cleanTitle = title.trim()
           val parsedCents = CurrencyFormatter.parseBrlInputToCents(amountText)

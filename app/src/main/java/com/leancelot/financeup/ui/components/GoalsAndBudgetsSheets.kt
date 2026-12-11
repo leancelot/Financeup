@@ -19,10 +19,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.outlined.Savings
-import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -111,7 +111,7 @@ fun GoalsSheet(
           )
         }
         IconButton(onClick = onDismiss) {
-          Icon(Icons.Outlined.Close, contentDescription = "Fechar metas")
+          Icon(Icons.Rounded.Close, contentDescription = "Fechar metas")
         }
       }
 
@@ -153,7 +153,7 @@ fun GoalsSheet(
                     contentAlignment = Alignment.Center,
                   ) {
                     Icon(
-                      Icons.Outlined.Savings,
+                      Icons.Rounded.Savings,
                       contentDescription = null,
                       tint = MaterialTheme.colorScheme.onSurface,
                       modifier = Modifier.size(20.dp),
@@ -466,7 +466,7 @@ fun BudgetsSheet(
           )
         }
         IconButton(onClick = onDismiss) {
-          Icon(Icons.Outlined.Close, contentDescription = "Fechar orçamentos")
+          Icon(Icons.Rounded.Close, contentDescription = "Fechar orçamentos")
         }
       }
 
@@ -554,7 +554,7 @@ fun BudgetsSheet(
               if (isDanger || isWarning) {
                 StatusPill(
                   label = if (isDanger) "Limite excedido (${(ratio * 100).toInt()}%)" else "Atenção: ${(ratio * 100).toInt()}% usado",
-                  icon = Icons.Outlined.WarningAmber,
+                  icon = Icons.Rounded.WarningAmber,
                   containerColor = if (isDanger) atmosphere.dangerContainer else atmosphere.warningContainer,
                   contentColor = if (isDanger) atmosphere.danger else atmosphere.warning,
                 )

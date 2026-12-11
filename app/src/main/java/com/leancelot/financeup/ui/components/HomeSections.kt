@@ -15,19 +15,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.NorthEast
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.PendingActions
-import androidx.compose.material.icons.outlined.Savings
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.CreditCard
+import androidx.compose.material.icons.rounded.NorthEast
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.PendingActions
+import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
@@ -62,7 +62,7 @@ import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
 fun ReferenceHeader(
   title: String,
   pendingCount: Int,
-  onOpenApprovalQueue: () -> Unit,
+  onOpenNotifications: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val atmosphere = LocalFinanceAtmosphere.current
@@ -73,7 +73,7 @@ fun ReferenceHeader(
   ) {
     Box(
       modifier = Modifier
-        .size(50.dp)
+        .size(46.dp)
         .shadow(
           elevation = 12.dp,
           shape = CircleShape,
@@ -126,7 +126,7 @@ fun ReferenceHeader(
     ) {
       Box(
         modifier = Modifier
-          .size(50.dp)
+          .size(46.dp)
           .shadow(
             elevation = 12.dp,
             shape = CircleShape,
@@ -136,13 +136,13 @@ fun ReferenceHeader(
           )
           .clip(CircleShape)
           .background(atmosphere.cardSurface)
-          .clickable { onOpenApprovalQueue() }
+          .clickable { onOpenNotifications() }
           .testTag("home_notifications_button"),
         contentAlignment = Alignment.Center,
       ) {
         Icon(
-          imageVector = Icons.Outlined.Notifications,
-          contentDescription = "Notificações pendentes",
+          imageVector = Icons.Rounded.Notifications,
+          contentDescription = "Notificações",
           tint = atmosphere.iconTint,
           modifier = Modifier.size(22.dp),
         )
@@ -154,13 +154,13 @@ fun ReferenceHeader(
 @Composable
 fun HomeHeader(
   pendingCount: Int,
-  onOpenApprovalQueue: () -> Unit,
+  onOpenNotifications: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   ReferenceHeader(
     title = "Visão geral",
     pendingCount = pendingCount,
-    onOpenApprovalQueue = onOpenApprovalQueue,
+    onOpenNotifications = onOpenNotifications,
     modifier = modifier,
   )
 }
@@ -186,8 +186,8 @@ fun HomeHeroSummaryCard(
     shape = RoundedCornerShape(32.dp),
   ) {
     Column(
-      modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
-      verticalArrangement = Arrangement.spacedBy(14.dp),
+      modifier = Modifier.padding(horizontal = 22.dp, vertical = 16.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -203,7 +203,7 @@ fun HomeHeroSummaryCard(
           horizontalArrangement = Arrangement.spacedBy(7.dp),
         ) {
           Icon(
-            imageVector = Icons.Outlined.AccountBalanceWallet,
+            imageVector = Icons.Rounded.AccountBalanceWallet,
             contentDescription = null,
             tint = atmosphere.iconTint,
             modifier = Modifier.size(17.dp),
@@ -231,7 +231,7 @@ fun HomeHeroSummaryCard(
           contentAlignment = Alignment.Center,
         ) {
           Icon(
-            imageVector = Icons.Outlined.NorthEast,
+            imageVector = Icons.Rounded.NorthEast,
             contentDescription = "Abrir análise de gastos",
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(20.dp),
@@ -266,7 +266,7 @@ fun HomeHeroSummaryCard(
             .testTag("home_toggle_balance_visibility"),
         ) {
           Icon(
-            imageVector = if (valuesHidden) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+            imageVector = if (valuesHidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
             contentDescription = if (valuesHidden) "Mostrar gasto mensal" else "Ocultar gasto mensal",
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(22.dp),
@@ -282,7 +282,7 @@ fun HomeHeroSummaryCard(
           label = "Receitas",
           cents = state.monthIncomeCents,
           hidden = valuesHidden,
-          icon = Icons.Outlined.ArrowDownward,
+          icon = Icons.Rounded.ArrowDownward,
           iconTint = atmosphere.success,
           iconContainer = atmosphere.successContainer,
           modifier = Modifier.weight(1f),
@@ -291,7 +291,7 @@ fun HomeHeroSummaryCard(
           label = "Saldo do mês",
           cents = net,
           hidden = valuesHidden,
-          icon = if (net >= 0L) Icons.Outlined.ArrowDownward else Icons.Outlined.ArrowUpward,
+          icon = if (net >= 0L) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward,
           iconTint = if (net >= 0L) atmosphere.success else atmosphere.danger,
           iconContainer = if (net >= 0L) atmosphere.successContainer else atmosphere.dangerContainer,
           modifier = Modifier.weight(1f),
@@ -364,15 +364,15 @@ fun HomeQuickActions(
 ) {
   val atmosphere = LocalFinanceAtmosphere.current
   val actions = listOf(
-    QuickAction("Despesa", Icons.Outlined.ArrowUpward, "quick_add_expense", onAddExpense),
-    QuickAction("Receita", Icons.Outlined.ArrowDownward, "quick_add_income", onAddIncome),
-    QuickAction("Cartões", Icons.Outlined.CreditCard, "quick_open_cards", onOpenCards),
-    QuickAction("Metas", Icons.Outlined.Savings, "quick_open_goals", onOpenGoals),
+    QuickAction("Despesa", Icons.Rounded.ArrowUpward, "quick_add_expense", onAddExpense),
+    QuickAction("Receita", Icons.Rounded.ArrowDownward, "quick_add_income", onAddIncome),
+    QuickAction("Cartões", Icons.Rounded.CreditCard, "quick_open_cards", onOpenCards),
+    QuickAction("Metas", Icons.Rounded.Savings, "quick_open_goals", onOpenGoals),
   )
 
   Column(
     modifier = modifier.fillMaxWidth(),
-    verticalArrangement = Arrangement.spacedBy(14.dp),
+    verticalArrangement = Arrangement.spacedBy(10.dp),
   ) {
     Text(
       text = "Ações rápidas",
@@ -386,12 +386,12 @@ fun HomeQuickActions(
       actions.forEach { action ->
         Column(
           horizontalAlignment = Alignment.CenterHorizontally,
-          verticalArrangement = Arrangement.spacedBy(8.dp),
+          verticalArrangement = Arrangement.spacedBy(6.dp),
           modifier = Modifier.width(76.dp),
         ) {
           Box(
             modifier = Modifier
-              .size(62.dp)
+              .size(56.dp)
               .shadow(
                 elevation = 12.dp,
                 shape = CircleShape,
@@ -447,8 +447,8 @@ fun HomeSpendingOverviewCard(
     shape = RoundedCornerShape(32.dp),
   ) {
     Column(
-      modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
-      verticalArrangement = Arrangement.spacedBy(14.dp),
+      modifier = Modifier.padding(horizontal = 22.dp, vertical = 16.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -477,7 +477,7 @@ fun HomeSpendingOverviewCard(
           contentAlignment = Alignment.Center,
         ) {
           Icon(
-            imageVector = Icons.Outlined.NorthEast,
+            imageVector = Icons.Rounded.NorthEast,
             contentDescription = "Abrir análise de gastos",
             tint = atmosphere.iconTint,
             modifier = Modifier.size(18.dp),
@@ -516,7 +516,7 @@ fun HomeSpendingOverviewCard(
               .testTag("prev_month_button"),
           ) {
             Icon(
-              imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
+              imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
               contentDescription = "Mês anterior",
               tint = MaterialTheme.colorScheme.onSurfaceVariant,
               modifier = Modifier.size(19.dp),
@@ -534,7 +534,7 @@ fun HomeSpendingOverviewCard(
               .testTag("next_month_button"),
           ) {
             Icon(
-              imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+              imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
               contentDescription = "Próximo mês",
               tint = MaterialTheme.colorScheme.onSurfaceVariant,
               modifier = Modifier.size(19.dp),
@@ -552,7 +552,7 @@ fun HomeSpendingOverviewCard(
 @Composable
 fun HomeCompactNoticesCard(
   state: FinanceUiState,
-  onOpenApprovalQueue: () -> Unit,
+  onOpenNotifications: () -> Unit,
   onOpenBudgets: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -566,7 +566,7 @@ fun HomeCompactNoticesCard(
     shape = RoundedCornerShape(28.dp),
   ) {
     Column(
-      modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+      modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
       verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
       if (hasPending) {
@@ -574,7 +574,7 @@ fun HomeCompactNoticesCard(
           modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .clickable { onOpenApprovalQueue() }
+            .clickable { onOpenNotifications() }
             .padding(vertical = 4.dp)
             .testTag("pending_approval_banner"),
           verticalAlignment = Alignment.CenterVertically,
@@ -588,7 +588,7 @@ fun HomeCompactNoticesCard(
             contentAlignment = Alignment.Center,
           ) {
             Icon(
-              imageVector = Icons.Outlined.PendingActions,
+              imageVector = Icons.Rounded.PendingActions,
               contentDescription = null,
               tint = atmosphere.warning,
               modifier = Modifier.size(20.dp),
@@ -607,7 +607,7 @@ fun HomeCompactNoticesCard(
             )
           }
           Icon(
-            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -635,7 +635,7 @@ fun HomeCompactNoticesCard(
             contentAlignment = Alignment.Center,
           ) {
             Icon(
-              imageVector = Icons.Outlined.WarningAmber,
+              imageVector = Icons.Rounded.WarningAmber,
               contentDescription = null,
               tint = atmosphere.danger,
               modifier = Modifier.size(20.dp),
@@ -654,7 +654,7 @@ fun HomeCompactNoticesCard(
             )
           }
           Icon(
-            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
           )

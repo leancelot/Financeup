@@ -20,14 +20,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.Repeat
-import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -173,14 +173,14 @@ fun TransactionCardItem(
           if (card != null) {
             StatusPill(
               label = card.name,
-              icon = Icons.Outlined.CreditCard,
+              icon = Icons.Rounded.CreditCard,
               containerColor = MaterialTheme.colorScheme.secondaryContainer,
               contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             )
           } else if (account != null) {
             StatusPill(
               label = account.name,
-              icon = Icons.Outlined.AccountBalanceWallet,
+              icon = Icons.Rounded.AccountBalanceWallet,
               containerColor = MaterialTheme.colorScheme.surfaceVariant,
               contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -188,7 +188,7 @@ fun TransactionCardItem(
           if (tx.source == TransactionSource.NOTIFICATION && !tx.sourceAppName.isNullOrBlank()) {
             StatusPill(
               label = tx.sourceAppName,
-              icon = Icons.Outlined.Notifications,
+              icon = Icons.Rounded.Notifications,
               containerColor = MaterialTheme.colorScheme.secondaryContainer,
               contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             )
@@ -196,7 +196,7 @@ fun TransactionCardItem(
           if (tx.recurrence != RecurrenceType.NONE) {
             StatusPill(
               label = tx.recurrence.labelPt,
-              icon = Icons.Outlined.Repeat,
+              icon = Icons.Rounded.Repeat,
               containerColor = MaterialTheme.colorScheme.primaryContainer,
               contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             )
@@ -205,7 +205,7 @@ fun TransactionCardItem(
             StatusPill(
               label = if (isOverdue) "Atrasado ${DateUtils.formatDayMonth(tx.dueDateMillis)}"
               else "Vence ${DateUtils.formatDayMonth(tx.dueDateMillis)}",
-              icon = Icons.Outlined.Schedule,
+              icon = Icons.Rounded.Schedule,
               containerColor = if (isOverdue) atmosphere.dangerContainer else atmosphere.warningContainer,
               contentColor = if (isOverdue) atmosphere.danger else atmosphere.warning,
             )
@@ -223,7 +223,7 @@ fun TransactionCardItem(
               .testTag("toggle_paid_${tx.id}"),
           ) {
             Icon(
-              imageVector = if (tx.isPaid) Icons.Outlined.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+              imageVector = if (tx.isPaid) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
               contentDescription = if (tx.isPaid) "Quitado" else "Marcar como quitado",
               tint = paidTint,
             )

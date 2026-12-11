@@ -18,11 +18,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -102,7 +102,7 @@ fun WalletsSheet(
           )
         }
         IconButton(onClick = onDismiss) {
-          Icon(Icons.Outlined.Close, contentDescription = "Fechar contas")
+          Icon(Icons.Rounded.Close, contentDescription = "Fechar contas")
         }
       }
 
@@ -312,7 +312,7 @@ fun CardsAndInvoicesSheet(
           )
         }
         IconButton(onClick = onDismiss) {
-          Icon(Icons.Outlined.Close, contentDescription = "Fechar cartões")
+          Icon(Icons.Rounded.Close, contentDescription = "Fechar cartões")
         }
       }
 
@@ -353,7 +353,7 @@ fun CardsAndInvoicesSheet(
                     contentAlignment = Alignment.Center,
                   ) {
                     Icon(
-                      Icons.Outlined.CreditCard,
+                      Icons.Rounded.CreditCard,
                       contentDescription = null,
                       tint = MaterialTheme.colorScheme.onSurface,
                       modifier = Modifier.size(20.dp),
@@ -434,7 +434,7 @@ fun CardsAndInvoicesSheet(
               if (summary.openAmountCents > 0L) {
                 FinancePrimaryButton(
                   text = "Pagar fatura (${CurrencyFormatter.formatCents(summary.openAmountCents)})",
-                  icon = Icons.Outlined.CheckCircle,
+                  icon = Icons.Rounded.CheckCircle,
                   onClick = { payTargetInvoice = summary },
                   modifier = Modifier
                     .fillMaxWidth()
@@ -443,7 +443,7 @@ fun CardsAndInvoicesSheet(
               } else if (summary.totalMonthAmountCents > 0L) {
                 StatusPill(
                   label = "Fatura do mês quitada",
-                  icon = Icons.Outlined.CheckCircle,
+                  icon = Icons.Rounded.CheckCircle,
                   containerColor = atmosphere.successContainer,
                   contentColor = atmosphere.success,
                 )
@@ -599,7 +599,7 @@ fun CardsAndInvoicesSheet(
             FilterChip(
               selected = selectedPayAccountId == acc.id,
               onClick = { selectedPayAccountId = acc.id },
-              leadingIcon = { Icon(Icons.Outlined.AccountBalanceWallet, contentDescription = null, modifier = Modifier.size(16.dp)) },
+              leadingIcon = { Icon(Icons.Rounded.AccountBalanceWallet, contentDescription = null, modifier = Modifier.size(16.dp)) },
               label = { Text(acc.name) },
               shape = RoundedCornerShape(8.dp),
               colors = FilterChipDefaults.filterChipColors(

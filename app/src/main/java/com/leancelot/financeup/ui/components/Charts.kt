@@ -353,7 +353,7 @@ fun WeeklySpendingBarChart(
     BoxWithConstraints(
       modifier = Modifier
         .fillMaxWidth()
-        .height(178.dp),
+        .height(134.dp),
     ) {
       val columnWidth = maxWidth / weeklyTotals.size.coerceAtLeast(1)
       if (peak != null && peak.second > 0L) {
@@ -385,13 +385,13 @@ fun WeeklySpendingBarChart(
       Row(
         modifier = Modifier
           .fillMaxWidth()
-          .height(140.dp)
+          .height(100.dp)
           .align(Alignment.BottomCenter),
         verticalAlignment = Alignment.Bottom,
       ) {
         weeklyTotals.forEachIndexed { index, day ->
           val fraction = (day.second.toFloat() / maxCents.toFloat()).coerceIn(0f, 1f)
-          val barHeight = (18 + 112 * fraction * progress.value).dp
+          val barHeight = (14 + 80 * fraction * progress.value).dp
           Column(
             modifier = Modifier.weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -415,7 +415,7 @@ fun WeeklySpendingBarChart(
       }
     }
 
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(6.dp))
     Row(modifier = Modifier.fillMaxWidth()) {
       weeklyTotals.forEachIndexed { index, day ->
         Text(

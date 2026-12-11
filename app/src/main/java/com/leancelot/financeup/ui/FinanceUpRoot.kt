@@ -32,10 +32,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.CreditCard
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.CreditCard
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -102,6 +102,7 @@ import com.leancelot.financeup.ui.screens.CardsScreen
 import com.leancelot.financeup.ui.screens.GoalsScreen
 import com.leancelot.financeup.ui.screens.HistoryScreen
 import com.leancelot.financeup.ui.screens.HomeScreen
+import com.leancelot.financeup.ui.screens.NotificationsScreen
 import com.leancelot.financeup.ui.screens.SettingsScreen
 import com.leancelot.financeup.ui.screens.WalletAccountsStrip
 import com.leancelot.financeup.ui.theme.FinanceUpTheme
@@ -114,6 +115,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object ProfileRoute
 @Serializable data object AnalyticsRoute
 @Serializable data object GoalsRoute
+@Serializable data object NotificationsRoute
 @Serializable data object HistoryRoute
 @Serializable data object SettingsRoute
 
@@ -224,26 +226,26 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
       TopLevelDestination(
         route = HomeRoute,
         labelRes = R.string.nav_dashboard,
-        icon = Icons.Outlined.Home,
+        icon = Icons.Rounded.Home,
         testTag = "nav_home",
       ),
       TopLevelDestination(
         route = WalletRoute,
         labelRes = R.string.nav_wallet,
-        icon = Icons.Outlined.AccountBalanceWallet,
+        icon = Icons.Rounded.AccountBalanceWallet,
         testTag = "nav_wallet",
         showPendingBadge = true,
       ),
       TopLevelDestination(
         route = CardsRoute,
         labelRes = R.string.nav_cards,
-        icon = Icons.Outlined.CreditCard,
+        icon = Icons.Rounded.CreditCard,
         testTag = "nav_cards",
       ),
       TopLevelDestination(
         route = ProfileRoute,
         labelRes = R.string.nav_profile,
-        icon = Icons.Outlined.Person,
+        icon = Icons.Rounded.Person,
         testTag = "nav_profile",
       ),
     )
@@ -252,19 +254,47 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
   val navBackStackEntry by navController.currentBackStackEntryAsState()
   val currentDestination = navBackStackEntry?.destination
 
+  // Navegação da barra inferior: sempre pousa na raiz da aba, removendo
+  // qualquer tela empilhada acima dela (Metas, Análise, Notificações).
+  // Sem saveState/restoreState de propósito: com telas de detalhe
+  // empilhadas sobre as abas, o estado salvo capturava a tela de detalhe
+  // e o restoreState a trazia de volta por cima ao tocar em Início —
+  // parecia que o toque não fazia nada e só o gesto de voltar saía de
+  // Metas. O estado que importa (aba do histórico, filtros, mês) vive
+  // no ViewModel, então nada se perde ao trocar de aba.
   val navigateToTab: (Any) -> Unit = { route ->
-    navController.navigate(route) {
-      popUpTo(navController.graph.findStartDestination().id) {
-        saveState = true
+    if (navController.currentDestination?.hasRoute(route::class) != true) {
+      navController.navigate(route) {
+        popUpTo(navController.graph.findStartDestination().id) {
+          inclusive = false
+        }
+        launchSingleTop = true
       }
-      launchSingleTop = true
-      restoreState = true
     }
   }
 
-  val openApprovalQueue: () -> Unit = {
-    viewModel.setHistoryTabIndex(1)
-    navigateToTab(WalletRoute)
+  // O sino abre a central de notificações (aprovação/rejeição dos
+  // lançamentos automáticos + mensagens do app), não mais a Carteira.
+  val openNotifications: () -> Unit = {
+    navController.navigate(NotificationsRoute) { launchSingleTop = true }
+  }
+
+  val editBeforeApprove: (PendingNotification) -> Unit = { pending ->
+    pendingToEdit = pending
+    editingTransaction = Transaction(
+      title = pending.title,
+      amountCents = pending.detectedAmountCents,
+      type = pending.detectedType,
+      categoryId = pending.suggestedCategoryId,
+      accountId = state.accounts.firstOrNull()?.id,
+      dateMillis = pending.receivedAtMillis,
+      recurrence = RecurrenceType.NONE,
+      isPaid = true,
+      notes = pending.snippet,
+      source = TransactionSource.NOTIFICATION,
+      sourceAppName = pending.appDisplayName,
+    )
+    showFormSheet = true
   }
 
   val openWalletHistory: (Long?) -> Unit = { categoryId ->
@@ -328,6 +358,8 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
           currentDestination?.hasRoute(AnalyticsRoute::class) == true ||
             currentDestination?.hasRoute(HistoryRoute::class) == true -> WalletRoute
           currentDestination?.hasRoute(GoalsRoute::class) == true -> CardsRoute
+          // Central de notificações não é uma aba: nenhum item selecionado.
+          currentDestination?.hasRoute(NotificationsRoute::class) == true -> NotificationsRoute
           currentDestination?.hasRoute(SettingsRoute::class) == true -> ProfileRoute
           else -> destinations.firstOrNull { dest ->
             currentDestination?.hasRoute(dest.route::class) == true
@@ -484,7 +516,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                       formInitialType = TransactionType.INCOME
                       showFormSheet = true
                     },
-                    onOpenApprovalQueue = openApprovalQueue,
+                    onOpenNotifications = openNotifications,
                     onOpenCards = { navigateToTab(CardsRoute) },
                     onOpenGoals = openGoals,
                     onOpenBudgets = { showBudgetsSheet = true },
@@ -549,7 +581,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onRefinePendingWithAi = viewModel::refinePendingWithAi,
                     onClearAiError = viewModel::clearAiError,
                     screenTitle = "Carteira",
-                    onOpenApprovalQueue = openApprovalQueue,
+                    onOpenNotifications = openNotifications,
                     contentBottomPadding = contentBottomPadding,
                     headerContent = {
                       WalletAccountsStrip(
@@ -568,7 +600,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     state = state,
                     onShiftMonth = viewModel::shiftMonth,
                     onSelectChartCategory = viewModel::setSelectedChartCategory,
-                    onOpenApprovalQueue = openApprovalQueue,
+                    onOpenNotifications = openNotifications,
                     onOpenHistoryCategory = openWalletHistory,
                     contentBottomPadding = contentBottomPadding,
                   )
@@ -577,7 +609,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                 composable<GoalsRoute> {
                   GoalsScreen(
                     state = state,
-                    onOpenApprovalQueue = openApprovalQueue,
+                    onOpenNotifications = openNotifications,
                     onAddGoal = {
                       goalsSheetInitialDepositId = null
                       goalsSheetInitialAdd = true
@@ -597,10 +629,21 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                   )
                 }
 
+                composable<NotificationsRoute> {
+                  NotificationsScreen(
+                    state = state,
+                    onBack = { navController.popBackStack() },
+                    onApprovePending = { pending -> viewModel.approvePending(pending) },
+                    onEditBeforeApprove = editBeforeApprove,
+                    onDismissPending = viewModel::dismissPending,
+                    contentBottomPadding = contentBottomPadding,
+                  )
+                }
+
                 composable<CardsRoute> {
                   CardsScreen(
                     state = state,
-                    onOpenApprovalQueue = openApprovalQueue,
+                    onOpenNotifications = openNotifications,
                     onAddCard = {
                       cardsSheetInitialAdd = true
                       showCardsSheet = true
@@ -703,7 +746,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onOpenListenerSettings = openListenerSettings,
                     onRequestPostNotifications = requestPostNotifications,
                     onSimulatePush = viewModel::simulateBankNotification,
-                    onOpenApprovalQueue = openApprovalQueue,
+                    onOpenNotifications = openNotifications,
                     contentBottomPadding = contentBottomPadding,
                   )
                 }
@@ -738,7 +781,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onOpenListenerSettings = openListenerSettings,
                     onRequestPostNotifications = requestPostNotifications,
                     onSimulatePush = viewModel::simulateBankNotification,
-                    onOpenApprovalQueue = openApprovalQueue,
+                    onOpenNotifications = openNotifications,
                     contentBottomPadding = contentBottomPadding,
                   )
                 }
