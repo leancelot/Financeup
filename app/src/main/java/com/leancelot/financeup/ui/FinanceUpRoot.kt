@@ -750,6 +750,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onRequestPostNotifications = requestPostNotifications,
                     onSimulatePush = viewModel::simulateBankNotification,
                     onOpenNotifications = openNotifications,
+                    onToggleAgentCloudFallback = viewModel::setAgentCloudFallbackEnabled,
                     contentBottomPadding = contentBottomPadding,
                   )
                 }
@@ -785,6 +786,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onRequestPostNotifications = requestPostNotifications,
                     onSimulatePush = viewModel::simulateBankNotification,
                     onOpenNotifications = openNotifications,
+                    onToggleAgentCloudFallback = viewModel::setAgentCloudFallbackEnabled,
                     contentBottomPadding = contentBottomPadding,
                   )
                 }

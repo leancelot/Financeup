@@ -156,6 +156,7 @@ data class UserPreferences(
   val lastBackupMillis: Long? = null,
   val connectedAccountEmail: String? = null,
   val biometricLockEnabled: Boolean = false,
+  val agentCloudFallbackEnabled: Boolean = true,
   val monitoredPackages: Set<String> = DefaultMonitoredApps.defaultEnabledPackages(),
 )
 

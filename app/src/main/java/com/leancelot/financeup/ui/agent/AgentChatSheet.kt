@@ -1,5 +1,9 @@
 package com.leancelot.financeup.ui.agent
 
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,35 +46,45 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.leancelot.financeup.core.agent.AgentAction
+import com.leancelot.financeup.core.agent.AgentContext
+import com.leancelot.financeup.core.agent.AgentLastQuery
+import com.leancelot.financeup.core.agent.AgentPeriod
 import com.leancelot.financeup.core.agent.DeterministicParser
+import com.leancelot.financeup.core.ai.AgentCloudInterpreter
 import com.leancelot.financeup.core.model.Transaction
 import com.leancelot.financeup.core.model.TransactionType
 import com.leancelot.financeup.core.util.CurrencyFormatter
 import com.leancelot.financeup.core.util.DateUtils
 import com.leancelot.financeup.ui.FinanceUiState
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 private enum class ConfirmationStatus { PENDING, CONFIRMED, CANCELLED }
 
 private sealed interface AgentChatMessage {
   data class User(val text: String) : AgentChatMessage
-  data class Agent(val text: String) : AgentChatMessage
+  data class Agent(val text: String, val viaCloud: Boolean = false) : AgentChatMessage
   data class Confirmation(
     val isIncome: Boolean,
     val amountCents: Long,
     val categoryName: String,
     val title: String,
+    val dateMillis: Long? = null,
+    val viaCloud: Boolean = false,
     val status: ConfirmationStatus = ConfirmationStatus.PENDING,
   ) : AgentChatMessage
 }
@@ -82,6 +96,8 @@ private val suggestionExamples = listOf(
   "Como estão minhas metas?",
   "Últimos lançamentos",
   "Estourei algum orçamento?",
+  "Torrei 80 no lanche",
+  "E no mês passado?",
 )
 
 private const val HELP_TEXT =
@@ -92,12 +108,17 @@ private const val HELP_TEXT =
     "• \"Quanto gastei com alimentação?\"\n" +
     "• \"Como estão minhas metas?\"\n" +
     "• \"Últimos lançamentos\"\n" +
-    "• \"Estourei algum orçamento?\""
+    "• \"Estourei algum orçamento?\"\n" +
+    "• \"Torrei 80 no lanche\" / \"Caiu 500 do freela\"\n" +
+    "• \"Gastei 40 ontem\" e depois \"e no mês passado?\""
 
 /**
- * Chat do agente offline (esqueleto leve): bottom sheet com parser por
- * regras, respostas com dados reais do estado e confirmação obrigatória
- * antes de gravar despesa/receita. Sem modelo nesta fase.
+ * Chat do agente (fase intermediária): bottom sheet com parser por regras
+ * no aparelho (gírias, typos, datas relativas, contexto de conversa),
+ * respostas com dados reais do estado e confirmação obrigatória antes de
+ * gravar despesa/receita. Só quando o parser não entende, o interruptor
+ * está ligado e há rede, o comando vai para a reserva na nuvem
+ * ([AgentCloudInterpreter]) — indicada pelo selo "via nuvem".
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -116,19 +137,29 @@ fun AgentChatSheet(
     )
   }
   var input by remember { mutableStateOf("") }
+  var agentContext by remember { mutableStateOf(AgentContext()) }
+  var isThinking by remember { mutableStateOf(false) }
   val listState = rememberLazyListState()
+  val scope = rememberCoroutineScope()
+  val appContext = LocalContext.current
+  val cloudInterpreter = remember { AgentCloudInterpreter() }
+  val cloudEnabled = state.preferences.agentCloudFallbackEnabled
 
-  LaunchedEffect(messages.size) {
+  LaunchedEffect(messages.size, isThinking) {
     if (messages.isNotEmpty()) {
-      listState.animateScrollToItem(messages.lastIndex)
+      listState.animateScrollToItem(messages.lastIndex + if (isThinking) 1 else 0)
     }
   }
 
-  fun send(rawText: String) {
-    val text = rawText.trim()
-    if (text.isBlank()) return
-    messages.add(AgentChatMessage.User(text))
-    val action = DeterministicParser.parse(text, state.categories.map { it.name })
+  fun hasNetwork(): Boolean {
+    val manager = appContext.getSystemService(Context.CONNECTIVITY_SERVICE)
+      as? ConnectivityManager ?: return false
+    val capabilities = manager.getNetworkCapabilities(manager.activeNetwork)
+      ?: return false
+    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+  }
+
+  fun handleAction(action: AgentAction, viaCloud: Boolean) {
     when (action) {
       is AgentAction.AddExpense -> messages.add(
         AgentChatMessage.Confirmation(
@@ -136,6 +167,8 @@ fun AgentChatSheet(
           amountCents = action.amountCents,
           categoryName = action.categoryName,
           title = action.title,
+          dateMillis = action.dateMillis,
+          viaCloud = viaCloud,
         ),
       )
       is AgentAction.AddIncome -> messages.add(
@@ -144,6 +177,8 @@ fun AgentChatSheet(
           amountCents = action.amountCents,
           categoryName = action.categoryName,
           title = action.title,
+          dateMillis = action.dateMillis,
+          viaCloud = viaCloud,
         ),
       )
       is AgentAction.MissingAmount -> messages.add(
@@ -155,13 +190,65 @@ fun AgentChatSheet(
           },
         ),
       )
-      AgentAction.Help -> messages.add(AgentChatMessage.Agent(HELP_TEXT))
+      AgentAction.Help -> messages.add(
+        AgentChatMessage.Agent(
+          if (viaCloud) "Não entendi esse comando ainda.\n\n$HELP_TEXT" else HELP_TEXT,
+          viaCloud = viaCloud,
+        ),
+      )
       AgentAction.Unknown -> messages.add(
         AgentChatMessage.Agent(
           "Não entendi esse comando ainda.\n\n$HELP_TEXT",
+          viaCloud = viaCloud,
         ),
       )
-      else -> messages.add(AgentChatMessage.Agent(answerFor(action, state)))
+      is AgentAction.ShowBalance -> {
+        val period = action.period
+          ?: AgentPeriod(state.selectedYear, state.selectedMonth)
+        agentContext = AgentContext(AgentLastQuery.Balance(period))
+        messages.add(AgentChatMessage.Agent(answerFor(action, state), viaCloud = viaCloud))
+      }
+      is AgentAction.ShowCategorySpending -> {
+        val period = action.period
+          ?: AgentPeriod(state.selectedYear, state.selectedMonth)
+        agentContext = AgentContext(
+          AgentLastQuery.Category(action.categoryName, period),
+        )
+        messages.add(AgentChatMessage.Agent(answerFor(action, state), viaCloud = viaCloud))
+      }
+      else -> messages.add(
+        AgentChatMessage.Agent(answerFor(action, state), viaCloud = viaCloud),
+      )
+    }
+  }
+
+  fun send(rawText: String) {
+    val text = rawText.trim()
+    if (text.isBlank() || isThinking) return
+    messages.add(AgentChatMessage.User(text))
+    val action = DeterministicParser.parse(
+      text,
+      state.categories.map { it.name },
+      context = agentContext,
+    )
+    // Reserva na nuvem: só para comando não entendido, com o interruptor
+    // ligado e rede disponível. MissingAmount nunca vai para a nuvem.
+    if (action == AgentAction.Unknown && cloudEnabled && hasNetwork()) {
+      isThinking = true
+      scope.launch {
+        val cloudAction = cloudInterpreter.interpret(
+          text,
+          state.categories.map { it.name },
+        )
+        isThinking = false
+        if (cloudAction == null) {
+          handleAction(AgentAction.Unknown, viaCloud = false)
+        } else {
+          handleAction(cloudAction, viaCloud = true)
+        }
+      }
+    } else {
+      handleAction(action, viaCloud = false)
     }
   }
 
@@ -192,7 +279,7 @@ fun AgentChatSheet(
         type = if (message.isIncome) TransactionType.INCOME else TransactionType.EXPENSE,
         categoryId = categoryId,
         accountId = state.accounts.firstOrNull()?.id,
-        dateMillis = System.currentTimeMillis(),
+        dateMillis = message.dateMillis ?: System.currentTimeMillis(),
         isPaid = true,
         notes = "Lançado pelo assistente",
       ),
@@ -245,7 +332,11 @@ fun AgentChatSheet(
             fontWeight = FontWeight.Bold,
           )
           Text(
-            text = "Comandos simples ativos · 100% no aparelho",
+            text = if (cloudEnabled) {
+              "Comandos no aparelho · IA na nuvem como reserva"
+            } else {
+              "Comandos simples ativos · 100% no aparelho"
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -264,12 +355,21 @@ fun AgentChatSheet(
         itemsIndexed(messages) { index, message ->
           when (message) {
             is AgentChatMessage.User -> ChatBubble(text = message.text, fromUser = true)
-            is AgentChatMessage.Agent -> ChatBubble(text = message.text, fromUser = false)
+            is AgentChatMessage.Agent -> ChatBubble(
+              text = message.text,
+              fromUser = false,
+              viaCloud = message.viaCloud,
+            )
             is AgentChatMessage.Confirmation -> ConfirmationCard(
               message = message,
               onConfirm = { resolveConfirmation(index, confirmed = true) },
               onCancel = { resolveConfirmation(index, confirmed = false) },
             )
+          }
+        }
+        if (isThinking) {
+          item {
+            ChatBubble(text = "Pensando…", fromUser = false)
           }
         }
       }
@@ -350,12 +450,12 @@ fun AgentChatSheet(
 }
 
 @Composable
-private fun ChatBubble(text: String, fromUser: Boolean) {
+private fun ChatBubble(text: String, fromUser: Boolean, viaCloud: Boolean = false) {
   Row(
     modifier = Modifier.fillMaxWidth(),
     horizontalArrangement = if (fromUser) Arrangement.End else Arrangement.Start,
   ) {
-    Box(
+    Column(
       modifier = Modifier
         .widthIn(max = 300.dp)
         .clip(
@@ -374,6 +474,7 @@ private fun ChatBubble(text: String, fromUser: Boolean) {
           },
         )
         .padding(horizontal = 16.dp, vertical = 11.dp),
+      verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
       Text(
         text = text,
@@ -384,6 +485,14 @@ private fun ChatBubble(text: String, fromUser: Boolean) {
           MaterialTheme.colorScheme.onSurface
         },
       )
+      if (viaCloud) {
+        Text(
+          text = "via nuvem",
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.testTag("agent_via_cloud_badge"),
+        )
+      }
     }
   }
 }
@@ -394,9 +503,23 @@ private fun ConfirmationCard(
   onConfirm: () -> Unit,
   onCancel: () -> Unit,
 ) {
-  val todayLabel = remember {
-    SimpleDateFormat("dd/MM/yyyy", Locale.Builder().setLanguage("pt").setRegion("BR").build())
-      .format(Date())
+  val dateLabel = remember(message.dateMillis) {
+    val millis = message.dateMillis ?: System.currentTimeMillis()
+    val formatted = SimpleDateFormat(
+      "dd/MM/yyyy",
+      Locale.Builder().setLanguage("pt").setRegion("BR").build(),
+    ).format(Date(millis))
+    val day = Calendar.getInstance().apply { timeInMillis = millis }
+    val today = Calendar.getInstance()
+    val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
+    fun sameDay(a: Calendar, b: Calendar): Boolean =
+      a.get(Calendar.YEAR) == b.get(Calendar.YEAR) &&
+        a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+    when {
+      sameDay(day, today) -> "Hoje ($formatted)"
+      sameDay(day, yesterday) -> "Ontem ($formatted)"
+      else -> formatted
+    }
   }
   Column(
     modifier = Modifier
@@ -419,7 +542,15 @@ private fun ConfirmationCard(
     ConfirmationRow("Valor", CurrencyFormatter.formatCents(message.amountCents))
     ConfirmationRow("Categoria", message.categoryName)
     ConfirmationRow("Descrição", message.title)
-    ConfirmationRow("Data", "Hoje ($todayLabel)")
+    ConfirmationRow("Data", dateLabel)
+    if (message.viaCloud) {
+      Text(
+        text = "via nuvem",
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.testTag("agent_via_cloud_badge"),
+      )
+    }
 
     Spacer(Modifier.height(4.dp))
 
@@ -484,19 +615,47 @@ private fun ConfirmationRow(label: String, value: String) {
 /** Respostas de leitura com dados reais do estado atual do app. */
 private fun answerFor(action: AgentAction, state: FinanceUiState): String {
   val monthLabel = DateUtils.formatMonthYear(state.selectedYear, state.selectedMonth)
+
+  fun transactionsFor(period: AgentPeriod?): List<Transaction> =
+    if (period == null) {
+      state.monthTransactions
+    } else {
+      state.allTransactions.filter { tx ->
+        val cal = Calendar.getInstance().apply { timeInMillis = tx.dateMillis }
+        cal.get(Calendar.YEAR) == period.year &&
+          cal.get(Calendar.MONTH) + 1 == period.month
+      }
+    }
+
+  fun labelFor(period: AgentPeriod?): String =
+    if (period == null) {
+      monthLabel
+    } else {
+      DateUtils.formatMonthYear(period.year, period.month)
+    }
+
   return when (action) {
-    AgentAction.ShowBalance -> buildString {
-      appendLine("Em $monthLabel:")
-      appendLine("• Gasto mensal: ${CurrencyFormatter.formatCents(state.monthExpenseCents)}")
-      appendLine("• Receitas: ${CurrencyFormatter.formatCents(state.monthIncomeCents)}")
-      append("• Saldo do mês: ${CurrencyFormatter.formatCents(state.monthNetBalanceCents)}")
+    is AgentAction.ShowBalance -> {
+      val txs = transactionsFor(action.period)
+      val expense = txs
+        .filter { it.type == TransactionType.EXPENSE }
+        .sumOf { it.amountCents }
+      val income = txs
+        .filter { it.type == TransactionType.INCOME }
+        .sumOf { it.amountCents }
+      buildString {
+        appendLine("Em ${labelFor(action.period)}:")
+        appendLine("• Gasto mensal: ${CurrencyFormatter.formatCents(expense)}")
+        appendLine("• Receitas: ${CurrencyFormatter.formatCents(income)}")
+        append("• Saldo do mês: ${CurrencyFormatter.formatCents(income - expense)}")
+      }
     }
     is AgentAction.ShowCategorySpending -> {
       val category = state.categories.firstOrNull { it.name == action.categoryName }
       if (category == null) {
         "Não encontrei a categoria ${action.categoryName}."
       } else {
-        val spent = state.monthTransactions
+        val spent = transactionsFor(action.period)
           .filter { it.type == TransactionType.EXPENSE && it.categoryId == category.id }
           .sumOf { it.amountCents }
         val budgetNote = if (category.monthlyBudgetCents > 0L) {
@@ -505,7 +664,7 @@ private fun answerFor(action: AgentAction, state: FinanceUiState): String {
           ""
         }
         "Você gastou ${CurrencyFormatter.formatCents(spent)} com " +
-          "${category.name} em $monthLabel$budgetNote."
+          "${category.name} em ${labelFor(action.period)}$budgetNote."
       }
     }
     AgentAction.ShowGoals -> {

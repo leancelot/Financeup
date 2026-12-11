@@ -24,6 +24,7 @@ import com.leancelot.financeup.BuildConfig
 import com.leancelot.financeup.core.model.ThemeMode
 import com.leancelot.financeup.ui.FinanceUiState
 import com.leancelot.financeup.ui.components.AdvancedNotificationsAndSimulatorCard
+import com.leancelot.financeup.ui.components.AgentSettingsCard
 import com.leancelot.financeup.ui.components.AppearanceSettingsCard
 import com.leancelot.financeup.ui.components.BackupSettingsCard
 import com.leancelot.financeup.ui.components.ConnectedAppsSection
@@ -53,6 +54,7 @@ fun SettingsScreen(
   onRequestPostNotifications: () -> Unit,
   onSimulatePush: (String, String, String) -> Unit,
   onOpenNotifications: () -> Unit = {},
+  onToggleAgentCloudFallback: (Boolean) -> Unit = {},
   contentBottomPadding: Dp = 110.dp,
   modifier: Modifier = Modifier,
 ) {
@@ -99,6 +101,13 @@ fun SettingsScreen(
       SecuritySettingsCard(
         biometricLockEnabled = prefs.biometricLockEnabled,
         onToggleBiometricLock = onToggleBiometricLock,
+      )
+    }
+
+    item {
+      AgentSettingsCard(
+        agentCloudFallbackEnabled = prefs.agentCloudFallbackEnabled,
+        onToggleAgentCloudFallback = onToggleAgentCloudFallback,
       )
     }
 
