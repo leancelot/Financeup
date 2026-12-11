@@ -25,8 +25,8 @@ val FinanceShapes = Shapes(
   extraSmall = RoundedCornerShape(10.dp),
   small = RoundedCornerShape(14.dp),
   medium = RoundedCornerShape(20.dp),
-  large = RoundedCornerShape(24.dp),
-  extraLarge = RoundedCornerShape(28.dp),
+  large = RoundedCornerShape(28.dp),
+  extraLarge = RoundedCornerShape(32.dp),
 )
 
 @Composable

@@ -19,11 +19,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -121,7 +121,7 @@ fun CategoryDropdownSelector(
             imageVector = if (selectedCategory != null) {
               categoryIconFor(selectedCategory.iconKey)
             } else {
-              Icons.Rounded.Category
+              Icons.Outlined.Category
             },
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurface,
@@ -138,7 +138,7 @@ fun CategoryDropdownSelector(
         )
 
         Icon(
-          imageVector = Icons.Rounded.KeyboardArrowDown,
+          imageVector = Icons.Outlined.KeyboardArrowDown,
           contentDescription = "Abrir seletor de categorias",
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -174,14 +174,14 @@ fun CategoryDropdownSelector(
           ) {
             Text("Escolher categoria", style = MaterialTheme.typography.titleMedium)
             IconButton(onClick = { isOpen = false }) {
-              Icon(Icons.Rounded.Close, contentDescription = "Fechar seletor")
+              Icon(Icons.Outlined.Close, contentDescription = "Fechar seletor")
             }
           }
 
           OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
             placeholder = { Text("Buscar categoria...") },
             singleLine = true,
             shape = RoundedCornerShape(8.dp),
@@ -335,7 +335,7 @@ private fun CategoryOptionRow(
       )
       if (selected) {
         Icon(
-          Icons.Rounded.Check,
+          Icons.Outlined.Check,
           contentDescription = "Selecionada",
           tint = MaterialTheme.colorScheme.primary,
         )

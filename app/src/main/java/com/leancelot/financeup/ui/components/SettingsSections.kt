@@ -23,21 +23,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountBalance
-import androidx.compose.material.icons.rounded.CloudDone
-import androidx.compose.material.icons.rounded.CloudDownload
-import androidx.compose.material.icons.rounded.CloudUpload
-import androidx.compose.material.icons.rounded.DarkMode
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.Fingerprint
-import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Science
-import androidx.compose.material.icons.rounded.SettingsBrightness
-import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudDownload
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.Fingerprint
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Science
+import androidx.compose.material.icons.outlined.SettingsBrightness
+import androidx.compose.material.icons.outlined.Smartphone
+import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -93,7 +93,7 @@ fun SecuritySettingsCard(
         contentAlignment = Alignment.Center,
       ) {
         Icon(
-          Icons.Rounded.Fingerprint,
+          Icons.Outlined.Fingerprint,
           contentDescription = null,
           tint = MaterialTheme.colorScheme.onPrimaryContainer,
           modifier = Modifier.size(19.dp),
@@ -144,7 +144,7 @@ fun AppearanceSettingsCard(
           horizontalArrangement = Arrangement.spacedBy(10.dp),
           modifier = Modifier.weight(1f),
         ) {
-          Icon(Icons.Rounded.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+          Icon(Icons.Outlined.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
           Column {
             Text(
               text = "Aparência",
@@ -159,7 +159,7 @@ fun AppearanceSettingsCard(
           }
         }
         Icon(
-          imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+          imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
           contentDescription = if (expanded) "Encolher aparência" else "Expandir aparência",
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -175,9 +175,9 @@ fun AppearanceSettingsCard(
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ThemeMode.entries.forEach { mode ->
               val icon = when (mode) {
-                ThemeMode.SYSTEM -> Icons.Rounded.SettingsBrightness
-                ThemeMode.LIGHT -> Icons.Rounded.LightMode
-                ThemeMode.DARK -> Icons.Rounded.DarkMode
+                ThemeMode.SYSTEM -> Icons.Outlined.SettingsBrightness
+                ThemeMode.LIGHT -> Icons.Outlined.LightMode
+                ThemeMode.DARK -> Icons.Outlined.DarkMode
               }
               FilterChip(
                 selected = prefs.themeMode == mode,
@@ -239,7 +239,7 @@ fun BackupSettingsCard(
           horizontalArrangement = Arrangement.spacedBy(10.dp),
           modifier = Modifier.weight(1f),
         ) {
-          Icon(Icons.Rounded.CloudDone, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+          Icon(Icons.Outlined.CloudDone, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
           Column {
             Text(
               text = "Backup no Google Drive",
@@ -256,7 +256,7 @@ fun BackupSettingsCard(
           }
         }
         Icon(
-          imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+          imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
           contentDescription = if (expanded) "Encolher backup" else "Expandir backup",
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -326,7 +326,7 @@ fun BackupSettingsCard(
           ) {
             FinancePrimaryButton(
               text = "Fazer backup",
-              icon = Icons.Rounded.CloudUpload,
+              icon = Icons.Outlined.CloudUpload,
               enabled = !isDriveBusy,
               onClick = onBackupNow,
               modifier = Modifier
@@ -335,7 +335,7 @@ fun BackupSettingsCard(
             )
             FinanceTonalButton(
               text = "Restaurar",
-              icon = Icons.Rounded.CloudDownload,
+              icon = Icons.Outlined.CloudDownload,
               enabled = !isDriveBusy,
               onClick = onRequestRestore,
               modifier = Modifier
@@ -408,7 +408,7 @@ fun ConnectedAppsSection(
           modifier = Modifier.weight(1f),
         ) {
           Icon(
-            Icons.Rounded.NotificationsActive,
+            Icons.Outlined.NotificationsActive,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
           )
@@ -426,7 +426,7 @@ fun ConnectedAppsSection(
           }
         }
         Icon(
-          imageVector = if (sectionExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+          imageVector = if (sectionExpanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
           contentDescription = if (sectionExpanded) "Encolher apps conectados" else "Expandir apps conectados",
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -443,9 +443,9 @@ fun ConnectedAppsSection(
             val isCategoryOpen = category in expandedCategories
             val activeInCat = apps.count { it.packageName in monitoredPackages }
             val catIcon = when (category) {
-              FinancialAppCategory.DIGITAL_BANKS -> Icons.Rounded.Smartphone
-              FinancialAppCategory.TRADITIONAL_BANKS -> Icons.Rounded.AccountBalance
-              FinancialAppCategory.WALLETS_AND_TERMINALS -> Icons.Rounded.Storefront
+              FinancialAppCategory.DIGITAL_BANKS -> Icons.Outlined.Smartphone
+              FinancialAppCategory.TRADITIONAL_BANKS -> Icons.Outlined.AccountBalance
+              FinancialAppCategory.WALLETS_AND_TERMINALS -> Icons.Outlined.Storefront
             }
 
             Column(
@@ -520,7 +520,7 @@ fun ConnectedAppsSection(
                 )
 
                 Icon(
-                  imageVector = if (isCategoryOpen) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                  imageVector = if (isCategoryOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
                   contentDescription = if (isCategoryOpen) "Encolher ${category.labelPt}" else "Expandir ${category.labelPt}",
                   tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -627,7 +627,7 @@ fun AdvancedNotificationsAndSimulatorCard(
           modifier = Modifier.weight(1f),
         ) {
           Icon(
-            Icons.Rounded.Science,
+            Icons.Outlined.Science,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
           )
@@ -647,7 +647,7 @@ fun AdvancedNotificationsAndSimulatorCard(
           }
         }
         Icon(
-          imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+          imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
           contentDescription = if (expanded) "Encolher opções avançadas" else "Expandir opções avançadas",
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )

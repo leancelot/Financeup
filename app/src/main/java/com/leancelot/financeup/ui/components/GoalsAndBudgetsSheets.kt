@@ -19,10 +19,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Savings
-import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -87,7 +87,7 @@ fun GoalsSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
     containerColor = MaterialTheme.colorScheme.surface,
-    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
   ) {
     Column(
       modifier = Modifier
@@ -111,7 +111,7 @@ fun GoalsSheet(
           )
         }
         IconButton(onClick = onDismiss) {
-          Icon(Icons.Rounded.Close, contentDescription = "Fechar metas")
+          Icon(Icons.Outlined.Close, contentDescription = "Fechar metas")
         }
       }
 
@@ -153,7 +153,7 @@ fun GoalsSheet(
                     contentAlignment = Alignment.Center,
                   ) {
                     Icon(
-                      Icons.Rounded.Savings,
+                      Icons.Outlined.Savings,
                       contentDescription = null,
                       tint = MaterialTheme.colorScheme.onSurface,
                       modifier = Modifier.size(20.dp),
@@ -199,7 +199,7 @@ fun GoalsSheet(
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier
                   .fillMaxWidth()
-                  .height(8.dp)
+                  .height(6.dp)
                   .clip(RoundedCornerShape(4.dp)),
               )
 
@@ -442,7 +442,7 @@ fun BudgetsSheet(
     onDismissRequest = onDismiss,
     sheetState = sheetState,
     containerColor = MaterialTheme.colorScheme.surface,
-    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
   ) {
     Column(
       modifier = Modifier
@@ -466,7 +466,7 @@ fun BudgetsSheet(
           )
         }
         IconButton(onClick = onDismiss) {
-          Icon(Icons.Rounded.Close, contentDescription = "Fechar orçamentos")
+          Icon(Icons.Outlined.Close, contentDescription = "Fechar orçamentos")
         }
       }
 
@@ -554,7 +554,7 @@ fun BudgetsSheet(
               if (isDanger || isWarning) {
                 StatusPill(
                   label = if (isDanger) "Limite excedido (${(ratio * 100).toInt()}%)" else "Atenção: ${(ratio * 100).toInt()}% usado",
-                  icon = Icons.Rounded.WarningAmber,
+                  icon = Icons.Outlined.WarningAmber,
                   containerColor = if (isDanger) atmosphere.dangerContainer else atmosphere.warningContainer,
                   contentColor = if (isDanger) atmosphere.danger else atmosphere.warning,
                 )

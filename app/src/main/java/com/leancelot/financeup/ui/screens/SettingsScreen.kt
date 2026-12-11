@@ -70,7 +70,7 @@ fun SettingsScreen(
 
     item {
       FinanceCard(
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(32.dp),
         modifier = Modifier.fillMaxWidth(),
       ) {
         Column(

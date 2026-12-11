@@ -20,18 +20,18 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.CreditCard
-import androidx.compose.material.icons.rounded.Flag
-import androidx.compose.material.icons.rounded.NorthEast
-import androidx.compose.material.icons.rounded.PieChart
-import androidx.compose.material.icons.rounded.Savings
-import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.NorthEast
+import androidx.compose.material.icons.outlined.PieChart
+import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -87,7 +87,7 @@ private fun MonthPill(
         .testTag("${testTagPrefix}_prev_month_button"),
     ) {
       Icon(
-        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
         contentDescription = "Mês anterior",
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(19.dp),
@@ -106,7 +106,7 @@ private fun MonthPill(
         .testTag("${testTagPrefix}_next_month_button"),
     ) {
       Icon(
-        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
         contentDescription = "Próximo mês",
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.size(19.dp),
@@ -139,7 +139,7 @@ private fun NavyProgressBar(fraction: Float) {
     trackColor = MaterialTheme.colorScheme.surfaceVariant,
     modifier = Modifier
       .fillMaxWidth()
-      .height(8.dp)
+      .height(6.dp)
       .clip(RoundedCornerShape(999.dp)),
   )
 }
@@ -202,7 +202,7 @@ fun AnalyticsScreen(
     item {
       FinanceCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(32.dp),
       ) {
         Column(
           modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
@@ -223,9 +223,9 @@ fun AnalyticsScreen(
               horizontalArrangement = Arrangement.spacedBy(7.dp),
             ) {
               Icon(
-                imageVector = Icons.Rounded.PieChart,
+                imageVector = Icons.Outlined.PieChart,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = atmosphere.iconTint,
                 modifier = Modifier.size(17.dp),
               )
               Text(
@@ -237,7 +237,13 @@ fun AnalyticsScreen(
             Box(
               modifier = Modifier
                 .size(42.dp)
-                .shadow(4.dp, CircleShape)
+                .shadow(
+                  elevation = 12.dp,
+                  shape = CircleShape,
+                  clip = false,
+                  ambientColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.20f else 0.05f),
+                  spotColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.24f else 0.08f),
+                )
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primary)
                 .clickable { onOpenHistoryCategory(state.selectedChartCategoryId) }
@@ -245,7 +251,7 @@ fun AnalyticsScreen(
               contentAlignment = Alignment.Center,
             ) {
               Icon(
-                imageVector = Icons.Rounded.NorthEast,
+                imageVector = Icons.Outlined.NorthEast,
                 contentDescription = "Ver lançamentos do mês",
                 tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(20.dp),
@@ -353,7 +359,7 @@ fun AnalyticsScreen(
       item {
         FinanceCard(
           modifier = Modifier.fillMaxWidth(),
-          shape = RoundedCornerShape(28.dp),
+          shape = RoundedCornerShape(32.dp),
         ) {
           Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
             state.topMerchants.forEachIndexed { index, merchant ->
@@ -377,8 +383,8 @@ fun AnalyticsScreen(
                   Icon(
                     imageVector = categoryIconFor(category?.iconKey ?: ""),
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(23.dp),
+                    tint = atmosphere.iconTint,
+                    modifier = Modifier.size(21.dp),
                   )
                 }
                 Column(modifier = Modifier.weight(1f)) {
@@ -453,7 +459,7 @@ fun GoalsScreen(
     item {
       FinanceCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(32.dp),
       ) {
         Column(
           modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
@@ -473,9 +479,9 @@ fun GoalsScreen(
               horizontalArrangement = Arrangement.spacedBy(7.dp),
             ) {
               Icon(
-                imageVector = Icons.Rounded.Savings,
+                imageVector = Icons.Outlined.Savings,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = atmosphere.iconTint,
                 modifier = Modifier.size(17.dp),
               )
               Text(
@@ -491,7 +497,7 @@ fun GoalsScreen(
                 .testTag("goals_toggle_visibility"),
             ) {
               Icon(
-                imageVector = if (valuesHidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                imageVector = if (valuesHidden) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
                 contentDescription = if (valuesHidden) "Mostrar valores" else "Ocultar valores",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp),
@@ -594,7 +600,7 @@ fun GoalsScreen(
           modifier = Modifier
             .fillMaxWidth()
             .clickable { onManageGoals() },
-          shape = RoundedCornerShape(28.dp),
+          shape = RoundedCornerShape(32.dp),
         ) {
           Column(
             modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
@@ -613,10 +619,10 @@ fun GoalsScreen(
                 contentAlignment = Alignment.Center,
               ) {
                 Icon(
-                  imageVector = Icons.Rounded.Flag,
+                  imageVector = Icons.Outlined.Flag,
                   contentDescription = null,
-                  tint = MaterialTheme.colorScheme.primary,
-                  modifier = Modifier.size(24.dp),
+                  tint = atmosphere.iconTint,
+                  modifier = Modifier.size(22.dp),
                 )
               }
               Column(modifier = Modifier.weight(1f)) {
@@ -673,7 +679,7 @@ fun GoalsScreen(
               verticalAlignment = Alignment.CenterVertically,
             ) {
               Icon(
-                imageVector = Icons.Rounded.Savings,
+                imageVector = Icons.Outlined.Savings,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
@@ -688,7 +694,13 @@ fun GoalsScreen(
               Box(
                 modifier = Modifier
                   .size(42.dp)
-                  .shadow(4.dp, CircleShape)
+                  .shadow(
+                    elevation = 12.dp,
+                    shape = CircleShape,
+                    clip = false,
+                    ambientColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.20f else 0.05f),
+                    spotColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.24f else 0.08f),
+                  )
                   .clip(CircleShape)
                   .background(MaterialTheme.colorScheme.primary)
                   .clickable { onContributeGoal(goal.id) }
@@ -759,7 +771,7 @@ fun CardsScreen(
     item {
       FinanceCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(32.dp),
       ) {
         Column(
           modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
@@ -774,9 +786,9 @@ fun CardsScreen(
             horizontalArrangement = Arrangement.spacedBy(7.dp),
           ) {
             Icon(
-              imageVector = Icons.Rounded.CreditCard,
+              imageVector = Icons.Outlined.CreditCard,
               contentDescription = null,
-              tint = MaterialTheme.colorScheme.primary,
+              tint = atmosphere.iconTint,
               modifier = Modifier.size(17.dp),
             )
             Text(
@@ -875,7 +887,7 @@ fun CardsScreen(
           modifier = Modifier
             .fillMaxWidth()
             .clickable { onManageCards() },
-          shape = RoundedCornerShape(28.dp),
+          shape = RoundedCornerShape(32.dp),
         ) {
           Column(
             modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
@@ -894,10 +906,10 @@ fun CardsScreen(
                 contentAlignment = Alignment.Center,
               ) {
                 Icon(
-                  imageVector = Icons.Rounded.CreditCard,
+                  imageVector = Icons.Outlined.CreditCard,
                   contentDescription = null,
-                  tint = MaterialTheme.colorScheme.primary,
-                  modifier = Modifier.size(24.dp),
+                  tint = atmosphere.iconTint,
+                  modifier = Modifier.size(22.dp),
                 )
               }
               Column(modifier = Modifier.weight(1f)) {
@@ -949,7 +961,7 @@ fun CardsScreen(
               verticalAlignment = Alignment.CenterVertically,
             ) {
               Icon(
-                imageVector = Icons.Rounded.CreditCard,
+                imageVector = Icons.Outlined.CreditCard,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
@@ -964,7 +976,13 @@ fun CardsScreen(
               Box(
                 modifier = Modifier
                   .size(42.dp)
-                  .shadow(4.dp, CircleShape)
+                  .shadow(
+                    elevation = 12.dp,
+                    shape = CircleShape,
+                    clip = false,
+                    ambientColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.20f else 0.05f),
+                    spotColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.24f else 0.08f),
+                  )
                   .clip(CircleShape)
                   .background(MaterialTheme.colorScheme.primary)
                   .clickable { onManageCards() }
@@ -972,7 +990,7 @@ fun CardsScreen(
                 contentAlignment = Alignment.Center,
               ) {
                 Icon(
-                  imageVector = Icons.Rounded.NorthEast,
+                  imageVector = Icons.Outlined.NorthEast,
                   contentDescription = "Gerenciar ${card.name}",
                   tint = MaterialTheme.colorScheme.onPrimary,
                   modifier = Modifier.size(20.dp),
@@ -1019,15 +1037,15 @@ fun WalletAccountsStrip(
 ) {
   val atmosphere = LocalFinanceAtmosphere.current
   val shortcuts = listOf(
-    WalletShortcut("Análise", Icons.Rounded.BarChart, "wallet_open_analytics", onOpenAnalytics),
-    WalletShortcut("Metas", Icons.Rounded.Savings, "wallet_open_goals", onOpenGoals),
-    WalletShortcut("Orçamentos", Icons.Rounded.PieChart, "wallet_open_budgets", onOpenBudgets),
-    WalletShortcut("Contas", Icons.Rounded.AccountBalanceWallet, "wallet_open_accounts", onOpenWallets),
+    WalletShortcut("Análise", Icons.Outlined.BarChart, "wallet_open_analytics", onOpenAnalytics),
+    WalletShortcut("Metas", Icons.Outlined.Savings, "wallet_open_goals", onOpenGoals),
+    WalletShortcut("Orçamentos", Icons.Outlined.PieChart, "wallet_open_budgets", onOpenBudgets),
+    WalletShortcut("Contas", Icons.Outlined.AccountBalanceWallet, "wallet_open_accounts", onOpenWallets),
   )
 
   FinanceCard(
     modifier = modifier.fillMaxWidth(),
-    shape = RoundedCornerShape(28.dp),
+    shape = RoundedCornerShape(32.dp),
   ) {
     Column(
       modifier = Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
@@ -1059,9 +1077,9 @@ fun WalletAccountsStrip(
           contentAlignment = Alignment.Center,
         ) {
           Icon(
-            imageVector = Icons.Rounded.NorthEast,
+            imageVector = Icons.Outlined.NorthEast,
             contentDescription = "Gerenciar contas",
-            tint = MaterialTheme.colorScheme.primary,
+            tint = atmosphere.iconTint,
             modifier = Modifier.size(18.dp),
           )
         }
@@ -1083,7 +1101,7 @@ fun WalletAccountsStrip(
             Icon(
               imageVector = categoryIconFor(accountWithBalance.account.iconKey),
               contentDescription = null,
-              tint = MaterialTheme.colorScheme.primary,
+              tint = atmosphere.iconTint,
               modifier = Modifier.size(20.dp),
             )
           }
@@ -1148,7 +1166,13 @@ fun WalletAccountsStrip(
             Box(
               modifier = Modifier
                 .size(54.dp)
-                .shadow(4.dp, CircleShape)
+                .shadow(
+                  elevation = 12.dp,
+                  shape = CircleShape,
+                  clip = false,
+                  ambientColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.20f else 0.05f),
+                  spotColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.24f else 0.08f),
+                )
                 .clip(CircleShape)
                 .background(atmosphere.cardSurface)
                 .clickable { shortcut.onClick() }
@@ -1158,8 +1182,8 @@ fun WalletAccountsStrip(
               Icon(
                 imageVector = shortcut.icon,
                 contentDescription = shortcut.label,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(23.dp),
+                tint = atmosphere.iconTint,
+                modifier = Modifier.size(21.dp),
               )
             }
             Text(

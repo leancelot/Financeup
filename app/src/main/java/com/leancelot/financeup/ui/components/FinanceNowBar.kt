@@ -22,11 +22,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
@@ -61,9 +62,11 @@ data class TopLevelDestination<T : Any>(
 private val GentleGlideEasing = CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f)
 
 /**
- * Barra de navegação profissional: superfície sólida branca (ou cinza-azulada
- * no tema escuro), destinos com ícone e rótulo, e o botão circular marinho
- * de novo lançamento em destaque, como na referência.
+ * Barra de navegação da referência: superfície branca flutuante com cantos
+ * superiores bem arredondados, sem linha divisória — separada do fundo só
+ * por uma sombra larga e difusa. Ícones de linha cinza com rótulo pequeno,
+ * item selecionado preenchido em marinho e botão circular marinho de novo
+ * lançamento elevado, com sombra macia. No tema escuro, cinza-azulado.
  */
 @Composable
 fun FinanceNowBar(
@@ -80,62 +83,69 @@ fun FinanceNowBar(
   val leadingDestinations = destinations.take(2)
   val trailingDestinations = destinations.drop(2)
 
+  val barShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
   Surface(
     color = atmosphere.cardSurface,
     contentColor = MaterialTheme.colorScheme.onSurface,
-    shadowElevation = 10.dp,
-    modifier = modifier.fillMaxWidth(),
+    shape = barShape,
+    shadowElevation = 0.dp,
+    modifier = modifier
+      .fillMaxWidth()
+      .shadow(
+        elevation = 20.dp,
+        shape = barShape,
+        clip = false,
+        ambientColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.22f else 0.05f),
+        spotColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.26f else 0.07f),
+      ),
   ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-      HorizontalDivider(thickness = 1.dp, color = atmosphere.divider)
-      Box(
+    Box(
+      modifier = Modifier
+        .fillMaxWidth()
+        .navigationBarsPadding()
+        .padding(top = 18.dp, bottom = 4.dp),
+      contentAlignment = Alignment.TopCenter,
+    ) {
+      Row(
         modifier = Modifier
           .fillMaxWidth()
-          .navigationBarsPadding()
-          .padding(top = 16.dp),
-        contentAlignment = Alignment.TopCenter,
+          .widthIn(max = 560.dp)
+          .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
       ) {
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .widthIn(max = 560.dp)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          leadingDestinations.forEach { dest ->
-            NowBarItem(
-              destination = dest,
-              selected = if (selectedRoute != null) {
-                dest.route == selectedRoute
-              } else {
-                currentDestination?.hasRoute(dest.route::class) == true
-              },
-              pendingCount = pendingCount,
-              onNavigate = onNavigate,
-              modifier = Modifier.weight(1f),
-            )
-          }
-
-          CenterAddButton(
-            onClick = onAddClick,
-            modifier = Modifier
-              .weight(1f)
-              .offset(y = (-14).dp),
+        leadingDestinations.forEach { dest ->
+          NowBarItem(
+            destination = dest,
+            selected = if (selectedRoute != null) {
+              dest.route == selectedRoute
+            } else {
+              currentDestination?.hasRoute(dest.route::class) == true
+            },
+            pendingCount = pendingCount,
+            onNavigate = onNavigate,
+            modifier = Modifier.weight(1f),
           )
+        }
 
-          trailingDestinations.forEach { dest ->
-            NowBarItem(
-              destination = dest,
-              selected = if (selectedRoute != null) {
-                dest.route == selectedRoute
-              } else {
-                currentDestination?.hasRoute(dest.route::class) == true
-              },
-              pendingCount = pendingCount,
-              onNavigate = onNavigate,
-              modifier = Modifier.weight(1f),
-            )
-          }
+        CenterAddButton(
+          onClick = onAddClick,
+          modifier = Modifier
+            .weight(1f)
+            .offset(y = (-16).dp),
+        )
+
+        trailingDestinations.forEach { dest ->
+          NowBarItem(
+            destination = dest,
+            selected = if (selectedRoute != null) {
+              dest.route == selectedRoute
+            } else {
+              currentDestination?.hasRoute(dest.route::class) == true
+            },
+            pendingCount = pendingCount,
+            onNavigate = onNavigate,
+            modifier = Modifier.weight(1f),
+          )
         }
       }
     }
@@ -161,27 +171,33 @@ private fun CenterAddButton(
     contentAlignment = Alignment.Center,
   ) {
     Box(
-      modifier = Modifier
-        .size(56.dp)
-        .scale(pressScale)
-        .shadow(elevation = 6.dp, shape = CircleShape)
-        .clip(CircleShape)
-        .background(MaterialTheme.colorScheme.primary)
-        .border(4.dp, atmosphere.cardSurface, CircleShape)
-        .clickable(
-          interactionSource = interactionSource,
-          indication = ripple(bounded = true),
-          onClick = onClick,
-        )
-        .testTag("fab_add_expense"),
-      contentAlignment = Alignment.Center,
-    ) {
-      Icon(
-        imageVector = Icons.Rounded.Add,
-        contentDescription = "Novo lançamento",
-        tint = MaterialTheme.colorScheme.onPrimary,
-        modifier = Modifier.size(26.dp),
+    modifier = Modifier
+      .size(58.dp)
+      .scale(pressScale)
+      .shadow(
+        elevation = 14.dp,
+        shape = CircleShape,
+        clip = false,
+        ambientColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.30f else 0.14f),
+        spotColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.34f else 0.18f),
       )
+      .clip(CircleShape)
+      .background(MaterialTheme.colorScheme.primary)
+      .border(5.dp, atmosphere.cardSurface, CircleShape)
+      .clickable(
+        interactionSource = interactionSource,
+        indication = ripple(bounded = true),
+        onClick = onClick,
+      )
+      .testTag("fab_add_expense"),
+    contentAlignment = Alignment.Center,
+    ) {
+    Icon(
+      imageVector = Icons.Rounded.Add,
+      contentDescription = "Novo lançamento",
+      tint = MaterialTheme.colorScheme.onPrimary,
+      modifier = Modifier.size(24.dp),
+    )
     }
   }
 }
@@ -201,7 +217,7 @@ private fun NowBarItem(
     targetValue = if (selected) {
       MaterialTheme.colorScheme.primary
     } else {
-      MaterialTheme.colorScheme.onSurfaceVariant
+      MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
     },
     animationSpec = tween(durationMillis = 300, easing = GentleGlideEasing),
     label = "nowBarTint",
@@ -241,7 +257,7 @@ private fun NowBarItem(
           imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
           contentDescription = label,
           tint = contentTint,
-          modifier = Modifier.size(23.dp),
+          modifier = Modifier.size(22.dp),
         )
       }
     } else {
@@ -249,12 +265,14 @@ private fun NowBarItem(
         imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
         contentDescription = label,
         tint = contentTint,
-        modifier = Modifier.size(23.dp),
+        modifier = Modifier.size(22.dp),
       )
     }
     Text(
       text = label,
-      style = MaterialTheme.typography.labelSmall,
+      style = MaterialTheme.typography.labelSmall.copy(
+        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+      ),
       color = contentTint,
       maxLines = 1,
       overflow = TextOverflow.Ellipsis,

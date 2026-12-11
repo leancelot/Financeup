@@ -21,8 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +33,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -50,7 +49,7 @@ import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
 import kotlin.math.roundToLong
 
 private val FinanceButtonShape = RoundedCornerShape(16.dp)
-private val FinanceCardShape = RoundedCornerShape(28.dp)
+private val FinanceCardShape = RoundedCornerShape(32.dp)
 
 @Composable
 fun FinancePrimaryButton(
@@ -152,7 +151,7 @@ fun FinanceOutlinedButton(
     enabled = enabled,
     interactionSource = interactionSource,
     shape = FinanceButtonShape,
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
     colors = ButtonDefaults.outlinedButtonColors(
       containerColor = MaterialTheme.colorScheme.surface,
       contentColor = MaterialTheme.colorScheme.onSurface,
@@ -173,8 +172,10 @@ fun FinanceOutlinedButton(
 }
 
 /**
- * Cartão sólido da referência: superfície branca (ou cinza-azulada no tema
- * escuro), cantos bem arredondados, borda quase invisível e sombra macia.
+ * Cartão branco da referência: sem borda visível, cantos bem arredondados
+ * (32dp) e sombra larga, difusa e de baixa opacidade em tom marinho — é a
+ * sombra, e não uma linha, que separa o cartão do fundo em degradê.
+ * No tema escuro, cinza-azulado sobre o fundo, nunca preto puro.
  */
 @Composable
 fun FinanceCard(
@@ -191,18 +192,21 @@ fun FinanceCard(
   @Suppress("UNUSED_EXPRESSION")
   glowAccent
 
-  Card(
-    modifier = modifier,
+  Surface(
+    modifier = modifier.shadow(
+      elevation = if (atmosphere.isDark) 12.dp else 18.dp,
+      shape = shape,
+      clip = false,
+      ambientColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.20f else 0.05f),
+      spotColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.24f else 0.07f),
+    ),
     shape = shape,
-    colors = CardDefaults.cardColors(
-      containerColor = containerColor ?: atmosphere.cardSurface,
-      contentColor = MaterialTheme.colorScheme.onSurface,
-    ),
-    border = BorderStroke(
-      1.dp,
-      borderColor ?: atmosphere.border.copy(alpha = if (atmosphere.isDark) 0.55f else 0.38f),
-    ),
-    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+    color = containerColor ?: atmosphere.cardSurface,
+    contentColor = MaterialTheme.colorScheme.onSurface,
+    // Sem borda por padrão, como na referência; só desenha se um chamador
+    // pedir explicitamente uma cor de borda.
+    border = borderColor?.let { BorderStroke(1.dp, it) },
+    shadowElevation = 0.dp,
   ) {
     content()
   }

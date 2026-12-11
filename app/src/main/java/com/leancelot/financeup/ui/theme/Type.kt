@@ -49,7 +49,7 @@ val FinanceTypography = Typography(
   ),
   titleLarge = TextStyle(
     fontFamily = PlusJakartaFontFamily,
-    fontWeight = FontWeight.Bold,
+    fontWeight = FontWeight.SemiBold,
     fontSize = 18.sp,
     lineHeight = 24.sp,
     letterSpacing = (-0.15).sp,
@@ -89,7 +89,7 @@ val FinanceTypography = Typography(
   ),
   labelLarge = TextStyle(
     fontFamily = PlusJakartaFontFamily,
-    fontWeight = FontWeight.SemiBold,
+    fontWeight = FontWeight.Medium,
     fontSize = 13.5.sp,
     lineHeight = 19.sp,
     letterSpacing = 0.1.sp,

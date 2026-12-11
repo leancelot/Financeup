@@ -19,20 +19,20 @@ object FinanceTokens {
   // Tema claro
   val LightBackground = Color(0xFFF6F7F9)
   val LightSurface = Color(0xFFFFFFFF)
-  val LightSurfaceVariant = Color(0xFFEEF1F5)
+  val LightSurfaceVariant = Color(0xFFEEF2F8)
   val LightPrimary = Color(0xFF16283F)
   val LightOnPrimary = Color(0xFFFFFFFF)
-  val LightPrimaryContainer = Color(0xFFE3EAF3)
+  val LightPrimaryContainer = Color(0xFFE9EFF7)
   val LightOnPrimaryContainer = Color(0xFF16283F)
   val LightSecondary = Color(0xFF3E5C82)
   val LightOnSecondary = Color(0xFFFFFFFF)
-  val LightSecondaryContainer = Color(0xFFE8EEF5)
+  val LightSecondaryContainer = Color(0xFFEDF2F8)
   val LightOnSecondaryContainer = Color(0xFF22354E)
   val LightOnSurface = Color(0xFF121826)
-  val LightOnSurfaceVariant = Color(0xFF667085)
-  val LightOutline = Color(0xFFE4E7EC)
-  val LightOutlineVariant = Color(0xFFEEF1F5)
-  val LightChartBar = Color(0xFFD7E1EE)
+  val LightOnSurfaceVariant = Color(0xFF7C8AA0)
+  val LightOutline = Color(0xFFE9EDF3)
+  val LightOutlineVariant = Color(0xFFF1F4F9)
+  val LightChartBar = Color(0xFFDCE6F2)
   val LightSuccess = Color(0xFF14855F)
   val LightSuccessContainer = Color(0xFFE2F2EC)
   val LightWarning = Color(0xFFB7791F)
@@ -54,7 +54,7 @@ object FinanceTokens {
   val DarkOnSecondaryContainer = Color(0xFFDCE7F5)
   val DarkOnSurface = Color(0xFFF2F4F7)
   val DarkOnSurfaceVariant = Color(0xFF9AA3B2)
-  val DarkOutline = Color(0xFF343A48)
+  val DarkOutline = Color(0xFF303745)
   val DarkOutlineVariant = Color(0xFF2C313E)
   val DarkChartBar = Color(0xFF3A465E)
   val DarkSuccess = Color(0xFF4CC38A)
@@ -74,14 +74,20 @@ data class FinanceAtmosphere(
   val isDark: Boolean = false,
   val cardSurface: Color = FinanceTokens.LightSurface,
   val cardSurfaceElevated: Color = FinanceTokens.LightSurface,
-  val border: Color = FinanceTokens.LightOutline,
-  val borderSubtle: Color = FinanceTokens.LightOutline,
-  val divider: Color = FinanceTokens.LightOutline,
+  val border: Color = Color(0xFFEDF1F7),
+  val borderSubtle: Color = Color(0xFFF1F4F9),
+  val divider: Color = Color(0xFFF0F3F8),
+  /** Cor-base da sombra difusa dos cartões/círculos (usada com alpha baixo). */
+  val softShadow: Color = FinanceTokens.LightPrimary,
+  /** Disco pálido atrás dos ícones de linha, como na referência. */
+  val iconDisc: Color = Color(0xFFEEF2F8),
+  /** Tom dos ícones de linha: marinho suavizado, nunca preto chapado. */
+  val iconTint: Color = Color(0xFF2A3D57),
   val accentSoft: Color = FinanceTokens.LightPrimaryContainer,
   val chartBar: Color = FinanceTokens.LightChartBar,
-  val gradientTop: Color = Color(0xFFEDF3FB),
-  val gradientMiddle: Color = Color(0xFFF8F7FA),
-  val gradientBottom: Color = Color(0xFFFBEFF2),
+  val gradientTop: Color = Color(0xFFDFEAF8),
+  val gradientMiddle: Color = Color(0xFFF7F5F8),
+  val gradientBottom: Color = Color(0xFFF9E3EA),
   val success: Color = FinanceTokens.LightSuccess,
   val successContainer: Color = FinanceTokens.LightSuccessContainer,
   val warning: Color = FinanceTokens.LightWarning,
@@ -100,9 +106,12 @@ fun buildFinanceAtmosphere(darkTheme: Boolean): FinanceAtmosphere {
       isDark = true,
       cardSurface = FinanceTokens.DarkSurface,
       cardSurfaceElevated = FinanceTokens.DarkSurface,
-      border = FinanceTokens.DarkOutline,
-      borderSubtle = FinanceTokens.DarkOutline,
-      divider = FinanceTokens.DarkOutline,
+      border = Color(0xFF2E3543),
+      borderSubtle = Color(0xFF2A303C),
+      divider = Color(0xFF2A303C),
+      softShadow = Color(0xFF0B0E14),
+      iconDisc = Color(0xFF2E3543),
+      iconTint = Color(0xFFC7D5E8),
       accentSoft = FinanceTokens.DarkPrimaryContainer,
       chartBar = FinanceTokens.DarkChartBar,
       gradientTop = Color(0xFF202633),

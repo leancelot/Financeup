@@ -1,33 +1,33 @@
 package com.leancelot.financeup.ui.components
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
-import androidx.compose.material.icons.rounded.AccountBalance
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.rounded.Celebration
-import androidx.compose.material.icons.rounded.CreditCard
-import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.MedicalServices
-import androidx.compose.material.icons.rounded.Payments
-import androidx.compose.material.icons.rounded.Restaurant
-import androidx.compose.material.icons.rounded.Savings
-import androidx.compose.material.icons.rounded.Subscriptions
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.Celebration
+import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.DirectionsCar
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MedicalServices
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.material.icons.outlined.Subscriptions
 import androidx.compose.ui.graphics.vector.ImageVector
 
 fun categoryIconFor(iconKey: String): ImageVector = when (iconKey) {
-  "restaurant" -> Icons.Rounded.Restaurant
-  "home" -> Icons.Rounded.Home
-  "directions_car" -> Icons.Rounded.DirectionsCar
-  "medical_services" -> Icons.Rounded.MedicalServices
-  "celebration" -> Icons.Rounded.Celebration
-  "subscriptions" -> Icons.Rounded.Subscriptions
-  "receipt_long" -> Icons.AutoMirrored.Rounded.ReceiptLong
-  "payments" -> Icons.Rounded.Payments
-  "account_balance" -> Icons.Rounded.AccountBalance
-  "account_balance_wallet" -> Icons.Rounded.AccountBalanceWallet
-  "savings" -> Icons.Rounded.Savings
-  "credit_card" -> Icons.Rounded.CreditCard
-  else -> Icons.Rounded.Category
+  "restaurant" -> Icons.Outlined.Restaurant
+  "home" -> Icons.Outlined.Home
+  "directions_car" -> Icons.Outlined.DirectionsCar
+  "medical_services" -> Icons.Outlined.MedicalServices
+  "celebration" -> Icons.Outlined.Celebration
+  "subscriptions" -> Icons.Outlined.Subscriptions
+  "receipt_long" -> Icons.AutoMirrored.Outlined.ReceiptLong
+  "payments" -> Icons.Outlined.Payments
+  "account_balance" -> Icons.Outlined.AccountBalance
+  "account_balance_wallet" -> Icons.Outlined.AccountBalanceWallet
+  "savings" -> Icons.Outlined.Savings
+  "credit_card" -> Icons.Outlined.CreditCard
+  else -> Icons.Outlined.Category
 }

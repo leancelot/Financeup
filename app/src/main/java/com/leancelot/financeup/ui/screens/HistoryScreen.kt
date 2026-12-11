@@ -33,17 +33,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DocumentScanner
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.NotificationsNone
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DocumentScanner
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -186,7 +186,7 @@ fun HistoryScreen(
 
     item {
       FinanceCard(
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(32.dp),
         modifier = Modifier.fillMaxWidth(),
       ) {
         Column(
@@ -233,7 +233,7 @@ fun HistoryScreen(
                     .testTag("history_export_menu_button"),
                 ) {
                   Icon(
-                    Icons.Rounded.Download,
+                    Icons.Outlined.Download,
                     contentDescription = "Exportar relatório",
                     tint = MaterialTheme.colorScheme.onSurface,
                   )
@@ -315,7 +315,7 @@ fun HistoryScreen(
                       modifier = Modifier.testTag("history_prev_month_button"),
                     ) {
                       Icon(
-                        Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                        Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
                         contentDescription = "Mês anterior",
                         tint = MaterialTheme.colorScheme.onSurface,
                       )
@@ -342,7 +342,7 @@ fun HistoryScreen(
                       modifier = Modifier.testTag("history_next_month_button"),
                     ) {
                       Icon(
-                        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                         contentDescription = "Próximo mês",
                         tint = MaterialTheme.colorScheme.onSurface,
                       )
@@ -367,7 +367,7 @@ fun HistoryScreen(
               OutlinedTextField(
                 value = state.searchQuery,
                 onValueChange = onSearchChange,
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                 placeholder = { Text("Buscar descrição, banco ou nota...") },
                 singleLine = true,
                 shape = RoundedCornerShape(8.dp),
@@ -509,7 +509,7 @@ fun HistoryScreen(
                 contentAlignment = Alignment.Center,
               ) {
                 Icon(
-                  Icons.Rounded.NotificationsActive,
+                  Icons.Outlined.NotificationsActive,
                   contentDescription = null,
                   tint = if (isListenerPermissionGranted) atmosphere.success else atmosphere.warning,
                   modifier = Modifier.size(19.dp),
@@ -552,7 +552,7 @@ fun HistoryScreen(
                   contentAlignment = Alignment.Center,
                 ) {
                   Icon(
-                    Icons.Rounded.NotificationsNone,
+                    Icons.Outlined.NotificationsNone,
                     contentDescription = null,
                     tint = atmosphere.warning,
                     modifier = Modifier.size(19.dp),
@@ -580,7 +580,7 @@ fun HistoryScreen(
 
             FinanceTonalButton(
               text = "Ler cupom ou comprovante (IA)",
-              icon = Icons.Rounded.DocumentScanner,
+              icon = Icons.Outlined.DocumentScanner,
               enabled = !state.isAiBusy,
               onClick = {
                 receiptPickerLauncher.launch(
@@ -627,7 +627,7 @@ fun HistoryScreen(
                   )
                   IconButton(onClick = onClearAiError) {
                     Icon(
-                      Icons.Rounded.Close,
+                      Icons.Outlined.Close,
                       contentDescription = "Fechar aviso",
                       tint = atmosphere.danger,
                     )
@@ -742,7 +742,7 @@ fun HistoryScreen(
               ) {
                 FinancePrimaryButton(
                   text = "Aprovar",
-                  icon = Icons.Rounded.Check,
+                  icon = Icons.Outlined.Check,
                   onClick = { onApprovePending(item) },
                   modifier = Modifier
                     .weight(1f)
@@ -750,13 +750,13 @@ fun HistoryScreen(
                 )
                 FinanceTonalButton(
                   text = "Editar",
-                  icon = Icons.Rounded.Edit,
+                  icon = Icons.Outlined.Edit,
                   onClick = { onEditBeforeApprove(item) },
                   modifier = Modifier.testTag("edit_pending_${item.id}"),
                 )
                 FinanceOutlinedButton(
                   text = "",
-                  icon = Icons.Rounded.Close,
+                  icon = Icons.Outlined.Close,
                   onClick = { onDismissPending(item) },
                   modifier = Modifier.testTag("dismiss_pending_${item.id}"),
                 )
@@ -781,7 +781,7 @@ fun HistoryScreen(
                     Text("Refinando com IA...")
                   } else {
                     Icon(
-                      Icons.Rounded.AutoAwesome,
+                      Icons.Outlined.AutoAwesome,
                       contentDescription = "Refinar com IA",
                       modifier = Modifier.size(16.dp),
                     )

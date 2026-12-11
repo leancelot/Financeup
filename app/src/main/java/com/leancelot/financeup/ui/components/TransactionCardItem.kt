@@ -20,14 +20,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.CreditCard
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.outlined.Repeat
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -92,7 +92,7 @@ fun TransactionCardItem(
   val isIncome = tx.type == TransactionType.INCOME
 
   FinanceCard(
-    shape = RoundedCornerShape(24.dp),
+    shape = RoundedCornerShape(28.dp),
     modifier = modifier
       .fillMaxWidth()
       .graphicsLayer {
@@ -125,7 +125,7 @@ fun TransactionCardItem(
           Icon(
             categoryIconFor(category?.iconKey ?: "category"),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = atmosphere.iconTint,
             modifier = Modifier.size(19.dp),
           )
         }
@@ -173,14 +173,14 @@ fun TransactionCardItem(
           if (card != null) {
             StatusPill(
               label = card.name,
-              icon = Icons.Rounded.CreditCard,
+              icon = Icons.Outlined.CreditCard,
               containerColor = MaterialTheme.colorScheme.secondaryContainer,
               contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             )
           } else if (account != null) {
             StatusPill(
               label = account.name,
-              icon = Icons.Rounded.AccountBalanceWallet,
+              icon = Icons.Outlined.AccountBalanceWallet,
               containerColor = MaterialTheme.colorScheme.surfaceVariant,
               contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -188,7 +188,7 @@ fun TransactionCardItem(
           if (tx.source == TransactionSource.NOTIFICATION && !tx.sourceAppName.isNullOrBlank()) {
             StatusPill(
               label = tx.sourceAppName,
-              icon = Icons.Rounded.Notifications,
+              icon = Icons.Outlined.Notifications,
               containerColor = MaterialTheme.colorScheme.secondaryContainer,
               contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             )
@@ -196,7 +196,7 @@ fun TransactionCardItem(
           if (tx.recurrence != RecurrenceType.NONE) {
             StatusPill(
               label = tx.recurrence.labelPt,
-              icon = Icons.Rounded.Repeat,
+              icon = Icons.Outlined.Repeat,
               containerColor = MaterialTheme.colorScheme.primaryContainer,
               contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             )
@@ -205,7 +205,7 @@ fun TransactionCardItem(
             StatusPill(
               label = if (isOverdue) "Atrasado ${DateUtils.formatDayMonth(tx.dueDateMillis)}"
               else "Vence ${DateUtils.formatDayMonth(tx.dueDateMillis)}",
-              icon = Icons.Rounded.Schedule,
+              icon = Icons.Outlined.Schedule,
               containerColor = if (isOverdue) atmosphere.dangerContainer else atmosphere.warningContainer,
               contentColor = if (isOverdue) atmosphere.danger else atmosphere.warning,
             )
@@ -223,7 +223,7 @@ fun TransactionCardItem(
               .testTag("toggle_paid_${tx.id}"),
           ) {
             Icon(
-              imageVector = if (tx.isPaid) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+              imageVector = if (tx.isPaid) Icons.Outlined.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
               contentDescription = if (tx.isPaid) "Quitado" else "Marcar como quitado",
               tint = paidTint,
             )
