@@ -70,6 +70,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.leancelot.financeup.core.model.PendingNotification
 import com.leancelot.financeup.core.model.Transaction
@@ -120,6 +121,7 @@ fun HistoryScreen(
   screenTitle: String = "Histórico",
   onOpenApprovalQueue: () -> Unit = {},
   headerContent: (@Composable () -> Unit)? = null,
+  contentBottomPadding: Dp = 110.dp,
   modifier: Modifier = Modifier,
 ) {
   val atmosphere = LocalFinanceAtmosphere.current
@@ -166,7 +168,7 @@ fun HistoryScreen(
       start = 20.dp,
       top = 20.dp,
       end = 20.dp,
-      bottom = 110.dp,
+      bottom = contentBottomPadding,
     ),
     verticalArrangement = Arrangement.spacedBy(18.dp),
   ) {

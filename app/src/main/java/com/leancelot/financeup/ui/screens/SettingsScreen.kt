@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.leancelot.financeup.core.model.ThemeMode
 import com.leancelot.financeup.ui.FinanceUiState
@@ -50,6 +51,7 @@ fun SettingsScreen(
   onRequestPostNotifications: () -> Unit,
   onSimulatePush: (String, String, String) -> Unit,
   onOpenApprovalQueue: () -> Unit = {},
+  contentBottomPadding: Dp = 110.dp,
   modifier: Modifier = Modifier,
 ) {
   val prefs = state.preferences
@@ -57,7 +59,7 @@ fun SettingsScreen(
 
   LazyColumn(
     modifier = modifier.fillMaxSize(),
-    contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 110.dp),
+    contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = contentBottomPadding),
     verticalArrangement = Arrangement.spacedBy(18.dp),
   ) {
     item {

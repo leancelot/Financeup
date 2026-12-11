@@ -36,11 +36,7 @@ import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.CreditCard
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CreditCard
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.FloatingActionButton
@@ -228,30 +224,26 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
       TopLevelDestination(
         route = HomeRoute,
         labelRes = R.string.nav_dashboard,
-        selectedIcon = Icons.Rounded.Home,
-        unselectedIcon = Icons.Outlined.Home,
+        icon = Icons.Outlined.Home,
         testTag = "nav_home",
       ),
       TopLevelDestination(
         route = WalletRoute,
         labelRes = R.string.nav_wallet,
-        selectedIcon = Icons.Rounded.AccountBalanceWallet,
-        unselectedIcon = Icons.Outlined.AccountBalanceWallet,
+        icon = Icons.Outlined.AccountBalanceWallet,
         testTag = "nav_wallet",
         showPendingBadge = true,
       ),
       TopLevelDestination(
         route = CardsRoute,
         labelRes = R.string.nav_cards,
-        selectedIcon = Icons.Rounded.CreditCard,
-        unselectedIcon = Icons.Outlined.CreditCard,
+        icon = Icons.Outlined.CreditCard,
         testTag = "nav_cards",
       ),
       TopLevelDestination(
         route = ProfileRoute,
         labelRes = R.string.nav_profile,
-        selectedIcon = Icons.Rounded.Person,
-        unselectedIcon = Icons.Outlined.Person,
+        icon = Icons.Outlined.Person,
         testTag = "nav_profile",
       ),
     )
@@ -320,6 +312,10 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
 
       BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
+        // No celular o Scaffold já reserva a altura da pílula flutuante
+        // (com as margens dela), então as telas só precisam de respiro;
+        // no layout largo o respiro maior livra o FAB sobreposto.
+        val contentBottomPadding = if (useRail) 110.dp else 28.dp
         val showFab = useRail && (currentDestination?.hasRoute(HomeRoute::class) == true ||
           currentDestination?.hasRoute(AnalyticsRoute::class) == true ||
           currentDestination?.hasRoute(GoalsRoute::class) == true ||
@@ -428,13 +424,13 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                       if (dest.showPendingBadge && state.pendingCount > 0) {
                         BadgedBox(badge = { Badge { Text("${state.pendingCount}") } }) {
                           Icon(
-                            if (selected) dest.selectedIcon else dest.unselectedIcon,
+                            dest.icon,
                             contentDescription = stringResource(dest.labelRes),
                           )
                         }
                       } else {
                         Icon(
-                          if (selected) dest.selectedIcon else dest.unselectedIcon,
+                          dest.icon,
                           contentDescription = stringResource(dest.labelRes),
                         )
                       }
@@ -498,6 +494,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onOpenGoals = openGoals,
                     onOpenBudgets = { showBudgetsSheet = true },
                     onOpenAnalytics = openAnalytics,
+                    contentBottomPadding = contentBottomPadding,
                   )
                 }
 
@@ -558,6 +555,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onClearAiError = viewModel::clearAiError,
                     screenTitle = "Carteira",
                     onOpenApprovalQueue = openApprovalQueue,
+                    contentBottomPadding = contentBottomPadding,
                     headerContent = {
                       WalletAccountsStrip(
                         state = state,
@@ -577,6 +575,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onSelectChartCategory = viewModel::setSelectedChartCategory,
                     onOpenApprovalQueue = openApprovalQueue,
                     onOpenHistoryCategory = openWalletHistory,
+                    contentBottomPadding = contentBottomPadding,
                   )
                 }
 
@@ -599,6 +598,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                       goalsSheetInitialAdd = false
                       showGoalsSheet = true
                     },
+                    contentBottomPadding = contentBottomPadding,
                   )
                 }
 
@@ -614,6 +614,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                       cardsSheetInitialAdd = false
                       showCardsSheet = true
                     },
+                    contentBottomPadding = contentBottomPadding,
                   )
                 }
 
@@ -672,6 +673,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onScanReceiptToQueue = viewModel::scanReceiptIntoPendingQueue,
                     onRefinePendingWithAi = viewModel::refinePendingWithAi,
                     onClearAiError = viewModel::clearAiError,
+                    contentBottomPadding = contentBottomPadding,
                   )
                 }
 
@@ -707,6 +709,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onRequestPostNotifications = requestPostNotifications,
                     onSimulatePush = viewModel::simulateBankNotification,
                     onOpenApprovalQueue = openApprovalQueue,
+                    contentBottomPadding = contentBottomPadding,
                   )
                 }
                 composable<SettingsRoute> {
@@ -741,6 +744,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onRequestPostNotifications = requestPostNotifications,
                     onSimulatePush = viewModel::simulateBankNotification,
                     onOpenApprovalQueue = openApprovalQueue,
+                    contentBottomPadding = contentBottomPadding,
                   )
                 }
               }

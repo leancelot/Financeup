@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.leancelot.financeup.ui.FinanceUiState
 import com.leancelot.financeup.ui.components.HomeCompactNoticesCard
@@ -30,11 +31,12 @@ fun HomeScreen(
   onOpenGoals: () -> Unit,
   onOpenBudgets: () -> Unit,
   onOpenAnalytics: () -> Unit,
+  contentBottomPadding: Dp = 110.dp,
   modifier: Modifier = Modifier,
 ) {
   LazyColumn(
     modifier = modifier.fillMaxSize(),
-    contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 110.dp),
+    contentPadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = contentBottomPadding),
     verticalArrangement = Arrangement.spacedBy(22.dp),
   ) {
     item {

@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.leancelot.financeup.core.util.CurrencyFormatter
 import com.leancelot.financeup.core.util.DateUtils
@@ -63,7 +64,8 @@ import com.leancelot.financeup.ui.components.categoryIconFor
 import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
 import com.leancelot.financeup.ui.theme.financeChartPalette
 
-private val referencePadding = PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 110.dp)
+private fun referencePadding(bottom: Dp) =
+  PaddingValues(start = 20.dp, top = 20.dp, end = 20.dp, bottom = bottom)
 
 @Composable
 private fun MonthPill(
@@ -155,6 +157,7 @@ fun AnalyticsScreen(
   onSelectChartCategory: (Long?) -> Unit,
   onOpenApprovalQueue: () -> Unit,
   onOpenHistoryCategory: (Long?) -> Unit,
+  contentBottomPadding: Dp = 110.dp,
   modifier: Modifier = Modifier,
 ) {
   val atmosphere = LocalFinanceAtmosphere.current
@@ -166,7 +169,7 @@ fun AnalyticsScreen(
 
   LazyColumn(
     modifier = modifier.fillMaxSize(),
-    contentPadding = referencePadding,
+    contentPadding = referencePadding(contentBottomPadding),
     verticalArrangement = Arrangement.spacedBy(22.dp),
   ) {
     item {
@@ -431,6 +434,7 @@ fun GoalsScreen(
   onAddGoal: () -> Unit,
   onContributeGoal: (Long) -> Unit,
   onManageGoals: () -> Unit,
+  contentBottomPadding: Dp = 110.dp,
   modifier: Modifier = Modifier,
 ) {
   val atmosphere = LocalFinanceAtmosphere.current
@@ -445,7 +449,7 @@ fun GoalsScreen(
 
   LazyColumn(
     modifier = modifier.fillMaxSize(),
-    contentPadding = referencePadding,
+    contentPadding = referencePadding(contentBottomPadding),
     verticalArrangement = Arrangement.spacedBy(22.dp),
   ) {
     item {
@@ -744,6 +748,7 @@ fun CardsScreen(
   onOpenApprovalQueue: () -> Unit,
   onAddCard: () -> Unit,
   onManageCards: () -> Unit,
+  contentBottomPadding: Dp = 110.dp,
   modifier: Modifier = Modifier,
 ) {
   val atmosphere = LocalFinanceAtmosphere.current
@@ -757,7 +762,7 @@ fun CardsScreen(
 
   LazyColumn(
     modifier = modifier.fillMaxSize(),
-    contentPadding = referencePadding,
+    contentPadding = referencePadding(contentBottomPadding),
     verticalArrangement = Arrangement.spacedBy(22.dp),
   ) {
     item {

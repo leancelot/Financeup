@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -14,10 +13,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -53,8 +52,7 @@ import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
 data class TopLevelDestination<T : Any>(
   val route: T,
   val labelRes: Int,
-  val selectedIcon: ImageVector,
-  val unselectedIcon: ImageVector,
+  val icon: ImageVector,
   val testTag: String,
   val showPendingBadge: Boolean = false,
 )
@@ -62,11 +60,13 @@ data class TopLevelDestination<T : Any>(
 private val GentleGlideEasing = CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f)
 
 /**
- * Barra de navegação da referência: superfície branca flutuante com cantos
- * superiores bem arredondados, sem linha divisória — separada do fundo só
- * por uma sombra larga e difusa. Ícones de linha cinza com rótulo pequeno,
- * item selecionado preenchido em marinho e botão circular marinho de novo
- * lançamento elevado, com sombra macia. No tema escuro, cinza-azulado.
+ * Barra de navegação da referência: uma pílula branca flutuante, solta de
+ * todas as bordas da tela, com extremidades totalmente arredondadas e uma
+ * sombra larga e difusa sobre o degradê do fundo. Todos os ícones são de
+ * contorno fino — inclusive o selecionado, que se destaca apenas pelo tom
+ * marinho e pelo rótulo em negrito. O botão circular marinho de novo
+ * lançamento fica alinhado ao centro da pílula, sem anel e sem elevação
+ * acima dela. No tema escuro, a pílula é cinza-azulada, nunca preta.
  */
 @Composable
 fun FinanceNowBar(
@@ -83,34 +83,35 @@ fun FinanceNowBar(
   val leadingDestinations = destinations.take(2)
   val trailingDestinations = destinations.drop(2)
 
-  val barShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-  Surface(
-    color = atmosphere.cardSurface,
-    contentColor = MaterialTheme.colorScheme.onSurface,
-    shape = barShape,
-    shadowElevation = 0.dp,
+  val pillShape = RoundedCornerShape(50)
+  Box(
     modifier = modifier
       .fillMaxWidth()
-      .shadow(
-        elevation = 20.dp,
-        shape = barShape,
-        clip = false,
-        ambientColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.22f else 0.05f),
-        spotColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.26f else 0.07f),
-      ),
+      .navigationBarsPadding()
+      .padding(start = 22.dp, end = 22.dp, bottom = 18.dp),
+    contentAlignment = Alignment.Center,
   ) {
-    Box(
+    Surface(
+      color = atmosphere.cardSurface,
+      contentColor = MaterialTheme.colorScheme.onSurface,
+      shape = pillShape,
+      shadowElevation = 0.dp,
       modifier = Modifier
         .fillMaxWidth()
-        .navigationBarsPadding()
-        .padding(top = 18.dp, bottom = 4.dp),
-      contentAlignment = Alignment.TopCenter,
+        .widthIn(max = 560.dp)
+        .height(68.dp)
+        .shadow(
+          elevation = 18.dp,
+          shape = pillShape,
+          clip = false,
+          ambientColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.22f else 0.05f),
+          spotColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.26f else 0.07f),
+        ),
     ) {
       Row(
         modifier = Modifier
-          .fillMaxWidth()
-          .widthIn(max = 560.dp)
-          .padding(horizontal = 8.dp, vertical = 6.dp),
+          .fillMaxSize()
+          .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
         leadingDestinations.forEach { dest ->
@@ -129,9 +130,7 @@ fun FinanceNowBar(
 
         CenterAddButton(
           onClick = onAddClick,
-          modifier = Modifier
-            .weight(1f)
-            .offset(y = (-16).dp),
+          modifier = Modifier.weight(1f),
         )
 
         trailingDestinations.forEach { dest ->
@@ -165,39 +164,50 @@ private fun CenterAddButton(
     animationSpec = spring(dampingRatio = 0.74f, stiffness = 360f),
     label = "center_add_scale",
   )
+  // Marinho nos dois temas: no escuro o primary é clareado para texto e
+  // ícones, então o círculo usa o container marinho com o "+" claro.
+  val buttonColor = if (atmosphere.isDark) {
+    MaterialTheme.colorScheme.primaryContainer
+  } else {
+    MaterialTheme.colorScheme.primary
+  }
+  val plusColor = if (atmosphere.isDark) {
+    MaterialTheme.colorScheme.onPrimaryContainer
+  } else {
+    MaterialTheme.colorScheme.onPrimary
+  }
 
   Box(
     modifier = modifier,
     contentAlignment = Alignment.Center,
   ) {
     Box(
-    modifier = Modifier
-      .size(58.dp)
-      .scale(pressScale)
-      .shadow(
-        elevation = 14.dp,
-        shape = CircleShape,
-        clip = false,
-        ambientColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.30f else 0.14f),
-        spotColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.34f else 0.18f),
-      )
-      .clip(CircleShape)
-      .background(MaterialTheme.colorScheme.primary)
-      .border(5.dp, atmosphere.cardSurface, CircleShape)
-      .clickable(
-        interactionSource = interactionSource,
-        indication = ripple(bounded = true),
-        onClick = onClick,
-      )
-      .testTag("fab_add_expense"),
-    contentAlignment = Alignment.Center,
+      modifier = Modifier
+        .size(60.dp)
+        .scale(pressScale)
+        .shadow(
+          elevation = 14.dp,
+          shape = CircleShape,
+          clip = false,
+          ambientColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.30f else 0.14f),
+          spotColor = atmosphere.softShadow.copy(alpha = if (atmosphere.isDark) 0.34f else 0.18f),
+        )
+        .clip(CircleShape)
+        .background(buttonColor)
+        .clickable(
+          interactionSource = interactionSource,
+          indication = ripple(bounded = true),
+          onClick = onClick,
+        )
+        .testTag("fab_add_expense"),
+      contentAlignment = Alignment.Center,
     ) {
-    Icon(
-      imageVector = Icons.Rounded.Add,
-      contentDescription = "Novo lançamento",
-      tint = MaterialTheme.colorScheme.onPrimary,
-      modifier = Modifier.size(24.dp),
-    )
+      Icon(
+        imageVector = Icons.Rounded.Add,
+        contentDescription = "Novo lançamento",
+        tint = plusColor,
+        modifier = Modifier.size(24.dp),
+      )
     }
   }
 }
@@ -230,12 +240,12 @@ private fun NowBarItem(
 
   Column(
     modifier = modifier
-      .height(56.dp)
+      .height(60.dp)
       .scale(pressScale)
-      .clip(CircleShape)
+      .clip(RoundedCornerShape(50))
       .clickable(
         interactionSource = interactionSource,
-        indication = ripple(bounded = false),
+        indication = ripple(bounded = true),
         onClick = { onNavigate(destination.route) },
       )
       .testTag(destination.testTag),
@@ -254,24 +264,24 @@ private fun NowBarItem(
         },
       ) {
         Icon(
-          imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
+          imageVector = destination.icon,
           contentDescription = label,
           tint = contentTint,
-          modifier = Modifier.size(22.dp),
+          modifier = Modifier.size(23.dp),
         )
       }
     } else {
       Icon(
-        imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
+        imageVector = destination.icon,
         contentDescription = label,
         tint = contentTint,
-        modifier = Modifier.size(22.dp),
+        modifier = Modifier.size(23.dp),
       )
     }
     Text(
       text = label,
       style = MaterialTheme.typography.labelSmall.copy(
-        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
       ),
       color = contentTint,
       maxLines = 1,
