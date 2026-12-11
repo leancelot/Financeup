@@ -254,4 +254,34 @@ class DeterministicParserTest {
       parse("e em saúde?", balanceContext),
     )
   }
+
+  @Test
+  fun `quantity before amount is not the amount`() {
+    assertEquals(
+      AgentAction.AddExpense(8000L, "Alimentação", "Pizza"),
+      parse("comprei 2 pizzas por 80 reais"),
+    )
+    val parcelas = parse("paguei 3 parcelas de 100") as AgentAction.AddExpense
+    assertEquals(10000L, parcelas.amountCents)
+  }
+
+  @Test
+  fun `income question is balance query`() {
+    assertEquals(
+      AgentAction.ShowBalance(AgentPeriod(2026, 12)),
+      parse("quanto recebi esse mês?"),
+    )
+    assertEquals(
+      AgentAction.ShowBalance(AgentPeriod(2026, 12)),
+      parse("quanto ganhei esse mês?"),
+    )
+  }
+
+  @Test
+  fun `vendi is income verb`() {
+    assertEquals(
+      AgentAction.AddIncome(15000L, "Receitas", "Produto"),
+      parse("vendi um produto por 150"),
+    )
+  }
 }

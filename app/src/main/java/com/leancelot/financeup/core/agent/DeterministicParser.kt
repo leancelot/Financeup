@@ -29,7 +29,7 @@ object DeterministicParser {
     "gastei", "gastou", "paguei", "comprei", "saiu", "torrei",
   )
   private val incomeVerbs = listOf(
-    "recebi", "entrou", "ganhei", "caiu", "pingou", "faturei",
+    "recebi", "entrou", "ganhei", "caiu", "pingou", "faturei", "vendi",
   )
 
   /** Palavra-chave (sem acento) -> categoria padrão sugerida. */
@@ -142,6 +142,13 @@ object DeterministicParser {
       val category = detectCategory(text, tokens, categories)
       val mentionsSpending = fuzzyContains(tokens, "gastei") ||
         fuzzyContains(tokens, "gasto") || fuzzyContains(tokens, "gastou")
+      val mentionsIncome = fuzzyContains(tokens, "recebi") ||
+        fuzzyContains(tokens, "ganhei") || fuzzyContains(tokens, "entrou")
+      // "quanto recebi/ganhei esse mês?" é consulta, não lançamento:
+      // ShowBalance já responde gasto, receitas e saldo do mês.
+      if (mentionsIncome && !mentionsSpending) {
+        return AgentAction.ShowBalance(period)
+      }
       if (category != null && (mentionsSpending || fuzzyContains(tokens, "quanto"))) {
         return AgentAction.ShowCategorySpending(category, period)
       }
@@ -366,8 +373,23 @@ object DeterministicParser {
       return cents.takeIf { it > 0L }
     }
 
-    val token = Regex("""\d[\d.,]*\d|\d""").find(normalizedText)?.value
-      ?: return null
+    // Quantidade não é valor: "comprei 2 pizzas por 80 reais" vale 80,
+    // "paguei 3 parcelas de 100" vale 100. Prefere o número após
+    // "por"/"de", com "R$" antes ou "reais/conto" depois.
+    val candidates = Regex("""\d[\d.,]*\d|\d""").findAll(normalizedText).toList()
+    if (candidates.isEmpty()) return null
+    fun score(match: MatchResult): Int {
+      val before = normalizedText.substring(0, match.range.first).trimEnd()
+      val after = normalizedText.substring(match.range.last + 1).trimStart()
+      var points = 0
+      if (before.endsWith("r$")) points += 2
+      val wordBefore = before.substringAfterLast(' ')
+      if (wordBefore == "por" || wordBefore == "de") points += 2
+      val wordAfter = after.substringBefore(' ').trim(',', ';', ':')
+      if (wordAfter in setOf("reais", "real", "conto", "contos")) points += 2
+      return points
+    }
+    val token = candidates.maxByOrNull { score(it) }?.value ?: return null
     val value = parseNumberToken(token) ?: return null
     val cents = (value * 100).roundToLong()
     return cents.takeIf { it > 0L }
@@ -454,7 +476,7 @@ object DeterministicParser {
 
     // Objeto antes do valor: "comprei um lanche de 25", "entrou meu salário de 5 mil"
     val beforeAmount = Regex(
-      """(?i)\b(?:comprei|paguei|gastei|recebi|entrou|ganhei|torrei|pingou|caiu|saiu)\s+(?:um|uma|o|a|meu|minha)?\s*([\p{L}][\p{L}\s]{1,30}?)\s+de\s+(?:r\$\s*)?\d""",
+      """(?i)\b(?:comprei|paguei|gastei|recebi|entrou|ganhei|torrei|pingou|caiu|saiu|vendi)\s+(?:um|uma|o|a|meu|minha)?\s*([\p{L}][\p{L}\s]{1,30}?)\s+(?:de|por)\s+(?:r\$\s*)?\d""",
     ).find(original)?.groupValues?.get(1)
 
     // Lugar/origem depois do valor: "gastei 50 no mercado", "recebi 2000 de salário"
