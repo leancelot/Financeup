@@ -87,6 +87,7 @@ import com.leancelot.financeup.core.model.PendingNotification
 import com.leancelot.financeup.core.model.RecurrenceType
 import com.leancelot.financeup.core.model.Transaction
 import com.leancelot.financeup.core.model.TransactionSource
+import com.leancelot.financeup.core.model.TransactionType
 import com.leancelot.financeup.core.security.BiometricAuthHelper
 import com.leancelot.financeup.core.util.DateUtils
 import com.leancelot.financeup.service.FinanceNotificationListenerService
@@ -95,7 +96,7 @@ import com.leancelot.financeup.ui.components.CardsAndInvoicesSheet
 import com.leancelot.financeup.ui.components.FinanceNowBar
 import com.leancelot.financeup.ui.components.GoalsSheet
 import com.leancelot.financeup.ui.components.LockGateScreen
-import com.leancelot.financeup.ui.components.SunsetAmbientBackdrop
+import com.leancelot.financeup.ui.components.FinanceBackdrop
 import com.leancelot.financeup.ui.components.TopLevelDestination
 import com.leancelot.financeup.ui.components.TransactionFormSheet
 import com.leancelot.financeup.ui.components.WalletsSheet
@@ -103,7 +104,7 @@ import com.leancelot.financeup.ui.screens.HistoryScreen
 import com.leancelot.financeup.ui.screens.HomeScreen
 import com.leancelot.financeup.ui.screens.SettingsScreen
 import com.leancelot.financeup.ui.theme.FinanceUpTheme
-import com.leancelot.financeup.ui.theme.LocalSunsetAtmosphere
+import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
 import kotlinx.serialization.Serializable
 
 @Serializable data object HomeRoute
@@ -131,6 +132,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
   var editingTransaction by remember { mutableStateOf<Transaction?>(null) }
   var pendingToEdit by remember { mutableStateOf<PendingNotification?>(null) }
   var showFormSheet by remember { mutableStateOf(false) }
+  var formInitialType by remember { mutableStateOf(TransactionType.EXPENSE) }
 
   var showWalletsSheet by remember { mutableStateOf(false) }
   var showCardsSheet by remember { mutableStateOf(false) }
@@ -264,13 +266,11 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
 
   FinanceUpTheme(
     themeMode = state.preferences.themeMode,
-    palettePreset = state.preferences.palettePreset,
-    customColor = state.preferences.customColor,
   ) {
-    val atmosphere = LocalSunsetAtmosphere.current
+    val atmosphere = LocalFinanceAtmosphere.current
 
     Box(modifier = Modifier.fillMaxSize()) {
-      SunsetAmbientBackdrop(modifier = Modifier.fillMaxSize())
+      FinanceBackdrop(modifier = Modifier.fillMaxSize())
 
       if (state.preferences.biometricLockEnabled && !isUnlocked) {
         LockGateScreen(onUnlockClick = promptBiometricUnlock)
@@ -281,8 +281,8 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
 
       BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 600.dp
-        val showFab = currentDestination?.hasRoute(HomeRoute::class) == true ||
-          (currentDestination?.hasRoute(HistoryRoute::class) == true && state.historyTabIndex == 0)
+        val showFab = useRail && (currentDestination?.hasRoute(HomeRoute::class) == true ||
+          (currentDestination?.hasRoute(HistoryRoute::class) == true && state.historyTabIndex == 0))
 
         Scaffold(
           containerColor = Color.Transparent,
@@ -298,7 +298,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
               exit = scaleOut(tween(220, easing = fabEasing), targetScale = 0.84f) +
                 fadeOut(tween(180, easing = fabEasing)),
             ) {
-              val fabShape = RoundedCornerShape(12.dp)
+              val fabShape = androidx.compose.foundation.shape.CircleShape
               val fabInteraction = remember { MutableInteractionSource() }
               val fabPressed by fabInteraction.collectIsPressedAsState()
               val fabScale by animateFloatAsState(
@@ -310,6 +310,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                 onClick = {
                   pendingToEdit = null
                   editingTransaction = null
+                  formInitialType = TransactionType.EXPENSE
                   showFormSheet = true
                 },
                 interactionSource = fabInteraction,
@@ -339,6 +340,12 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                 currentDestination = currentDestination,
                 pendingCount = state.pendingCount,
                 onNavigate = navigateToTab,
+                onAddClick = {
+                  pendingToEdit = null
+                  editingTransaction = null
+                  formInitialType = TransactionType.EXPENSE
+                  showFormSheet = true
+                },
               )
             }
           },
@@ -349,11 +356,11 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
               .padding(innerPadding),
           ) {
             if (useRail) {
-              NavigationRail(containerColor = atmosphere.glassElevated) {
+              NavigationRail(containerColor = atmosphere.cardSurface) {
                 val railColors = NavigationRailItemDefaults.colors(
                   selectedIconColor = MaterialTheme.colorScheme.primary,
                   selectedTextColor = MaterialTheme.colorScheme.primary,
-                  indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                  indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                   unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                   unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -384,7 +391,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                   )
                 }
               }
-              VerticalDivider(thickness = 0.75.dp, color = atmosphere.hairlineDivider)
+              VerticalDivider(thickness = 0.75.dp, color = atmosphere.divider)
             }
 
             Box(
@@ -425,6 +432,13 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onAddTransactionClick = {
                       pendingToEdit = null
                       editingTransaction = null
+                      formInitialType = TransactionType.EXPENSE
+                      showFormSheet = true
+                    },
+                    onAddIncomeClick = {
+                      pendingToEdit = null
+                      editingTransaction = null
+                      formInitialType = TransactionType.INCOME
                       showFormSheet = true
                     },
                     onEditTransaction = { tx ->
@@ -470,6 +484,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onAddTransactionClick = {
                       pendingToEdit = null
                       editingTransaction = null
+                      formInitialType = TransactionType.EXPENSE
                       showFormSheet = true
                     },
                     onEditTransaction = { tx ->
@@ -520,8 +535,6 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     isListenerPermissionGranted = isListenerGranted,
                     isNotificationPostGranted = isPostNotifGranted,
                     onThemeModeChange = viewModel::setThemeMode,
-                    onPalettePresetChange = viewModel::setPalettePreset,
-                    onCustomColorChange = viewModel::setCustomColor,
                     onToggleBiometricLock = { enabled ->
                       if (!enabled) {
                         viewModel.setBiometricLockEnabled(false)
@@ -564,6 +577,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
 
           TransactionFormSheet(
             initialTransaction = editingTransaction,
+            initialType = formInitialType,
             categories = state.categories,
             accounts = state.accounts,
             cards = state.cards,

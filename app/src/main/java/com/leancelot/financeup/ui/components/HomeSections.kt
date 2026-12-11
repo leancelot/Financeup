@@ -35,6 +35,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Download
@@ -44,6 +47,8 @@ import androidx.compose.material.icons.rounded.PieChart
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -67,7 +72,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -80,10 +85,205 @@ import com.leancelot.financeup.core.model.TransactionType
 import com.leancelot.financeup.core.util.CurrencyFormatter
 import com.leancelot.financeup.core.util.DateUtils
 import com.leancelot.financeup.ui.FinanceUiState
-import com.leancelot.financeup.ui.theme.LocalSunsetAtmosphere
+import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
+
 
 /**
- * Cartão principal com seletor do mês integrado diretamente ao resumo de receitas, gastos e saldo.
+ * Cabeçalho da tela inicial no estilo da referência: avatar circular,
+ * saudação com o nome do app e sino com a fila de aprovações pendentes.
+ */
+@Composable
+fun HomeHeader(
+  pendingCount: Int,
+  onOpenApprovalQueue: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val atmosphere = LocalFinanceAtmosphere.current
+  Row(
+    modifier = modifier.fillMaxWidth(),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Box(
+      modifier = Modifier
+        .size(44.dp)
+        .clip(CircleShape)
+        .background(MaterialTheme.colorScheme.primary),
+      contentAlignment = Alignment.Center,
+    ) {
+      Text(
+        text = "F",
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onPrimary,
+      )
+    }
+    Column(
+      modifier = Modifier
+        .weight(1f)
+        .padding(start = 12.dp),
+      verticalArrangement = Arrangement.spacedBy(1.dp),
+    ) {
+      Text(
+        text = "Olá, bem-vindo de volta",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      Text(
+        text = "FinanceUp",
+        style = MaterialTheme.typography.headlineSmall,
+        color = MaterialTheme.colorScheme.onSurface,
+      )
+    }
+    Box(
+      modifier = Modifier
+        .size(44.dp)
+        .clip(CircleShape)
+        .background(atmosphere.cardSurface)
+        .border(1.dp, atmosphere.border, CircleShape)
+        .clickable(onClick = onOpenApprovalQueue)
+        .testTag("home_notifications_button"),
+      contentAlignment = Alignment.Center,
+    ) {
+      if (pendingCount > 0) {
+        BadgedBox(
+          badge = {
+            Badge(
+              containerColor = MaterialTheme.colorScheme.error,
+              contentColor = MaterialTheme.colorScheme.onError,
+            ) {
+              Text("$pendingCount")
+            }
+          },
+        ) {
+          Icon(
+            Icons.Rounded.Notifications,
+            contentDescription = "Lançamentos aguardando aprovação",
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(21.dp),
+          )
+        }
+      } else {
+        Icon(
+          Icons.Rounded.Notifications,
+          contentDescription = "Notificações bancárias",
+          tint = MaterialTheme.colorScheme.onSurface,
+          modifier = Modifier.size(21.dp),
+        )
+      }
+    }
+  }
+}
+
+/**
+ * Ações rápidas circulares da referência, ligadas às ações que já existem:
+ * nova despesa, nova receita, cartões e metas.
+ */
+@Composable
+fun HomeQuickActions(
+  onAddExpenseClick: () -> Unit,
+  onAddIncomeClick: () -> Unit,
+  onOpenCards: () -> Unit,
+  onOpenGoals: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Column(modifier = modifier.fillMaxWidth()) {
+    Text(
+      text = "Ações rápidas",
+      style = MaterialTheme.typography.titleMedium,
+      color = MaterialTheme.colorScheme.onSurface,
+    )
+    Spacer(Modifier.height(12.dp))
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      QuickActionButton(
+        label = "Despesa",
+        icon = Icons.Rounded.ArrowUpward,
+        onClick = onAddExpenseClick,
+        testTag = "quick_add_expense",
+        modifier = Modifier.weight(1f),
+      )
+      QuickActionButton(
+        label = "Receita",
+        icon = Icons.Rounded.ArrowDownward,
+        onClick = onAddIncomeClick,
+        testTag = "quick_add_income",
+        modifier = Modifier.weight(1f),
+      )
+      QuickActionButton(
+        label = "Cartões",
+        icon = Icons.Rounded.CreditCard,
+        onClick = onOpenCards,
+        testTag = "quick_open_cards",
+        modifier = Modifier.weight(1f),
+      )
+      QuickActionButton(
+        label = "Metas",
+        icon = Icons.Rounded.Savings,
+        onClick = onOpenGoals,
+        testTag = "quick_open_goals",
+        modifier = Modifier.weight(1f),
+      )
+    }
+  }
+}
+
+@Composable
+private fun QuickActionButton(
+  label: String,
+  icon: ImageVector,
+  onClick: () -> Unit,
+  testTag: String,
+  modifier: Modifier = Modifier,
+) {
+  val atmosphere = LocalFinanceAtmosphere.current
+  val interactionSource = remember { MutableInteractionSource() }
+  val pressed by interactionSource.collectIsPressedAsState()
+  val scale by animateFloatAsState(
+    targetValue = if (pressed) 0.94f else 1f,
+    animationSpec = spring(dampingRatio = 0.76f, stiffness = 360f),
+    label = "quick_action_scale",
+  )
+  Column(
+    modifier = modifier,
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(7.dp),
+  ) {
+    Box(
+      modifier = Modifier
+        .size(56.dp)
+        .scale(scale)
+        .clip(CircleShape)
+        .background(atmosphere.cardSurface)
+        .border(1.dp, atmosphere.border, CircleShape)
+        .clickable(
+          interactionSource = interactionSource,
+          indication = ripple(bounded = true),
+          onClick = onClick,
+        )
+        .testTag(testTag),
+      contentAlignment = Alignment.Center,
+    ) {
+      Icon(
+        imageVector = icon,
+        contentDescription = label,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(23.dp),
+      )
+    }
+    Text(
+      text = label,
+      style = MaterialTheme.typography.labelMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      maxLines = 1,
+    )
+  }
+}
+
+/**
+ * Cartão de saldo no estilo da referência: rótulo, valor total bem grande e
+ * receitas/despesas do mês como subitens com setas. O seletor de mês e a
+ * exportação ficam no topo do cartão.
  */
 @Composable
 fun HomeHeroSummaryCard(
@@ -94,27 +294,17 @@ fun HomeHeroSummaryCard(
   onExportPdfClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
+  val atmosphere = LocalFinanceAtmosphere.current
   var exportMenuExpanded by remember { mutableStateOf(false) }
 
-  val sunsetWash = Brush.linearGradient(
-    colors = listOf(
-      atmosphere.orbWarmPeach.copy(alpha = if (atmosphere.isDark) 0.14f else 0.22f),
-      atmosphere.orbDuskRose.copy(alpha = if (atmosphere.isDark) 0.11f else 0.15f),
-      atmosphere.orbAccent.copy(alpha = if (atmosphere.isDark) 0.09f else 0.13f),
-    ),
-  )
-
-  PastelCard(
-    shape = RoundedCornerShape(14.dp),
-    containerColor = atmosphere.glassElevated,
+  FinanceCard(
+    shape = RoundedCornerShape(24.dp),
     modifier = modifier.fillMaxWidth(),
   ) {
     Column(
       modifier = Modifier
         .fillMaxWidth()
-        .background(sunsetWash)
-        .padding(18.dp),
+        .padding(20.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
       Row(
@@ -123,20 +313,22 @@ fun HomeHeroSummaryCard(
         verticalAlignment = Alignment.CenterVertically,
       ) {
         Surface(
-          shape = RoundedCornerShape(8.dp),
-          color = atmosphere.glassSurface.copy(alpha = if (atmosphere.isDark) 0.78f else 0.72f),
+          shape = RoundedCornerShape(50),
+          color = MaterialTheme.colorScheme.surfaceVariant,
           contentColor = MaterialTheme.colorScheme.onSurface,
-          border = BorderStroke(0.75.dp, atmosphere.glassBorderBottom),
         ) {
           Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(
               onClick = { onShiftMonth(-1) },
-              modifier = Modifier.testTag("prev_month_button"),
+              modifier = Modifier
+                .size(36.dp)
+                .testTag("prev_month_button"),
             ) {
               Icon(
                 Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
                 contentDescription = "Mês anterior",
                 tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(20.dp),
               )
             }
             val labelEasing = CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f)
@@ -152,36 +344,42 @@ fun HomeHeroSummaryCard(
             ) { label ->
               Text(
                 text = label,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = 4.dp),
+                modifier = Modifier.padding(horizontal = 2.dp),
               )
             }
             IconButton(
               onClick = { onShiftMonth(1) },
-              modifier = Modifier.testTag("next_month_button"),
+              modifier = Modifier
+                .size(36.dp)
+                .testTag("next_month_button"),
             ) {
               Icon(
                 Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = "Próximo mês",
                 tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(20.dp),
               )
             }
           }
         }
 
         Box {
-          IconButton(
-            onClick = { exportMenuExpanded = true },
+          Box(
             modifier = Modifier
-              .clip(RoundedCornerShape(8.dp))
-              .border(0.75.dp, atmosphere.hairlineDivider, RoundedCornerShape(8.dp))
+              .size(40.dp)
+              .clip(CircleShape)
+              .background(MaterialTheme.colorScheme.primary)
+              .clickable { exportMenuExpanded = true }
               .testTag("export_menu_button"),
+            contentAlignment = Alignment.Center,
           ) {
             Icon(
               Icons.Rounded.Download,
               contentDescription = "Exportar relatório",
-              tint = MaterialTheme.colorScheme.onSurface,
+              tint = MaterialTheme.colorScheme.onPrimary,
+              modifier = Modifier.size(19.dp),
             )
           }
           DropdownMenu(
@@ -208,20 +406,58 @@ fun HomeHeroSummaryCard(
         }
       }
 
-      Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-          text = "SAÍDAS DO MÊS",
-          style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+          Icon(
+            Icons.Rounded.AccountBalanceWallet,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp),
+          )
+          Text(
+            text = "Saldo total",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
         AnimatedCurrencyText(
-          amountCents = state.monthExpenseCents,
+          amountCents = state.totalWalletsBalanceCents,
           style = MaterialTheme.typography.displaySmall,
           color = MaterialTheme.colorScheme.onSurface,
         )
+        Text(
+          text = "Saldo líquido de $monthLabel: ${CurrencyFormatter.formatCents(state.monthNetBalanceCents)}",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
       }
 
-      HorizontalDivider(thickness = 0.75.dp, color = atmosphere.hairlineDivider)
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        HeroFlowItem(
+          label = "Receitas",
+          value = CurrencyFormatter.formatCents(state.monthIncomeCents),
+          icon = Icons.Rounded.ArrowDownward,
+          accentColor = atmosphere.success,
+          containerColor = atmosphere.successContainer,
+          modifier = Modifier.weight(1f),
+        )
+        HeroFlowItem(
+          label = "Despesas",
+          value = CurrencyFormatter.formatCents(state.monthExpenseCents),
+          icon = Icons.Rounded.ArrowUpward,
+          accentColor = atmosphere.danger,
+          containerColor = atmosphere.dangerContainer,
+          modifier = Modifier.weight(1f),
+        )
+      }
+
+      HorizontalDivider(thickness = 1.dp, color = atmosphere.divider)
 
       Row(
         modifier = Modifier.fillMaxWidth(),
@@ -238,8 +474,8 @@ fun HomeHeroSummaryCard(
           modifier = Modifier
             .height(30.dp)
             .padding(horizontal = 12.dp),
-          thickness = 0.75.dp,
-          color = atmosphere.hairlineDivider,
+          thickness = 1.dp,
+          color = atmosphere.divider,
         )
         HeroMetricColumn(
           label = "A pagar",
@@ -251,6 +487,58 @@ fun HomeHeroSummaryCard(
           dotColor = if (state.monthUnpaidCents > 0L) atmosphere.warning else atmosphere.success,
           valueColor = if (state.monthUnpaidCents > 0L) atmosphere.warning else atmosphere.success,
           modifier = Modifier.weight(1f),
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun HeroFlowItem(
+  label: String,
+  value: String,
+  icon: ImageVector,
+  accentColor: Color,
+  containerColor: Color,
+  modifier: Modifier = Modifier,
+) {
+  Surface(
+    shape = RoundedCornerShape(16.dp),
+    color = MaterialTheme.colorScheme.surfaceVariant,
+    modifier = modifier,
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+      Box(
+        modifier = Modifier
+          .size(32.dp)
+          .clip(CircleShape)
+          .background(containerColor),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+          imageVector = icon,
+          contentDescription = null,
+          tint = accentColor,
+          modifier = Modifier.size(17.dp),
+        )
+      }
+      Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(
+          text = label,
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+          maxLines = 1,
+        )
+        Text(
+          text = value,
+          style = MaterialTheme.typography.titleSmall,
+          color = MaterialTheme.colorScheme.onSurface,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
         )
       }
     }
@@ -305,12 +593,12 @@ fun HomeCompactHubCard(
   onOpenBudgets: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
+  val atmosphere = LocalFinanceAtmosphere.current
   val openInvoicesTotalCents = state.cardInvoices.sumOf { it.openAmountCents }
   val totalGoalsSavedCents = state.goals.sumOf { it.savedCents }
 
-  PastelCard(
-    shape = RoundedCornerShape(12.dp),
+  FinanceCard(
+    shape = RoundedCornerShape(20.dp),
     modifier = modifier.fillMaxWidth(),
   ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -330,7 +618,7 @@ fun HomeCompactHubCard(
         VerticalDivider(
           modifier = Modifier.height(62.dp),
           thickness = 0.75.dp,
-          color = atmosphere.hairlineDivider,
+          color = atmosphere.divider,
         )
         CompactHubCell(
           title = "Cartões",
@@ -342,7 +630,7 @@ fun HomeCompactHubCard(
             .testTag("hub_cards_card"),
         )
       }
-      HorizontalDivider(thickness = 0.75.dp, color = atmosphere.hairlineDivider)
+      HorizontalDivider(thickness = 0.75.dp, color = atmosphere.divider)
       Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -359,7 +647,7 @@ fun HomeCompactHubCard(
         VerticalDivider(
           modifier = Modifier.height(62.dp),
           thickness = 0.75.dp,
-          color = atmosphere.hairlineDivider,
+          color = atmosphere.divider,
         )
         CompactHubCell(
           title = "Orçamentos",
@@ -385,7 +673,7 @@ private fun CompactHubCell(
   modifier: Modifier = Modifier,
   highlightWarning: Boolean = false,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
+  val atmosphere = LocalFinanceAtmosphere.current
   val iconTint = if (highlightWarning) atmosphere.warning else MaterialTheme.colorScheme.primary
   val interactionSource = remember { MutableInteractionSource() }
   val pressed by interactionSource.collectIsPressedAsState()
@@ -413,11 +701,11 @@ private fun CompactHubCell(
   ) {
     Box(
       modifier = Modifier
-        .size(34.dp)
-        .clip(RoundedCornerShape(8.dp))
+        .size(38.dp)
+        .clip(CircleShape)
         .background(
           if (highlightWarning) atmosphere.warningContainer
-          else MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (atmosphere.isDark) 0.7f else 0.6f),
+          else MaterialTheme.colorScheme.primaryContainer,
         ),
       contentAlignment = Alignment.Center,
     ) {
@@ -457,14 +745,14 @@ fun HomeCompactNoticesCard(
   onOpenBudgets: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
+  val atmosphere = LocalFinanceAtmosphere.current
   val hasPending = state.pendingCount > 0
   val hasBudgetAlert = state.budgetAlerts.isNotEmpty()
 
   if (!hasPending && !hasBudgetAlert) return
 
-  PastelCard(
-    shape = RoundedCornerShape(12.dp),
+  FinanceCard(
+    shape = RoundedCornerShape(20.dp),
     modifier = modifier.fillMaxWidth(),
   ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -503,7 +791,7 @@ fun HomeCompactNoticesCard(
       }
 
       if (hasBudgetAlert) {
-        if (shownAny) HorizontalDivider(thickness = 0.75.dp, color = atmosphere.hairlineDivider)
+        if (shownAny) HorizontalDivider(thickness = 0.75.dp, color = atmosphere.divider)
         shownAny = true
         val topAlert = state.budgetAlerts.first()
         val isExceeded = topAlert.ratio >= 1.0f
@@ -555,14 +843,14 @@ fun HomeVisualAnalysisCard(
   onSelectChartCategory: (Long?) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
-  var chartsExpanded by remember { mutableStateOf(false) }
+  val atmosphere = LocalFinanceAtmosphere.current
+  var chartsExpanded by remember { mutableStateOf(true) }
   var selectedChartTab by remember { mutableIntStateOf(0) }
 
   val segmentedColors = SegmentedButtonDefaults.colors(
     activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
     activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    inactiveContainerColor = atmosphere.glassSurface,
+    inactiveContainerColor = atmosphere.cardSurface,
     inactiveContentColor = MaterialTheme.colorScheme.onSurface,
   )
 
@@ -572,8 +860,8 @@ fun HomeVisualAnalysisCard(
     label = "charts_chevron_rotation",
   )
 
-  PastelCard(
-    shape = RoundedCornerShape(12.dp),
+  FinanceCard(
+    shape = RoundedCornerShape(20.dp),
     modifier = modifier.fillMaxWidth(),
   ) {
     Column(modifier = Modifier.padding(16.dp)) {
@@ -600,12 +888,12 @@ fun HomeVisualAnalysisCard(
           )
           Column {
             Text(
-              text = "Análise de $monthLabel",
+              text = "Visão de gastos",
               style = MaterialTheme.typography.titleSmall,
               color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-              text = "Categorias • Gastos diários",
+              text = "$monthLabel • Categorias e gastos diários",
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -678,15 +966,15 @@ fun HomeRecentPreviewCard(
   onOpenHistory: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
+  val atmosphere = LocalFinanceAtmosphere.current
   val monthExpenses = state.monthExpenseTransactions
   val recent = remember(monthExpenses) {
     monthExpenses.sortedByDescending { it.dateMillis }.take(3)
   }
   val categoriesById = remember(state.categories) { state.categories.associateBy { it.id } }
 
-  PastelCard(
-    shape = RoundedCornerShape(12.dp),
+  FinanceCard(
+    shape = RoundedCornerShape(20.dp),
     modifier = modifier.fillMaxWidth(),
   ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -731,7 +1019,7 @@ fun HomeRecentPreviewCard(
           HorizontalDivider(
             modifier = Modifier.padding(horizontal = 16.dp),
             thickness = 0.75.dp,
-            color = atmosphere.hairlineDivider,
+            color = atmosphere.divider,
           )
         }
         val cat = categoriesById[tx.categoryId]
@@ -764,14 +1052,14 @@ fun HomeRecentPreviewCard(
             modifier = Modifier
               .size(34.dp)
               .clip(RoundedCornerShape(8.dp))
-              .background(Color(cat?.colorHex ?: 0xFFA8DFD0).copy(alpha = if (atmosphere.isDark) 0.28f else 0.42f))
-              .border(0.75.dp, atmosphere.glassBorderTop, RoundedCornerShape(8.dp)),
+              .background(MaterialTheme.colorScheme.surfaceVariant)
+              .border(0.75.dp, atmosphere.border, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
           ) {
             Icon(
               categoryIconFor(cat?.iconKey ?: "category"),
               contentDescription = null,
-              tint = MaterialTheme.colorScheme.onSurface,
+              tint = MaterialTheme.colorScheme.primary,
               modifier = Modifier.size(17.dp),
             )
           }
@@ -794,7 +1082,7 @@ fun HomeRecentPreviewCard(
           }
 
           Text(
-            text = CurrencyFormatter.formatCents(tx.amountCents),
+            text = "- ${CurrencyFormatter.formatCents(tx.amountCents)}",
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurface,
           )
@@ -802,7 +1090,7 @@ fun HomeRecentPreviewCard(
       }
 
       if (monthExpenses.size > 3) {
-        HorizontalDivider(thickness = 0.75.dp, color = atmosphere.hairlineDivider)
+        HorizontalDivider(thickness = 0.75.dp, color = atmosphere.divider)
         Row(
           modifier = Modifier
             .fillMaxWidth()

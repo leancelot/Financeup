@@ -379,8 +379,8 @@ class FinanceViewModel(
   }
 
   fun createCategory(name: String, onCreated: (Long) -> Unit = {}) {
-    val pastelCycle = listOf(0xFFA8DFD0L, 0xFFC8BFE7L, 0xFFF7C6B3L, 0xFFA9D2F5L, 0xFFF4BBD3L, 0xFFE6D5B8L)
-    val chosenColor = pastelCycle[uiState.value.categories.size % pastelCycle.size]
+    val categoryColorCycle = listOf(0xFF16283FL, 0xFF2E6DA4L, 0xFF14855FL, 0xFFE8A33DL, 0xFF667085L, 0xFF7FA8C9L)
+    val chosenColor = categoryColorCycle[uiState.value.categories.size % categoryColorCycle.size]
     viewModelScope.launch {
       val newCat = Category(
         id = 0L,

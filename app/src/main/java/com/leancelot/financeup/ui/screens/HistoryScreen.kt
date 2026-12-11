@@ -78,14 +78,14 @@ import com.leancelot.financeup.core.util.CurrencyFormatter
 import com.leancelot.financeup.core.util.DateUtils
 import com.leancelot.financeup.ui.FinanceUiState
 import com.leancelot.financeup.ui.components.CategoryDropdownSelector
-import com.leancelot.financeup.ui.components.PastelCard
-import com.leancelot.financeup.ui.components.PastelEmptyState
-import com.leancelot.financeup.ui.components.PastelOutlinedButton
-import com.leancelot.financeup.ui.components.PastelPrimaryButton
-import com.leancelot.financeup.ui.components.PastelTonalButton
+import com.leancelot.financeup.ui.components.FinanceCard
+import com.leancelot.financeup.ui.components.FinanceEmptyState
+import com.leancelot.financeup.ui.components.FinanceOutlinedButton
+import com.leancelot.financeup.ui.components.FinancePrimaryButton
+import com.leancelot.financeup.ui.components.FinanceTonalButton
 import com.leancelot.financeup.ui.components.StatusPill
 import com.leancelot.financeup.ui.components.TransactionCardItem
-import com.leancelot.financeup.ui.theme.LocalSunsetAtmosphere
+import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
 import java.util.Calendar
 
 /**
@@ -118,7 +118,7 @@ fun HistoryScreen(
   onClearAiError: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
+  val atmosphere = LocalFinanceAtmosphere.current
   val monthLabel = DateUtils.formatMonthYear(state.selectedYear, state.selectedMonth)
   val todayStart = remember(state.selectedYear, state.selectedMonth, state.monthTransactions.size) {
     DateUtils.startOfTodayMillis()
@@ -149,7 +149,7 @@ fun HistoryScreen(
   val segmentedColors = SegmentedButtonDefaults.colors(
     activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
     activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    inactiveContainerColor = atmosphere.glassSurface,
+    inactiveContainerColor = atmosphere.cardSurface,
     inactiveContentColor = MaterialTheme.colorScheme.onSurface,
   )
 
@@ -167,8 +167,8 @@ fun HistoryScreen(
     verticalArrangement = Arrangement.spacedBy(12.dp),
   ) {
     item {
-      PastelCard(
-        shape = RoundedCornerShape(12.dp),
+      FinanceCard(
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth(),
       ) {
         Column(
@@ -207,7 +207,7 @@ fun HistoryScreen(
                   onClick = { exportMenuExpanded = true },
                   modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .border(0.75.dp, atmosphere.hairlineDivider, RoundedCornerShape(8.dp))
+                    .border(0.75.dp, atmosphere.divider, RoundedCornerShape(8.dp))
                     .testTag("history_export_menu_button"),
                 ) {
                   Icon(
@@ -283,9 +283,9 @@ fun HistoryScreen(
               ) {
                 Surface(
                   shape = RoundedCornerShape(8.dp),
-                  color = atmosphere.glassElevated.copy(alpha = if (atmosphere.isDark) 0.8f else 0.72f),
+                  color = atmosphere.cardSurfaceElevated,
                   contentColor = MaterialTheme.colorScheme.onSurface,
-                  border = BorderStroke(0.75.dp, atmosphere.glassBorderBottom),
+                  border = BorderStroke(0.75.dp, atmosphere.borderSubtle),
                 ) {
                   Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
@@ -350,9 +350,9 @@ fun HistoryScreen(
                 singleLine = true,
                 shape = RoundedCornerShape(8.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                  focusedContainerColor = atmosphere.glassSurface,
-                  unfocusedContainerColor = atmosphere.glassSurface,
-                  unfocusedBorderColor = atmosphere.glassBorderBottom,
+                  focusedContainerColor = atmosphere.cardSurface,
+                  unfocusedContainerColor = atmosphere.cardSurface,
+                  unfocusedBorderColor = atmosphere.borderSubtle,
                   focusedTextColor = MaterialTheme.colorScheme.onSurface,
                   unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
                   focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -381,7 +381,7 @@ fun HistoryScreen(
     if (!isApprovalsTab) {
       if (state.monthTransactions.isEmpty()) {
         item {
-          PastelEmptyState(
+          FinanceEmptyState(
             title = "Sem movimentações em $monthLabel",
             subtitle = "Toque no botão + para registrar receitas, despesas ou compras parceladas.",
             actionLabel = "Novo lançamento",
@@ -390,7 +390,7 @@ fun HistoryScreen(
         }
       } else if (sortedTransactions.isEmpty()) {
         item {
-          PastelEmptyState(
+          FinanceEmptyState(
             title = "Nenhum resultado encontrado",
             subtitle = "Tente ajustar sua busca ou selecionar outra categoria.",
             showIllustration = false,
@@ -432,7 +432,7 @@ fun HistoryScreen(
               HorizontalDivider(
                 modifier = Modifier.weight(1f),
                 thickness = 0.75.dp,
-                color = atmosphere.hairlineDivider,
+                color = atmosphere.divider,
               )
               if (daySummary.isNotBlank()) {
                 Text(
@@ -465,8 +465,8 @@ fun HistoryScreen(
       }
     } else {
       item {
-        PastelCard(
-          glowAccent = if (isListenerPermissionGranted) atmosphere.orbAccent else atmosphere.warning,
+        FinanceCard(
+          glowAccent = if (isListenerPermissionGranted) atmosphere.accentSoft else atmosphere.warning,
           modifier = Modifier.fillMaxWidth(),
         ) {
           Column(
@@ -517,7 +517,7 @@ fun HistoryScreen(
             }
 
             if (!isNotificationPostGranted) {
-              HorizontalDivider(thickness = 0.75.dp, color = atmosphere.hairlineDivider)
+              HorizontalDivider(thickness = 0.75.dp, color = atmosphere.divider)
               Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -556,7 +556,7 @@ fun HistoryScreen(
               }
             }
 
-            PastelTonalButton(
+            FinanceTonalButton(
               text = "Ler cupom ou comprovante (IA)",
               icon = Icons.Rounded.DocumentScanner,
               enabled = !state.isAiBusy,
@@ -619,7 +619,7 @@ fun HistoryScreen(
 
       if (state.pendingNotifications.isEmpty()) {
         item {
-          PastelEmptyState(
+          FinanceEmptyState(
             title = "Tudo revisado por aqui",
             subtitle = "Quando uma notificação chegar ou você escanear um comprovante, ela aparecerá aqui para aprovação.",
             showIllustration = true,
@@ -631,8 +631,8 @@ fun HistoryScreen(
           val isIncome = item.detectedType == TransactionType.INCOME
           val isRefiningThis = state.refiningPendingId == item.id
 
-          PastelCard(
-            glowAccent = if (isIncome) atmosphere.orbAccent else atmosphere.orbDuskRose,
+          FinanceCard(
+            glowAccent = if (isIncome) atmosphere.accentSoft else atmosphere.accentSoft,
             modifier = Modifier
               .fillMaxWidth()
               .animateItem(
@@ -700,8 +700,8 @@ fun HistoryScreen(
                 modifier = Modifier
                   .fillMaxWidth()
                   .clip(RoundedCornerShape(8.dp))
-                  .background(atmosphere.glassElevated.copy(alpha = 0.55f))
-                  .border(0.75.dp, atmosphere.glassBorderBottom, RoundedCornerShape(8.dp))
+                  .background(atmosphere.cardSurfaceElevated)
+                  .border(0.75.dp, atmosphere.borderSubtle, RoundedCornerShape(8.dp))
                   .padding(10.dp),
               ) {
                 Text(
@@ -718,7 +718,7 @@ fun HistoryScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
               ) {
-                PastelPrimaryButton(
+                FinancePrimaryButton(
                   text = "Aprovar",
                   icon = Icons.Rounded.Check,
                   onClick = { onApprovePending(item) },
@@ -726,13 +726,13 @@ fun HistoryScreen(
                     .weight(1f)
                     .testTag("approve_pending_${item.id}"),
                 )
-                PastelTonalButton(
+                FinanceTonalButton(
                   text = "Editar",
                   icon = Icons.Rounded.Edit,
                   onClick = { onEditBeforeApprove(item) },
                   modifier = Modifier.testTag("edit_pending_${item.id}"),
                 )
-                PastelOutlinedButton(
+                FinanceOutlinedButton(
                   text = "",
                   icon = Icons.Rounded.Close,
                   onClick = { onDismissPending(item) },

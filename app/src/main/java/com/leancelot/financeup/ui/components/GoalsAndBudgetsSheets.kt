@@ -55,7 +55,7 @@ import com.leancelot.financeup.core.model.Transaction
 import com.leancelot.financeup.core.model.TransactionType
 import com.leancelot.financeup.core.model.WalletAccount
 import com.leancelot.financeup.core.util.CurrencyFormatter
-import com.leancelot.financeup.ui.theme.LocalSunsetAtmosphere
+import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,7 +67,7 @@ fun GoalsSheet(
   onDeleteGoal: (Long) -> Unit,
   onDismiss: () -> Unit,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
+  val atmosphere = LocalFinanceAtmosphere.current
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   var showAddForm by remember { mutableStateOf(false) }
   var goalTitle by remember { mutableStateOf("") }
@@ -112,7 +112,7 @@ fun GoalsSheet(
       }
 
       if (goals.isEmpty() && !showAddForm) {
-        PastelEmptyState(
+        FinanceEmptyState(
           title = "Nenhuma meta criada ainda",
           subtitle = "Crie sua reserva de emergência, viagem ou meta de compra para acompanhar cada aporte.",
           showIllustration = false,
@@ -125,7 +125,7 @@ fun GoalsSheet(
             0f
           }
           val pct = (ratio * 100f).toInt()
-          PastelCard(modifier = Modifier.fillMaxWidth()) {
+          FinanceCard(modifier = Modifier.fillMaxWidth()) {
             Column(
               modifier = Modifier.padding(14.dp),
               verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -144,8 +144,8 @@ fun GoalsSheet(
                     modifier = Modifier
                       .size(38.dp)
                       .clip(RoundedCornerShape(8.dp))
-                      .background(Color(goal.colorHex).copy(alpha = if (atmosphere.isDark) 0.24f else 0.36f))
-                      .border(0.75.dp, Color(goal.colorHex).copy(alpha = 0.45f), RoundedCornerShape(8.dp)),
+                      .background(MaterialTheme.colorScheme.surfaceVariant)
+                      .border(0.75.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp)),
                     contentAlignment = Alignment.Center,
                   ) {
                     Icon(
@@ -158,12 +158,17 @@ fun GoalsSheet(
                   Column {
                     Text(goal.title, style = MaterialTheme.typography.titleMedium)
                     Text(
-                      "$pct% concluído",
+                      "Faltam ${CurrencyFormatter.formatCents((goal.targetCents - goal.savedCents).coerceAtLeast(0L))} para a meta",
                       style = MaterialTheme.typography.labelSmall,
-                      color = MaterialTheme.colorScheme.primary,
+                      color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                   }
                 }
+                StatusPill(
+                  label = "$pct%",
+                  containerColor = MaterialTheme.colorScheme.primaryContainer,
+                  contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
                 IconButton(onClick = { onDeleteGoal(goal.id) }) {
                   Icon(Icons.Rounded.DeleteOutline, contentDescription = "Excluir meta ${goal.title}")
                 }
@@ -186,14 +191,15 @@ fun GoalsSheet(
 
               LinearProgressIndicator(
                 progress = { ratio },
+                color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier
                   .fillMaxWidth()
-                  .height(6.dp)
-                  .clip(RoundedCornerShape(3.dp)),
+                  .height(8.dp)
+                  .clip(RoundedCornerShape(4.dp)),
               )
 
-              PastelTonalButton(
+              FinanceTonalButton(
                 text = "Registrar aporte",
                 icon = Icons.Rounded.Add,
                 onClick = {
@@ -210,11 +216,11 @@ fun GoalsSheet(
       }
 
       AnimatedVisibility(visible = showAddForm) {
-        PastelCard(containerColor = atmosphere.glassElevated.copy(alpha = 0.7f)) {
+        FinanceCard(containerColor = atmosphere.cardSurfaceElevated) {
           val goalFieldColors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = atmosphere.glassElevated.copy(alpha = 0.65f),
-            unfocusedContainerColor = atmosphere.glassSurface.copy(alpha = 0.55f),
-            unfocusedBorderColor = atmosphere.glassBorderBottom,
+            focusedContainerColor = atmosphere.cardSurfaceElevated,
+            unfocusedContainerColor = atmosphere.cardSurface,
+            unfocusedBorderColor = atmosphere.borderSubtle,
             focusedTextColor = MaterialTheme.colorScheme.onSurface,
             unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
             focusedLabelColor = MaterialTheme.colorScheme.primary,
@@ -275,26 +281,26 @@ fun GoalsSheet(
               Text(formError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-              PastelOutlinedButton(
+              FinanceOutlinedButton(
                 text = "Cancelar",
                 onClick = { showAddForm = false },
                 modifier = Modifier.weight(1f),
               )
-              PastelPrimaryButton(
+              FinancePrimaryButton(
                 text = "Salvar meta",
                 onClick = {
                   val clean = goalTitle.trim()
                   val targetCents = CurrencyFormatter.parseBrlInputToCents(targetText)
                   if (clean.isBlank() || targetCents == null || targetCents <= 0L) {
                     formError = "Informe o título e um valor alvo válido."
-                    return@PastelPrimaryButton
+                    return@FinancePrimaryButton
                   }
                   val savedCents = if (initialSavedText.isBlank()) {
                     0L
                   } else {
                     CurrencyFormatter.parseBrlInputToCents(initialSavedText) ?: 0L
                   }
-                  val palette = listOf(0xFFA9D2F5L, 0xFFA8DFD0L, 0xFFC8BFE7L, 0xFFF4BBD3L)
+                  val palette = listOf(0xFF16283FL, 0xFF2E6DA4L, 0xFF14855FL, 0xFFE8A33DL)
                   onSaveGoal(
                     SavingsGoal(
                       title = clean,
@@ -318,7 +324,7 @@ fun GoalsSheet(
       }
 
       if (!showAddForm) {
-        PastelPrimaryButton(
+        FinancePrimaryButton(
           text = "Criar nova meta",
           icon = Icons.Rounded.Add,
           onClick = { showAddForm = true },
@@ -348,9 +354,9 @@ fun GoalsSheet(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             shape = RoundedCornerShape(8.dp),
             colors = OutlinedTextFieldDefaults.colors(
-              focusedContainerColor = atmosphere.glassElevated.copy(alpha = 0.65f),
-              unfocusedContainerColor = atmosphere.glassSurface.copy(alpha = 0.55f),
-              unfocusedBorderColor = atmosphere.glassBorderBottom,
+              focusedContainerColor = atmosphere.cardSurfaceElevated,
+              unfocusedContainerColor = atmosphere.cardSurface,
+              unfocusedBorderColor = atmosphere.borderSubtle,
               focusedTextColor = MaterialTheme.colorScheme.onSurface,
               unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
               focusedLabelColor = MaterialTheme.colorScheme.primary,
@@ -361,7 +367,7 @@ fun GoalsSheet(
             modifier = Modifier.fillMaxWidth(),
           )
           val chipColors = FilterChipDefaults.filterChipColors(
-            containerColor = atmosphere.glassSurface,
+            containerColor = atmosphere.cardSurface,
             labelColor = MaterialTheme.colorScheme.onSurface,
             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -414,7 +420,7 @@ fun BudgetsSheet(
   onUpdateBudget: (categoryId: Long, budgetCents: Long) -> Unit,
   onDismiss: () -> Unit,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
+  val atmosphere = LocalFinanceAtmosphere.current
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   val spentByCategory = remember(monthTransactions) {
     monthTransactions
@@ -467,7 +473,7 @@ fun BudgetsSheet(
         val isDanger = budget > 0L && ratio >= 1.0f
         val isWarning = budget > 0L && ratio >= 0.80f && !isDanger
 
-        PastelCard(modifier = Modifier.fillMaxWidth()) {
+        FinanceCard(modifier = Modifier.fillMaxWidth()) {
           Column(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -486,8 +492,8 @@ fun BudgetsSheet(
                   modifier = Modifier
                     .size(36.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color(cat.colorHex).copy(alpha = if (atmosphere.isDark) 0.24f else 0.36f))
-                    .border(0.75.dp, Color(cat.colorHex).copy(alpha = 0.45f), RoundedCornerShape(8.dp)),
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .border(0.75.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp)),
                   contentAlignment = Alignment.Center,
                 ) {
                   Icon(
@@ -573,9 +579,9 @@ fun BudgetsSheet(
           keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
           shape = RoundedCornerShape(8.dp),
           colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = atmosphere.glassElevated.copy(alpha = 0.65f),
-            unfocusedContainerColor = atmosphere.glassSurface.copy(alpha = 0.55f),
-            unfocusedBorderColor = atmosphere.glassBorderBottom,
+            focusedContainerColor = atmosphere.cardSurfaceElevated,
+            unfocusedContainerColor = atmosphere.cardSurface,
+            unfocusedBorderColor = atmosphere.borderSubtle,
             focusedTextColor = MaterialTheme.colorScheme.onSurface,
             unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
             focusedLabelColor = MaterialTheme.colorScheme.primary,

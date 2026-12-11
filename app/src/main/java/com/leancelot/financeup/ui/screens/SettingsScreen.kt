@@ -19,15 +19,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.leancelot.financeup.core.model.CustomPastelColor
-import com.leancelot.financeup.core.model.PastelPalettePreset
 import com.leancelot.financeup.core.model.ThemeMode
 import com.leancelot.financeup.ui.FinanceUiState
 import com.leancelot.financeup.ui.components.AdvancedNotificationsAndSimulatorCard
 import com.leancelot.financeup.ui.components.AppearanceSettingsCard
 import com.leancelot.financeup.ui.components.BackupSettingsCard
 import com.leancelot.financeup.ui.components.ConnectedAppsSection
-import com.leancelot.financeup.ui.components.PastelCard
+import com.leancelot.financeup.ui.components.FinanceCard
 import com.leancelot.financeup.ui.components.SecuritySettingsCard
 
 /**
@@ -40,8 +38,6 @@ fun SettingsScreen(
   isListenerPermissionGranted: Boolean,
   isNotificationPostGranted: Boolean,
   onThemeModeChange: (ThemeMode) -> Unit,
-  onPalettePresetChange: (PastelPalettePreset) -> Unit,
-  onCustomColorChange: (CustomPastelColor) -> Unit,
   onToggleBiometricLock: (Boolean) -> Unit,
   onAutoBackupToggle: (Boolean) -> Unit,
   onConnectDrive: () -> Unit,
@@ -63,8 +59,8 @@ fun SettingsScreen(
     verticalArrangement = Arrangement.spacedBy(14.dp),
   ) {
     item {
-      PastelCard(
-        shape = RoundedCornerShape(12.dp),
+      FinanceCard(
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth(),
       ) {
         Column(
@@ -77,7 +73,7 @@ fun SettingsScreen(
             color = MaterialTheme.colorScheme.onSurface,
           )
           Text(
-            text = "Segurança, bancos conectados, tema pastel e backup",
+            text = "Segurança, bancos conectados, aparência e backup",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -103,8 +99,6 @@ fun SettingsScreen(
       AppearanceSettingsCard(
         prefs = prefs,
         onThemeModeChange = onThemeModeChange,
-        onPalettePresetChange = onPalettePresetChange,
-        onCustomColorChange = onCustomColorChange,
       )
     }
 

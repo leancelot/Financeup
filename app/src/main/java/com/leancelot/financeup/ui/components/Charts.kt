@@ -39,7 +39,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.leancelot.financeup.core.model.Category
 import com.leancelot.financeup.core.util.CurrencyFormatter
-import com.leancelot.financeup.ui.theme.LocalSunsetAtmosphere
+import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
+import com.leancelot.financeup.ui.theme.financeChartPalette
 import kotlin.math.atan2
 import kotlin.math.hypot
 
@@ -67,6 +68,8 @@ fun CategoryDonutChart(
     )
   }
 
+  val atmosphere = LocalFinanceAtmosphere.current
+  val palette = financeChartPalette(atmosphere.isDark)
   val selectedSlice = slices.firstOrNull { it.category.id == selectedCategoryId }
 
   Column(modifier = modifier.fillMaxWidth()) {
@@ -126,11 +129,11 @@ fun CategoryDonutChart(
         } else {
           var startAngle = -90f
           val gap = if (slices.size > 1) 3.5f else 0f
-          slices.forEach { slice ->
+          slices.forEachIndexed { index, slice ->
             val fullSweep = (slice.share * 360f - gap).coerceAtLeast(1f)
             val animatedSweep = fullSweep * progress.value
             val isHighlighted = selectedCategoryId == null || selectedCategoryId == slice.category.id
-            val baseColor = Color(slice.category.colorHex)
+            val baseColor = palette[index % palette.size]
             val drawColor = if (isHighlighted) baseColor else baseColor.copy(alpha = 0.28f)
             val width = if (selectedCategoryId == slice.category.id) strokeWidth + 5.dp.toPx() else strokeWidth
 
@@ -150,7 +153,7 @@ fun CategoryDonutChart(
 
       Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-          text = selectedSlice?.category?.name ?: "Total no mês",
+          text = selectedSlice?.category?.name ?: "Saídas no mês",
           style = MaterialTheme.typography.labelMedium,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           maxLines = 1,
@@ -181,7 +184,7 @@ fun CategoryDonutChart(
               .fillMaxWidth()
               .clip(RoundedCornerShape(8.dp))
               .background(
-                if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                if (selected) MaterialTheme.colorScheme.primaryContainer
                 else Color.Transparent,
               )
               .clickable {
@@ -194,7 +197,7 @@ fun CategoryDonutChart(
               modifier = Modifier
                 .size(11.dp)
                 .clip(RoundedCornerShape(3.dp))
-                .background(Color(slice.category.colorHex)),
+                .background(palette[index % palette.size]),
             )
             Spacer(Modifier.width(10.dp))
             Text(
@@ -237,12 +240,28 @@ fun DailySpendingBarChart(
     )
   }
 
-  val atmosphere = LocalSunsetAtmosphere.current
-  val barColor = MaterialTheme.colorScheme.primary
-  val trackColor = MaterialTheme.colorScheme.surfaceVariant
+  val atmosphere = LocalFinanceAtmosphere.current
+  val peakColor = MaterialTheme.colorScheme.primary
+  val barColor = atmosphere.chartBar
   val baselineColor = MaterialTheme.colorScheme.outline
+  val peakDay = dailyTotalsCents.maxByOrNull { it.second }
 
   Column(modifier = modifier.fillMaxWidth()) {
+    if (peakDay != null && peakDay.second > 0L) {
+      Box(
+        modifier = Modifier
+          .clip(RoundedCornerShape(50))
+          .background(MaterialTheme.colorScheme.primary)
+          .padding(horizontal = 12.dp, vertical = 5.dp),
+      ) {
+        Text(
+          text = "Pico no dia ${peakDay.first}: ${CurrencyFormatter.formatCents(peakDay.second)}",
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onPrimary,
+        )
+      }
+      Spacer(Modifier.height(10.dp))
+    }
     Canvas(
       modifier = Modifier
         .fillMaxWidth()
@@ -262,29 +281,21 @@ fun DailySpendingBarChart(
         strokeWidth = 1.dp.toPx(),
       )
 
-      dailyTotalsCents.forEachIndexed { index, (_, cents) ->
+      dailyTotalsCents.forEachIndexed { index, (day, cents) ->
         val left = index * slotWidth + (slotWidth - barWidth) / 2f
         val ratio = (cents.toFloat() / maxCents.toFloat()).coerceIn(0f, 1f)
         val barHeight = (chartHeight * ratio * progress.value).coerceAtLeast(
           if (cents > 0L) 6.dp.toPx() else 2.dp.toPx(),
         )
         val top = chartHeight - barHeight
+        val isPeak = peakDay != null && day == peakDay.first && cents > 0L
 
         drawRoundRect(
-          color = trackColor.copy(alpha = if (atmosphere.isDark) 0.72f else 0.55f),
-          topLeft = Offset(left, 0f),
-          size = Size(barWidth, chartHeight),
-          cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
+          color = if (isPeak) peakColor else barColor,
+          topLeft = Offset(left, top),
+          size = Size(barWidth, barHeight),
+          cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f),
         )
-
-        if (cents > 0L) {
-          drawRoundRect(
-            color = barColor,
-            topLeft = Offset(left, top),
-            size = Size(barWidth, barHeight),
-            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx()),
-          )
-        }
       }
     }
     Spacer(Modifier.height(6.dp))
@@ -321,7 +332,7 @@ fun CashflowComparisonBar(
     )
   }
 
-  val atmosphere = LocalSunsetAtmosphere.current
+  val atmosphere = LocalFinanceAtmosphere.current
   val incomeRatio = (incomeCents.toFloat() / maxCents.toFloat()).coerceIn(0f, 1f) * progress.value
   val expenseRatio = (expenseCents.toFloat() / maxCents.toFloat()).coerceIn(0f, 1f) * progress.value
   val trackColor = MaterialTheme.colorScheme.surfaceVariant
@@ -380,7 +391,7 @@ fun CashflowComparisonBar(
       modifier = Modifier
         .fillMaxWidth()
         .clip(RoundedCornerShape(8.dp))
-        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+        .background(MaterialTheme.colorScheme.surfaceVariant)
         .padding(horizontal = 12.dp, vertical = 8.dp),
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically,

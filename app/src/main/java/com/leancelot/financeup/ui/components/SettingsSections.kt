@@ -14,8 +14,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -29,7 +27,6 @@ import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudUpload
-import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -49,8 +46,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -65,15 +60,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.leancelot.financeup.core.model.CustomPastelColor
 import com.leancelot.financeup.core.model.DefaultMonitoredApps
 import com.leancelot.financeup.core.model.FinancialAppCategory
-import com.leancelot.financeup.core.model.PastelPalettePreset
 import com.leancelot.financeup.core.model.ThemeMode
 import com.leancelot.financeup.core.model.UserPreferences
 import com.leancelot.financeup.core.util.DateUtils
-import com.leancelot.financeup.ui.theme.LocalSunsetAtmosphere
-import com.leancelot.financeup.ui.theme.pastelAccentPreviewColor
+import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
 
 @Composable
 fun SecuritySettingsCard(
@@ -81,9 +73,9 @@ fun SecuritySettingsCard(
   onToggleBiometricLock: (Boolean) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
-  PastelCard(
-    glowAccent = atmosphere.orbTwilightLavender,
+  val atmosphere = LocalFinanceAtmosphere.current
+  FinanceCard(
+    glowAccent = atmosphere.accentSoft,
     modifier = modifier.fillMaxWidth(),
   ) {
     Row(
@@ -97,7 +89,7 @@ fun SecuritySettingsCard(
         modifier = Modifier
           .size(36.dp)
           .clip(RoundedCornerShape(8.dp))
-          .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)),
+          .background(MaterialTheme.colorScheme.primaryContainer),
         contentAlignment = Alignment.Center,
       ) {
         Icon(
@@ -128,25 +120,21 @@ fun SecuritySettingsCard(
   }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppearanceSettingsCard(
   prefs: UserPreferences,
   onThemeModeChange: (ThemeMode) -> Unit,
-  onPalettePresetChange: (PastelPalettePreset) -> Unit,
-  onCustomColorChange: (CustomPastelColor) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
   var expanded by remember { mutableStateOf(true) }
 
-  PastelCard(modifier = modifier.fillMaxWidth()) {
+  FinanceCard(modifier = modifier.fillMaxWidth()) {
     Column(modifier = Modifier.padding(16.dp)) {
       Row(
         modifier = Modifier
           .fillMaxWidth()
           .defaultMinSize(minHeight = 48.dp)
-          .clip(RoundedCornerShape(8.dp))
+          .clip(RoundedCornerShape(12.dp))
           .clickable { expanded = !expanded },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -159,12 +147,12 @@ fun AppearanceSettingsCard(
           Icon(Icons.Rounded.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
           Column {
             Text(
-              text = "Aparência em tons pastéis",
+              text = "Aparência",
               style = MaterialTheme.typography.titleSmall,
               color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-              text = "${prefs.themeMode.labelPt} • ${prefs.palettePreset.labelPt}",
+              text = "Tema profissional branco e marinho • ${prefs.themeMode.labelPt}",
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -183,10 +171,7 @@ fun AppearanceSettingsCard(
         enter = expandVertically(tween(380, easing = fluidEasing)) + fadeIn(tween(320, easing = fluidEasing)),
         exit = shrinkVertically(tween(280, easing = fluidEasing)) + fadeOut(tween(220, easing = fluidEasing)),
       ) {
-        Column(
-          modifier = Modifier.padding(top = 10.dp),
-          verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        Column(modifier = Modifier.padding(top = 12.dp)) {
           Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ThemeMode.entries.forEach { mode ->
               val icon = when (mode) {
@@ -199,119 +184,25 @@ fun AppearanceSettingsCard(
                 onClick = { onThemeModeChange(mode) },
                 label = { Text(mode.labelPt) },
                 leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(50),
                 colors = FilterChipDefaults.filterChipColors(
-                  containerColor = atmosphere.glassElevated.copy(alpha = 0.55f),
+                  containerColor = MaterialTheme.colorScheme.surfaceVariant,
                   labelColor = MaterialTheme.colorScheme.onSurface,
                   iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                  selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                  selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                  selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                  selectedContainerColor = MaterialTheme.colorScheme.primary,
+                  selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                  selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
                 ),
                 modifier = Modifier.testTag("theme_mode_${mode.name.lowercase()}"),
               )
             }
           }
-
-          HorizontalDivider(color = atmosphere.hairlineDivider)
-
-          FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-          ) {
-            PastelPalettePreset.entries.forEach { preset ->
-              val selected = prefs.palettePreset == preset
-              val previewColor = pastelAccentPreviewColor(preset, prefs.customColor)
-              Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = if (selected) {
-                  MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
-                } else {
-                  atmosphere.glassElevated.copy(alpha = 0.55f)
-                },
-                contentColor = if (selected) {
-                  MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                  MaterialTheme.colorScheme.onSurface
-                },
-                border = if (selected) {
-                  BorderStroke(1.25.dp, MaterialTheme.colorScheme.primary)
-                } else {
-                  BorderStroke(0.75.dp, atmosphere.glassBorderBottom)
-                },
-                modifier = Modifier
-                  .clickable { onPalettePresetChange(preset) }
-                  .testTag("palette_${preset.name.lowercase()}"),
-              ) {
-                Row(
-                  modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.spacedBy(7.dp),
-                ) {
-                  if (preset == PastelPalettePreset.CUSTOM) {
-                    Icon(
-                      Icons.Rounded.ColorLens,
-                      contentDescription = null,
-                      tint = previewColor,
-                      modifier = Modifier.size(16.dp),
-                    )
-                  } else {
-                    Box(
-                      modifier = Modifier
-                        .size(14.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(previewColor),
-                    )
-                  }
-                  Text(preset.labelPt, style = MaterialTheme.typography.labelLarge)
-                }
-              }
-            }
-          }
-
-          AnimatedVisibility(visible = prefs.palettePreset == PastelPalettePreset.CUSTOM) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-              Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-              ) {
-                Text(
-                  "Cor pastel personalizada",
-                  style = MaterialTheme.typography.titleSmall,
-                  color = MaterialTheme.colorScheme.onSurface,
-                )
-                Box(
-                  modifier = Modifier
-                    .size(24.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(pastelAccentPreviewColor(PastelPalettePreset.CUSTOM, prefs.customColor)),
-                )
-              }
-
-              Text("Matiz", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-              Slider(
-                value = prefs.customColor.hue,
-                onValueChange = { onCustomColorChange(prefs.customColor.copy(hue = it)) },
-                valueRange = 0f..360f,
-                modifier = Modifier.testTag("custom_hue_slider"),
-              )
-
-              Text("Suavidade", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-              Slider(
-                value = prefs.customColor.saturation,
-                onValueChange = { onCustomColorChange(prefs.customColor.copy(saturation = it)) },
-                valueRange = 0.18f..0.60f,
-              )
-
-              Text("Luminosidade", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-              Slider(
-                value = prefs.customColor.lightness,
-                onValueChange = { onCustomColorChange(prefs.customColor.copy(lightness = it)) },
-                valueRange = 0.55f..0.85f,
-              )
-            }
-          }
+          Spacer(Modifier.size(10.dp))
+          Text(
+            text = "O tema claro é o principal. O tema escuro usa cinza-azulado, sem preto puro.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
         }
       }
     }
@@ -329,10 +220,10 @@ fun BackupSettingsCard(
   onDisconnectDrive: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
+  val atmosphere = LocalFinanceAtmosphere.current
   var expanded by remember { mutableStateOf(false) }
 
-  PastelCard(modifier = modifier.fillMaxWidth()) {
+  FinanceCard(modifier = modifier.fillMaxWidth()) {
     Column(modifier = Modifier.padding(16.dp)) {
       Row(
         modifier = Modifier
@@ -389,7 +280,7 @@ fun BackupSettingsCard(
             color = MaterialTheme.colorScheme.primary,
           )
 
-          HorizontalDivider(color = atmosphere.hairlineDivider)
+          HorizontalDivider(color = atmosphere.divider)
 
           Row(
             modifier = Modifier.fillMaxWidth(),
@@ -433,7 +324,7 @@ fun BackupSettingsCard(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
-            PastelPrimaryButton(
+            FinancePrimaryButton(
               text = "Fazer backup",
               icon = Icons.Rounded.CloudUpload,
               enabled = !isDriveBusy,
@@ -442,7 +333,7 @@ fun BackupSettingsCard(
                 .weight(1f)
                 .testTag("backup_now_button"),
             )
-            PastelTonalButton(
+            FinanceTonalButton(
               text = "Restaurar",
               icon = Icons.Rounded.CloudDownload,
               enabled = !isDriveBusy,
@@ -454,7 +345,7 @@ fun BackupSettingsCard(
           }
 
           if (prefs.connectedAccountEmail == null) {
-            PastelOutlinedButton(
+            FinanceOutlinedButton(
               text = "Conectar Google Drive",
               onClick = onConnectDrive,
               enabled = !isDriveBusy,
@@ -482,7 +373,7 @@ fun ConnectedAppsSection(
   onToggleMonitoredApp: (String, Boolean) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
+  val atmosphere = LocalFinanceAtmosphere.current
   val catalog = DefaultMonitoredApps.catalog
   val totalActive = catalog.count { it.packageName in monitoredPackages }
   var sectionExpanded by remember { mutableStateOf(true) }
@@ -496,7 +387,7 @@ fun ConnectedAppsSection(
     }
   }
 
-  PastelCard(modifier = modifier.fillMaxWidth()) {
+  FinanceCard(modifier = modifier.fillMaxWidth()) {
     Column(
       modifier = Modifier.padding(16.dp),
       verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -561,8 +452,8 @@ fun ConnectedAppsSection(
               modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
-                .background(atmosphere.glassElevated.copy(alpha = if (atmosphere.isDark) 0.52f else 0.58f))
-                .border(0.75.dp, atmosphere.glassBorderBottom, RoundedCornerShape(10.dp)),
+                .background(atmosphere.cardSurfaceElevated)
+                .border(0.75.dp, atmosphere.borderSubtle, RoundedCornerShape(10.dp)),
             ) {
               Row(
                 modifier = Modifier
@@ -584,7 +475,7 @@ fun ConnectedAppsSection(
                   modifier = Modifier
                     .size(30.dp)
                     .clip(RoundedCornerShape(7.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)),
+                    .background(MaterialTheme.colorScheme.primaryContainer),
                   contentAlignment = Alignment.Center,
                 ) {
                   Icon(
@@ -644,7 +535,7 @@ fun ConnectedAppsSection(
                   apps.forEachIndexed { idx, app ->
                     val enabled = app.packageName in monitoredPackages
                     if (idx > 0) {
-                      HorizontalDivider(color = atmosphere.hairlineDivider)
+                      HorizontalDivider(color = atmosphere.divider)
                     }
                     Row(
                       modifier = Modifier
@@ -714,11 +605,11 @@ fun AdvancedNotificationsAndSimulatorCard(
   onSimulatePush: (String, String, String) -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
+  val atmosphere = LocalFinanceAtmosphere.current
   var expanded by remember { mutableStateOf(false) }
   var simText by remember { mutableStateOf("PIX enviado para Padaria Central no valor de R$ 28,90") }
 
-  PastelCard(modifier = modifier.fillMaxWidth()) {
+  FinanceCard(modifier = modifier.fillMaxWidth()) {
     Column(modifier = Modifier.padding(16.dp)) {
       Row(
         modifier = Modifier
@@ -803,7 +694,7 @@ fun AdvancedNotificationsAndSimulatorCard(
             }
           }
 
-          HorizontalDivider(color = atmosphere.hairlineDivider)
+          HorizontalDivider(color = atmosphere.divider)
 
           Row(
             modifier = Modifier
@@ -844,7 +735,7 @@ fun AdvancedNotificationsAndSimulatorCard(
             }
           }
 
-          HorizontalDivider(color = atmosphere.hairlineDivider)
+          HorizontalDivider(color = atmosphere.divider)
 
           Text(
             text = "Simular notificação bancária",
@@ -860,7 +751,7 @@ fun AdvancedNotificationsAndSimulatorCard(
               focusedTextColor = MaterialTheme.colorScheme.onSurface,
               unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
               focusedBorderColor = MaterialTheme.colorScheme.primary,
-              unfocusedBorderColor = atmosphere.glassBorderBottom,
+              unfocusedBorderColor = atmosphere.borderSubtle,
               focusedLabelColor = MaterialTheme.colorScheme.primary,
               unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),

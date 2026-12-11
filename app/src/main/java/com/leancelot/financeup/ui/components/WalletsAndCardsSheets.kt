@@ -56,7 +56,7 @@ import com.leancelot.financeup.core.model.CardInvoiceSummary
 import com.leancelot.financeup.core.model.CreditCard
 import com.leancelot.financeup.core.model.WalletAccount
 import com.leancelot.financeup.core.util.CurrencyFormatter
-import com.leancelot.financeup.ui.theme.LocalSunsetAtmosphere
+import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,7 +67,7 @@ fun WalletsSheet(
   onDeleteAccount: (Long) -> Unit,
   onDismiss: () -> Unit,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
+  val atmosphere = LocalFinanceAtmosphere.current
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   var showAddForm by remember { mutableStateOf(false) }
   var accountName by remember { mutableStateOf("") }
@@ -107,7 +107,7 @@ fun WalletsSheet(
       }
 
       accountsWithBalances.forEach { item ->
-        PastelCard(modifier = Modifier.fillMaxWidth()) {
+        FinanceCard(modifier = Modifier.fillMaxWidth()) {
           Row(
             modifier = Modifier
               .fillMaxWidth()
@@ -119,8 +119,8 @@ fun WalletsSheet(
               modifier = Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color(item.account.colorHex).copy(alpha = if (atmosphere.isDark) 0.24f else 0.36f))
-                .border(0.75.dp, Color(item.account.colorHex).copy(alpha = 0.45f), RoundedCornerShape(8.dp)),
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .border(0.75.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp)),
               contentAlignment = Alignment.Center,
             ) {
               Icon(
@@ -157,16 +157,16 @@ fun WalletsSheet(
       }
 
       AnimatedVisibility(visible = showAddForm) {
-        PastelCard(containerColor = atmosphere.glassElevated.copy(alpha = 0.7f)) {
+        FinanceCard(containerColor = atmosphere.cardSurfaceElevated) {
           Column(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
           ) {
             Text("Nova conta ou carteira", style = MaterialTheme.typography.titleSmall)
             val walletFieldColors = OutlinedTextFieldDefaults.colors(
-              focusedContainerColor = atmosphere.glassElevated.copy(alpha = 0.65f),
-              unfocusedContainerColor = atmosphere.glassSurface.copy(alpha = 0.55f),
-              unfocusedBorderColor = atmosphere.glassBorderBottom,
+              focusedContainerColor = atmosphere.cardSurfaceElevated,
+              unfocusedContainerColor = atmosphere.cardSurface,
+              unfocusedBorderColor = atmosphere.borderSubtle,
               focusedTextColor = MaterialTheme.colorScheme.onSurface,
               unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
               focusedLabelColor = MaterialTheme.colorScheme.primary,
@@ -205,25 +205,25 @@ fun WalletsSheet(
               modifier = Modifier.fillMaxWidth(),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-              PastelOutlinedButton(
+              FinanceOutlinedButton(
                 text = "Cancelar",
                 onClick = { showAddForm = false },
                 modifier = Modifier.weight(1f),
               )
-              PastelPrimaryButton(
+              FinancePrimaryButton(
                 text = "Salvar conta",
                 onClick = {
                   val clean = accountName.trim()
                   if (clean.isBlank()) {
                     nameError = "Informe o nome da conta."
-                    return@PastelPrimaryButton
+                    return@FinancePrimaryButton
                   }
                   val initialCents = if (initialBalanceText.isBlank()) {
                     0L
                   } else {
                     CurrencyFormatter.parseBrlInputToCents(initialBalanceText) ?: 0L
                   }
-                  val palette = listOf(0xFFA8DFD0L, 0xFFA9D2F5L, 0xFFC8BFE7L, 0xFFF7C6B3L)
+                  val palette = listOf(0xFF16283FL, 0xFF2E6DA4L, 0xFF14855FL, 0xFFE8A33DL)
                   onSaveAccount(
                     WalletAccount(
                       name = clean,
@@ -246,7 +246,7 @@ fun WalletsSheet(
       }
 
       if (!showAddForm) {
-        PastelTonalButton(
+        FinanceTonalButton(
           text = "Adicionar conta ou carteira",
           icon = Icons.Rounded.Add,
           onClick = { showAddForm = true },
@@ -272,7 +272,7 @@ fun CardsAndInvoicesSheet(
   onPayInvoice: (cardId: Long, fromAccountId: Long?) -> Unit,
   onDismiss: () -> Unit,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
+  val atmosphere = LocalFinanceAtmosphere.current
   val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   var showAddCard by remember { mutableStateOf(false) }
   var cardName by remember { mutableStateOf("") }
@@ -316,7 +316,7 @@ fun CardsAndInvoicesSheet(
       }
 
       if (cardInvoices.isEmpty() && !showAddCard) {
-        PastelEmptyState(
+        FinanceEmptyState(
           title = "Nenhum cartão cadastrado",
           subtitle = "Cadastre seu cartão para acompanhar o limite, fechamento e compras parceladas automaticamente.",
           showIllustration = false,
@@ -328,7 +328,7 @@ fun CardsAndInvoicesSheet(
           } else {
             0f
           }
-          PastelCard(modifier = Modifier.fillMaxWidth()) {
+          FinanceCard(modifier = Modifier.fillMaxWidth()) {
             Column(
               modifier = Modifier.padding(14.dp),
               verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -347,8 +347,8 @@ fun CardsAndInvoicesSheet(
                     modifier = Modifier
                       .size(38.dp)
                       .clip(RoundedCornerShape(8.dp))
-                      .background(Color(summary.card.colorHex).copy(alpha = if (atmosphere.isDark) 0.24f else 0.36f))
-                      .border(0.75.dp, Color(summary.card.colorHex).copy(alpha = 0.45f), RoundedCornerShape(8.dp)),
+                      .background(MaterialTheme.colorScheme.surfaceVariant)
+                      .border(0.75.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp)),
                     contentAlignment = Alignment.Center,
                   ) {
                     Icon(
@@ -431,7 +431,7 @@ fun CardsAndInvoicesSheet(
               }
 
               if (summary.openAmountCents > 0L) {
-                PastelPrimaryButton(
+                FinancePrimaryButton(
                   text = "Pagar fatura (${CurrencyFormatter.formatCents(summary.openAmountCents)})",
                   icon = Icons.Rounded.CheckCircle,
                   onClick = { payTargetInvoice = summary },
@@ -453,11 +453,11 @@ fun CardsAndInvoicesSheet(
       }
 
       AnimatedVisibility(visible = showAddCard) {
-        PastelCard(containerColor = atmosphere.glassElevated.copy(alpha = 0.7f)) {
+        FinanceCard(containerColor = atmosphere.cardSurfaceElevated) {
           val cardFieldColors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = atmosphere.glassElevated.copy(alpha = 0.65f),
-            unfocusedContainerColor = atmosphere.glassSurface.copy(alpha = 0.55f),
-            unfocusedBorderColor = atmosphere.glassBorderBottom,
+            focusedContainerColor = atmosphere.cardSurfaceElevated,
+            unfocusedContainerColor = atmosphere.cardSurface,
+            unfocusedBorderColor = atmosphere.borderSubtle,
             focusedTextColor = MaterialTheme.colorScheme.onSurface,
             unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
             focusedLabelColor = MaterialTheme.colorScheme.primary,
@@ -529,12 +529,12 @@ fun CardsAndInvoicesSheet(
               Text(formError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-              PastelOutlinedButton(
+              FinanceOutlinedButton(
                 text = "Cancelar",
                 onClick = { showAddCard = false },
                 modifier = Modifier.weight(1f),
               )
-              PastelPrimaryButton(
+              FinancePrimaryButton(
                 text = "Salvar cartão",
                 onClick = {
                   val clean = cardName.trim()
@@ -543,9 +543,9 @@ fun CardsAndInvoicesSheet(
                   val due = dueDayText.toIntOrNull()?.coerceIn(1, 28) ?: 17
                   if (clean.isBlank() || limitCents == null || limitCents <= 0L) {
                     formError = "Informe o nome e um limite válido maior que R$ 0,00."
-                    return@PastelPrimaryButton
+                    return@FinancePrimaryButton
                   }
-                  val palette = listOf(0xFFC8BFE7L, 0xFFA8DFD0L, 0xFFF7C6B3L, 0xFFA9D2F5L)
+                  val palette = listOf(0xFF16283FL, 0xFF2E6DA4L, 0xFFE8A33DL, 0xFF667085L)
                   onSaveCard(
                     CreditCard(
                       name = clean,
@@ -569,7 +569,7 @@ fun CardsAndInvoicesSheet(
       }
 
       if (!showAddCard) {
-        PastelTonalButton(
+        FinanceTonalButton(
           text = "Adicionar cartão de crédito",
           icon = Icons.Rounded.Add,
           onClick = { showAddCard = true },
@@ -602,7 +602,7 @@ fun CardsAndInvoicesSheet(
               label = { Text(acc.name) },
               shape = RoundedCornerShape(8.dp),
               colors = FilterChipDefaults.filterChipColors(
-                containerColor = atmosphere.glassSurface,
+                containerColor = atmosphere.cardSurface,
                 labelColor = MaterialTheme.colorScheme.onSurface,
                 iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,

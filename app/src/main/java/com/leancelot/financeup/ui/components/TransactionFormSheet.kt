@@ -80,12 +80,13 @@ import com.leancelot.financeup.core.model.WalletAccount
 import com.leancelot.financeup.core.util.CurrencyFormatter
 import com.leancelot.financeup.core.util.DateUtils
 import com.leancelot.financeup.core.util.InstallmentCalculator
-import com.leancelot.financeup.ui.theme.LocalSunsetAtmosphere
+import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TransactionFormSheet(
   initialTransaction: Transaction?,
+  initialType: TransactionType = TransactionType.EXPENSE,
   categories: List<Category>,
   accounts: List<WalletAccount>,
   cards: List<CreditCard>,
@@ -105,7 +106,7 @@ fun TransactionFormSheet(
   val isEditingExisting = initialTransaction != null && initialTransaction.id > 0L
 
   var txType by remember(initialTransaction) {
-    mutableStateOf(initialTransaction?.type ?: TransactionType.EXPENSE)
+    mutableStateOf(initialTransaction?.type ?: initialType)
   }
   var title by remember(initialTransaction) { mutableStateOf(initialTransaction?.title.orEmpty()) }
   var amountText by remember(initialTransaction) {
@@ -163,13 +164,13 @@ fun TransactionFormSheet(
   var showPasteAiDialog by remember { mutableStateOf(false) }
   var pasteAiText by remember { mutableStateOf("") }
 
-  val atmosphere = LocalSunsetAtmosphere.current
+  val atmosphere = LocalFinanceAtmosphere.current
   val parsedPreviewCents = CurrencyFormatter.parseBrlInputToCents(amountText)
   val selectedCard = cards.firstOrNull { it.id == selectedCardId }
   val fieldColors = OutlinedTextFieldDefaults.colors(
-    focusedContainerColor = atmosphere.glassElevated.copy(alpha = 0.65f),
-    unfocusedContainerColor = atmosphere.glassSurface.copy(alpha = 0.5f),
-    unfocusedBorderColor = atmosphere.glassBorderBottom,
+    focusedContainerColor = atmosphere.cardSurfaceElevated,
+    unfocusedContainerColor = atmosphere.cardSurface,
+    unfocusedBorderColor = atmosphere.borderSubtle,
     focusedTextColor = MaterialTheme.colorScheme.onSurface,
     unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
     focusedLabelColor = MaterialTheme.colorScheme.primary,
@@ -180,7 +181,7 @@ fun TransactionFormSheet(
     unfocusedPrefixColor = MaterialTheme.colorScheme.onSurface,
   )
   val chipColors = FilterChipDefaults.filterChipColors(
-    containerColor = atmosphere.glassSurface,
+    containerColor = atmosphere.cardSurface,
     labelColor = MaterialTheme.colorScheme.onSurface,
     iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -190,7 +191,7 @@ fun TransactionFormSheet(
   val segmentedColors = SegmentedButtonDefaults.colors(
     activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
     activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-    inactiveContainerColor = atmosphere.glassSurface,
+    inactiveContainerColor = atmosphere.cardSurface,
     inactiveContentColor = MaterialTheme.colorScheme.onSurface,
   )
 
@@ -262,8 +263,8 @@ fun TransactionFormSheet(
         modifier = Modifier
           .fillMaxWidth()
           .clip(RoundedCornerShape(10.dp))
-          .background(atmosphere.glassSurface)
-          .border(0.75.dp, atmosphere.glassBorderBottom, RoundedCornerShape(10.dp))
+          .background(atmosphere.cardSurface)
+          .border(0.75.dp, atmosphere.borderSubtle, RoundedCornerShape(10.dp))
           .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
       ) {
@@ -287,7 +288,7 @@ fun TransactionFormSheet(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-          PastelTonalButton(
+          FinanceTonalButton(
             text = "Foto / Cupom",
             icon = Icons.Rounded.DocumentScanner,
             enabled = !isAiBusy,
@@ -300,7 +301,7 @@ fun TransactionFormSheet(
               .weight(1f)
               .testTag("form_scan_receipt_button"),
           )
-          PastelOutlinedButton(
+          FinanceOutlinedButton(
             text = "Colar texto",
             icon = Icons.Rounded.AutoAwesome,
             enabled = !isAiBusy,
@@ -578,7 +579,7 @@ fun TransactionFormSheet(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
       ) {
-        PastelOutlinedButton(
+        FinanceOutlinedButton(
           text = "Data: ${DateUtils.formatShortDate(dateMillis)}",
           icon = Icons.Rounded.CalendarToday,
           onClick = { showDatePickerFor = "TX" },
@@ -605,7 +606,7 @@ fun TransactionFormSheet(
           }
         }
 
-        HorizontalDivider(color = atmosphere.hairlineDivider)
+        HorizontalDivider(color = atmosphere.divider)
 
         Row(
           modifier = Modifier.fillMaxWidth(),
@@ -658,7 +659,7 @@ fun TransactionFormSheet(
 
           AnimatedVisibility(visible = hasDueDate) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-              PastelOutlinedButton(
+              FinanceOutlinedButton(
                 text = "Vencimento: ${DateUtils.formatShortDate(dueDateMillis)}",
                 icon = Icons.Rounded.CalendarToday,
                 onClick = { showDatePickerFor = "DUE" },
@@ -721,7 +722,7 @@ fun TransactionFormSheet(
           .testTag("tx_notes_input"),
       )
 
-      PastelPrimaryButton(
+      FinancePrimaryButton(
         text = confirmLabel,
         icon = Icons.Rounded.Check,
         onClick = {

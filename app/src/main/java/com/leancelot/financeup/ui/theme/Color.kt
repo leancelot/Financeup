@@ -6,223 +6,196 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import com.leancelot.financeup.core.model.CustomPastelColor
-import com.leancelot.financeup.core.model.PastelPalettePreset
 
-object PastelTokens {
-  // Modo claro: marfim entardecer suave e translúcido
-  val LightBackground = Color(0xFFFBF8F5)
-  val LightSurface = Color(0xCCFFFFFF)
-  val LightSurfaceSolid = Color(0xFFFFFCFA)
-  val LightSurfaceVariant = Color(0xFFF3ECE6)
-  val LightOnSurface = Color(0xFF1C191F)
-  val LightOnSurfaceVariant = Color(0xFF645E66)
-  val LightOutline = Color(0xFFE3D8D0)
+/**
+ * Tokens do tema profissional do FinanceUp.
+ *
+ * Claro (principal): fundo cinza bem claro, cartões brancos sólidos, marinho
+ * profundo como cor primária e texto quase preto. Escuro: cinza-azulado
+ * escuro (nunca preto puro), cartões um tom acima do fundo e o marinho
+ * clareado para manter contraste.
+ */
+object FinanceTokens {
+  // Tema claro
+  val LightBackground = Color(0xFFF6F7F9)
+  val LightSurface = Color(0xFFFFFFFF)
+  val LightSurfaceVariant = Color(0xFFEEF1F5)
+  val LightPrimary = Color(0xFF16283F)
+  val LightOnPrimary = Color(0xFFFFFFFF)
+  val LightPrimaryContainer = Color(0xFFE3EAF3)
+  val LightOnPrimaryContainer = Color(0xFF16283F)
+  val LightSecondary = Color(0xFF3E5C82)
+  val LightOnSecondary = Color(0xFFFFFFFF)
+  val LightSecondaryContainer = Color(0xFFE8EEF5)
+  val LightOnSecondaryContainer = Color(0xFF22354E)
+  val LightOnSurface = Color(0xFF121826)
+  val LightOnSurfaceVariant = Color(0xFF667085)
+  val LightOutline = Color(0xFFE4E7EC)
+  val LightOutlineVariant = Color(0xFFEEF1F5)
+  val LightChartBar = Color(0xFFD7E1EE)
+  val LightSuccess = Color(0xFF14855F)
+  val LightSuccessContainer = Color(0xFFE2F2EC)
+  val LightWarning = Color(0xFFB7791F)
+  val LightWarningContainer = Color(0xFFFBF0DC)
+  val LightDanger = Color(0xFFD64545)
+  val LightDangerContainer = Color(0xFFFCE8E8)
 
-  // Modo escuro: crepúsculo suave sem preto absoluto (ardósia aveludada)
-  val DarkBackground = Color(0xFF23212D)
-  val DarkSurface = Color(0xCC302D3D)
-  val DarkSurfaceSolid = Color(0xFF2C2938)
-  val DarkSurfaceVariant = Color(0xFF3B364A)
-  val DarkOnSurface = Color(0xFFF4EFF7)
-  val DarkOnSurfaceVariant = Color(0xFFC8C1D2)
-  val DarkOutline = Color(0xFF5A536D)
-
-  // Semântica pastel refinada (fallback claro/escuro)
-  val SuccessPastel = Color(0xFF257A60)
-  val SuccessContainerLight = Color(0xFFD9F2E8)
-  val SuccessContainerDark = Color(0xFF28483E)
-
-  val WarningPastel = Color(0xFFB86638)
-  val WarningContainerLight = Color(0xFFFCE6D8)
-  val WarningContainerDark = Color(0xFF4C3528)
-
-  val DangerPastel = Color(0xFFB84C5E)
-  val DangerContainerLight = Color(0xFFFADCE1)
-  val DangerContainerDark = Color(0xFF4F2B34)
+  // Tema escuro (cinza-azulado, sem preto puro)
+  val DarkBackground = Color(0xFF1B1E26)
+  val DarkSurface = Color(0xFF242833)
+  val DarkSurfaceVariant = Color(0xFF2C313E)
+  val DarkPrimary = Color(0xFF8FB4E3)
+  val DarkOnPrimary = Color(0xFF101623)
+  val DarkPrimaryContainer = Color(0xFF2C3E57)
+  val DarkOnPrimaryContainer = Color(0xFFDCE7F5)
+  val DarkSecondary = Color(0xFFA9C2E0)
+  val DarkOnSecondary = Color(0xFF16233A)
+  val DarkSecondaryContainer = Color(0xFF33415A)
+  val DarkOnSecondaryContainer = Color(0xFFDCE7F5)
+  val DarkOnSurface = Color(0xFFF2F4F7)
+  val DarkOnSurfaceVariant = Color(0xFF9AA3B2)
+  val DarkOutline = Color(0xFF343A48)
+  val DarkOutlineVariant = Color(0xFF2C313E)
+  val DarkChartBar = Color(0xFF3A465E)
+  val DarkSuccess = Color(0xFF4CC38A)
+  val DarkSuccessContainer = Color(0xFF1E3A2E)
+  val DarkWarning = Color(0xFFE3B341)
+  val DarkWarningContainer = Color(0xFF40351C)
+  val DarkDanger = Color(0xFFF27D72)
+  val DarkDangerContainer = Color(0xFF46272A)
 }
 
+/**
+ * Superfícies e cores semânticas complementares ao [ColorScheme] do Material3:
+ * cartões sólidos, bordas finas e as cores de receita/despesa/alerta.
+ */
 @Immutable
-data class SunsetAtmosphere(
+data class FinanceAtmosphere(
   val isDark: Boolean = false,
-  val orbWarmPeach: Color = Color(0xFFF6C7AE),
-  val orbDuskRose: Color = Color(0xFFEEC1D3),
-  val orbTwilightLavender: Color = Color(0xFFD2C7EC),
-  val orbAccent: Color = Color(0xFFB9E2D4),
-  val glassSurface: Color = Color(0xB8FFFFFF),
-  val glassElevated: Color = Color(0xD6FFFFFF),
-  val glassBorderTop: Color = Color(0xCCFFFFFF),
-  val glassBorderBottom: Color = Color(0x4DE0D3CA),
-  val hairlineDivider: Color = Color(0x337A6E74),
-  val success: Color = PastelTokens.SuccessPastel,
-  val successContainer: Color = PastelTokens.SuccessContainerLight,
-  val warning: Color = PastelTokens.WarningPastel,
-  val warningContainer: Color = PastelTokens.WarningContainerLight,
-  val danger: Color = PastelTokens.DangerPastel,
-  val dangerContainer: Color = PastelTokens.DangerContainerLight,
+  val cardSurface: Color = FinanceTokens.LightSurface,
+  val cardSurfaceElevated: Color = FinanceTokens.LightSurface,
+  val border: Color = FinanceTokens.LightOutline,
+  val borderSubtle: Color = FinanceTokens.LightOutline,
+  val divider: Color = FinanceTokens.LightOutline,
+  val accentSoft: Color = FinanceTokens.LightPrimaryContainer,
+  val chartBar: Color = FinanceTokens.LightChartBar,
+  val success: Color = FinanceTokens.LightSuccess,
+  val successContainer: Color = FinanceTokens.LightSuccessContainer,
+  val warning: Color = FinanceTokens.LightWarning,
+  val warningContainer: Color = FinanceTokens.LightWarningContainer,
+  val danger: Color = FinanceTokens.LightDanger,
+  val dangerContainer: Color = FinanceTokens.LightDangerContainer,
 )
 
-val LocalSunsetAtmosphere = staticCompositionLocalOf { SunsetAtmosphere() }
+val LocalFinanceAtmosphere = staticCompositionLocalOf { FinanceAtmosphere() }
 
-fun buildSunsetAtmosphere(
-  preset: PastelPalettePreset,
-  customColor: CustomPastelColor,
-  darkTheme: Boolean,
-): SunsetAtmosphere {
-  val hue = when (preset) {
-    PastelPalettePreset.CUSTOM -> customColor.hue.coerceIn(0f, 360f)
-    else -> preset.defaultHue
-  }
-  val sat = if (preset == PastelPalettePreset.CUSTOM) {
-    customColor.saturation.coerceIn(0.18f, 0.60f)
-  } else {
-    0.44f
-  }
-  val sunsetWarmHue = 22f
-  val sunsetRoseHue = 336f
-  val twilightHue = (hue + 245f) % 360f
-
+fun buildFinanceAtmosphere(darkTheme: Boolean): FinanceAtmosphere {
   return if (!darkTheme) {
-    SunsetAtmosphere(
-      isDark = false,
-      orbWarmPeach = Color.hsl(sunsetWarmHue, 0.68f, 0.84f),
-      orbDuskRose = Color.hsl(sunsetRoseHue, 0.52f, 0.85f),
-      orbTwilightLavender = Color.hsl(268f, 0.42f, 0.86f),
-      orbAccent = Color.hsl(hue, sat, 0.82f),
-      glassSurface = Color(0xA6FFFFFF),
-      glassElevated = Color(0xC2FFFDFB),
-      glassBorderTop = Color(0xD9FFFFFF),
-      glassBorderBottom = Color(0x4DD6C8BF),
-      hairlineDivider = Color(0x2E5D535B),
-      success = PastelTokens.SuccessPastel,
-      successContainer = PastelTokens.SuccessContainerLight,
-      warning = PastelTokens.WarningPastel,
-      warningContainer = PastelTokens.WarningContainerLight,
-      danger = PastelTokens.DangerPastel,
-      dangerContainer = PastelTokens.DangerContainerLight,
-    )
+    FinanceAtmosphere(isDark = false)
   } else {
-    SunsetAtmosphere(
+    FinanceAtmosphere(
       isDark = true,
-      orbWarmPeach = Color.hsl(sunsetWarmHue, 0.62f, 0.64f),
-      orbDuskRose = Color.hsl(sunsetRoseHue, 0.52f, 0.62f),
-      orbTwilightLavender = Color.hsl(twilightHue, 0.46f, 0.62f),
-      orbAccent = Color.hsl(hue, (sat * 0.92f).coerceAtLeast(0.32f), 0.62f),
-      glassSurface = Color(0xA8302C3D),
-      glassElevated = Color(0xC9383448),
-      glassBorderTop = Color(0x45FFFFFF),
-      glassBorderBottom = Color(0x3BD6CEE8),
-      hairlineDivider = Color(0x40EFE9F8),
-      success = Color(0xFF84E3C2),
-      successContainer = PastelTokens.SuccessContainerDark,
-      warning = Color(0xFFF5BE8F),
-      warningContainer = PastelTokens.WarningContainerDark,
-      danger = Color(0xFFF49AA7),
-      dangerContainer = PastelTokens.DangerContainerDark,
+      cardSurface = FinanceTokens.DarkSurface,
+      cardSurfaceElevated = FinanceTokens.DarkSurface,
+      border = FinanceTokens.DarkOutline,
+      borderSubtle = FinanceTokens.DarkOutline,
+      divider = FinanceTokens.DarkOutline,
+      accentSoft = FinanceTokens.DarkPrimaryContainer,
+      chartBar = FinanceTokens.DarkChartBar,
+      success = FinanceTokens.DarkSuccess,
+      successContainer = FinanceTokens.DarkSuccessContainer,
+      warning = FinanceTokens.DarkWarning,
+      warningContainer = FinanceTokens.DarkWarningContainer,
+      danger = FinanceTokens.DarkDanger,
+      dangerContainer = FinanceTokens.DarkDangerContainer,
     )
   }
 }
 
-fun buildPastelColorScheme(
-  preset: PastelPalettePreset,
-  customColor: CustomPastelColor,
-  darkTheme: Boolean,
-): ColorScheme {
-  val hue = when (preset) {
-    PastelPalettePreset.CUSTOM -> customColor.hue.coerceIn(0f, 360f)
-    else -> preset.defaultHue
-  }
-  val sat = if (preset == PastelPalettePreset.CUSTOM) {
-    customColor.saturation.coerceIn(0.18f, 0.60f)
-  } else {
-    0.38f
-  }
-  val light = if (preset == PastelPalettePreset.CUSTOM) {
-    customColor.lightness.coerceIn(0.55f, 0.85f)
-  } else {
-    0.76f
-  }
-
-  val secondaryHue = (hue + 28f) % 360f
-  val tertiaryHue = 334f
-
+fun buildFinanceColorScheme(darkTheme: Boolean): ColorScheme {
   return if (!darkTheme) {
-    val primary = Color.hsl(hue, (sat + 0.14f).coerceAtMost(0.62f), 0.34f)
-    val primaryContainer = Color.hsl(hue, sat * 0.92f, (light + 0.10f).coerceAtMost(0.91f))
-    val secondary = Color.hsl(secondaryHue, (sat * 0.82f).coerceAtLeast(0.16f), 0.40f)
-    val secondaryContainer = Color.hsl(26f, 0.46f, 0.90f)
-    val tertiary = Color.hsl(tertiaryHue, 0.36f, 0.44f)
-    val tertiaryContainer = Color.hsl(tertiaryHue, 0.44f, 0.90f)
-
     lightColorScheme(
-      primary = primary,
-      onPrimary = Color.White,
-      primaryContainer = primaryContainer,
-      onPrimaryContainer = Color(0xFF14211E),
-      secondary = secondary,
-      onSecondary = Color.White,
-      secondaryContainer = secondaryContainer,
-      onSecondaryContainer = Color(0xFF2B1E19),
-      tertiary = tertiary,
+      primary = FinanceTokens.LightPrimary,
+      onPrimary = FinanceTokens.LightOnPrimary,
+      primaryContainer = FinanceTokens.LightPrimaryContainer,
+      onPrimaryContainer = FinanceTokens.LightOnPrimaryContainer,
+      secondary = FinanceTokens.LightSecondary,
+      onSecondary = FinanceTokens.LightOnSecondary,
+      secondaryContainer = FinanceTokens.LightSecondaryContainer,
+      onSecondaryContainer = FinanceTokens.LightOnSecondaryContainer,
+      tertiary = FinanceTokens.LightSuccess,
       onTertiary = Color.White,
-      tertiaryContainer = tertiaryContainer,
-      onTertiaryContainer = Color(0xFF2D1922),
-      background = PastelTokens.LightBackground,
-      onBackground = PastelTokens.LightOnSurface,
-      surface = PastelTokens.LightSurfaceSolid,
-      onSurface = PastelTokens.LightOnSurface,
-      surfaceVariant = PastelTokens.LightSurfaceVariant,
-      onSurfaceVariant = PastelTokens.LightOnSurfaceVariant,
-      outline = PastelTokens.LightOutline,
-      outlineVariant = PastelTokens.LightOutline.copy(alpha = 0.65f),
-      error = PastelTokens.DangerPastel,
+      tertiaryContainer = FinanceTokens.LightSuccessContainer,
+      onTertiaryContainer = Color(0xFF0C3B2A),
+      background = FinanceTokens.LightBackground,
+      onBackground = FinanceTokens.LightOnSurface,
+      surface = FinanceTokens.LightSurface,
+      onSurface = FinanceTokens.LightOnSurface,
+      surfaceVariant = FinanceTokens.LightSurfaceVariant,
+      onSurfaceVariant = FinanceTokens.LightOnSurfaceVariant,
+      outline = FinanceTokens.LightOutline,
+      outlineVariant = FinanceTokens.LightOutlineVariant,
+      error = FinanceTokens.LightDanger,
       onError = Color.White,
-      errorContainer = PastelTokens.DangerContainerLight,
-      onErrorContainer = Color(0xFF4A151D),
+      errorContainer = FinanceTokens.LightDangerContainer,
+      onErrorContainer = Color(0xFF5C1A1A),
     )
   } else {
-    val primary = Color.hsl(hue, (sat + 0.12f).coerceAtMost(0.65f), (light + 0.02f).coerceIn(0.68f, 0.84f))
-    val primaryContainer = Color.hsl(hue, (sat * 0.65f).coerceAtLeast(0.24f), 0.32f)
-    val secondary = Color.hsl(secondaryHue, (sat * 0.82f).coerceAtLeast(0.24f), 0.78f)
-    val secondaryContainer = Color.hsl(24f, 0.38f, 0.31f)
-    val tertiary = Color.hsl(tertiaryHue, 0.48f, 0.79f)
-    val tertiaryContainer = Color.hsl(tertiaryHue, 0.36f, 0.31f)
-
     darkColorScheme(
-      primary = primary,
-      onPrimary = Color(0xFF1E232A),
-      primaryContainer = primaryContainer,
-      onPrimaryContainer = Color(0xFFF1F8F5),
-      secondary = secondary,
-      onSecondary = Color(0xFF251F24),
-      secondaryContainer = secondaryContainer,
-      onSecondaryContainer = Color(0xFFF7ECE6),
-      tertiary = tertiary,
-      onTertiary = Color(0xFF271C23),
-      tertiaryContainer = tertiaryContainer,
-      onTertiaryContainer = Color(0xFFFAEAF1),
-      background = PastelTokens.DarkBackground,
-      onBackground = PastelTokens.DarkOnSurface,
-      surface = PastelTokens.DarkSurfaceSolid,
-      onSurface = PastelTokens.DarkOnSurface,
-      surfaceVariant = PastelTokens.DarkSurfaceVariant,
-      onSurfaceVariant = PastelTokens.DarkOnSurfaceVariant,
-      outline = PastelTokens.DarkOutline,
-      outlineVariant = PastelTokens.DarkOutline.copy(alpha = 0.82f),
-      error = Color(0xFFF49AA7),
-      onError = Color(0xFF331B22),
-      errorContainer = PastelTokens.DangerContainerDark,
-      onErrorContainer = Color(0xFFFCE4E8),
+      primary = FinanceTokens.DarkPrimary,
+      onPrimary = FinanceTokens.DarkOnPrimary,
+      primaryContainer = FinanceTokens.DarkPrimaryContainer,
+      onPrimaryContainer = FinanceTokens.DarkOnPrimaryContainer,
+      secondary = FinanceTokens.DarkSecondary,
+      onSecondary = FinanceTokens.DarkOnSecondary,
+      secondaryContainer = FinanceTokens.DarkSecondaryContainer,
+      onSecondaryContainer = FinanceTokens.DarkOnSecondaryContainer,
+      tertiary = FinanceTokens.DarkSuccess,
+      onTertiary = Color(0xFF0B2417),
+      tertiaryContainer = FinanceTokens.DarkSuccessContainer,
+      onTertiaryContainer = Color(0xFFC9EBD9),
+      background = FinanceTokens.DarkBackground,
+      onBackground = FinanceTokens.DarkOnSurface,
+      surface = FinanceTokens.DarkSurface,
+      onSurface = FinanceTokens.DarkOnSurface,
+      surfaceVariant = FinanceTokens.DarkSurfaceVariant,
+      onSurfaceVariant = FinanceTokens.DarkOnSurfaceVariant,
+      outline = FinanceTokens.DarkOutline,
+      outlineVariant = FinanceTokens.DarkOutlineVariant,
+      error = FinanceTokens.DarkDanger,
+      onError = Color(0xFF3D1210),
+      errorContainer = FinanceTokens.DarkDangerContainer,
+      onErrorContainer = Color(0xFFFADBD8),
     )
   }
 }
 
-fun pastelAccentPreviewColor(
-  preset: PastelPalettePreset,
-  customColor: CustomPastelColor,
-): Color {
-  val hue = if (preset == PastelPalettePreset.CUSTOM) customColor.hue else preset.defaultHue
-  val sat = if (preset == PastelPalettePreset.CUSTOM) customColor.saturation else 0.40f
-  val light = if (preset == PastelPalettePreset.CUSTOM) customColor.lightness else 0.76f
-  return Color.hsl(hue.coerceIn(0f, 360f), sat.coerceIn(0.18f, 0.60f), light.coerceIn(0.55f, 0.85f))
+/**
+ * Paleta profissional dos gráficos (donut de categorias): marinho primeiro,
+ * depois azuis, verde, âmbar e cinzas — sem tons pastel.
+ */
+fun financeChartPalette(darkTheme: Boolean): List<Color> {
+  return if (!darkTheme) {
+    listOf(
+      Color(0xFF16283F),
+      Color(0xFF2E6DA4),
+      Color(0xFF14855F),
+      Color(0xFFE8A33D),
+      Color(0xFF667085),
+      Color(0xFF7FA8C9),
+      Color(0xFFB7791F),
+      Color(0xFF98A2B3),
+    )
+  } else {
+    listOf(
+      Color(0xFF8FB4E3),
+      Color(0xFF5B8CC0),
+      Color(0xFF4CC38A),
+      Color(0xFFE3B341),
+      Color(0xFF9AA3B2),
+      Color(0xFFA9C2E0),
+      Color(0xFFD9A441),
+      Color(0xFF7A8699),
+    )
+  }
 }

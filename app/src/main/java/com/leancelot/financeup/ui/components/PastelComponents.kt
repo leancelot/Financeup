@@ -5,11 +5,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -38,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -49,14 +46,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.leancelot.financeup.R
 import com.leancelot.financeup.core.util.CurrencyFormatter
-import com.leancelot.financeup.ui.theme.LocalSunsetAtmosphere
+import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
 import kotlin.math.roundToLong
 
-private val MinimalSquaredButtonShape = RoundedCornerShape(8.dp)
-private val MinimalSquaredCardShape = RoundedCornerShape(12.dp)
+private val FinanceButtonShape = RoundedCornerShape(14.dp)
+private val FinanceCardShape = RoundedCornerShape(20.dp)
 
 @Composable
-fun PastelPrimaryButton(
+fun FinancePrimaryButton(
   text: String,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
@@ -75,7 +72,7 @@ fun PastelPrimaryButton(
     onClick = onClick,
     enabled = enabled,
     interactionSource = interactionSource,
-    shape = MinimalSquaredButtonShape,
+    shape = FinanceButtonShape,
     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
     colors = ButtonDefaults.buttonColors(
       containerColor = MaterialTheme.colorScheme.primary,
@@ -95,16 +92,15 @@ fun PastelPrimaryButton(
 }
 
 @Composable
-fun PastelTonalButton(
+fun FinanceTonalButton(
   text: String,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   icon: ImageVector? = null,
   enabled: Boolean = true,
-  containerColor: Color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.78f),
+  containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
   contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val scale by animateFloatAsState(
@@ -117,8 +113,7 @@ fun PastelTonalButton(
     onClick = onClick,
     enabled = enabled,
     interactionSource = interactionSource,
-    shape = MinimalSquaredButtonShape,
-    border = BorderStroke(0.75.dp, atmosphere.glassBorderBottom),
+    shape = FinanceButtonShape,
     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
     colors = ButtonDefaults.filledTonalButtonColors(
       containerColor = containerColor,
@@ -137,14 +132,13 @@ fun PastelTonalButton(
 }
 
 @Composable
-fun PastelOutlinedButton(
+fun FinanceOutlinedButton(
   text: String,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   icon: ImageVector? = null,
   enabled: Boolean = true,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
   val interactionSource = remember { MutableInteractionSource() }
   val isPressed by interactionSource.collectIsPressedAsState()
   val scale by animateFloatAsState(
@@ -157,10 +151,10 @@ fun PastelOutlinedButton(
     onClick = onClick,
     enabled = enabled,
     interactionSource = interactionSource,
-    shape = MinimalSquaredButtonShape,
+    shape = FinanceButtonShape,
     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     colors = ButtonDefaults.outlinedButtonColors(
-      containerColor = atmosphere.glassSurface.copy(alpha = if (atmosphere.isDark) 0.72f else 0.55f),
+      containerColor = MaterialTheme.colorScheme.surface,
       contentColor = MaterialTheme.colorScheme.onSurface,
     ),
     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
@@ -178,51 +172,36 @@ fun PastelOutlinedButton(
   }
 }
 
+/**
+ * Cartão sólido do tema profissional: superfície branca (ou cinza-azulada no
+ * tema escuro), borda fina de 1dp e sombra suave. Sem vidro nem transparência.
+ */
 @Composable
-fun PastelCard(
+fun FinanceCard(
   modifier: Modifier = Modifier,
   containerColor: Color? = null,
   borderColor: Color? = null,
-  shape: Shape = MinimalSquaredCardShape,
+  shape: Shape = FinanceCardShape,
   glowAccent: Color? = null,
   content: @Composable () -> Unit,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
-  val resolvedContainer = containerColor ?: atmosphere.glassSurface
-  val borderBrush = if (borderColor != null) {
-    Brush.verticalGradient(listOf(borderColor, borderColor.copy(alpha = 0.4f)))
-  } else {
-    Brush.verticalGradient(listOf(atmosphere.glassBorderTop, atmosphere.glassBorderBottom))
-  }
+  val atmosphere = LocalFinanceAtmosphere.current
+  // glowAccent era o brilho pastel do tema antigo; no tema profissional o
+  // cartão é sólido e o parâmetro é mantido só por compatibilidade.
+  @Suppress("UNUSED_EXPRESSION")
+  glowAccent
 
   Card(
     modifier = modifier,
     shape = shape,
     colors = CardDefaults.cardColors(
-      containerColor = resolvedContainer,
+      containerColor = containerColor ?: atmosphere.cardSurface,
       contentColor = MaterialTheme.colorScheme.onSurface,
     ),
-    border = BorderStroke(1.dp, borderBrush),
-    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    border = BorderStroke(1.dp, borderColor ?: atmosphere.border),
+    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
   ) {
-    if (glowAccent != null) {
-      Box(
-        modifier = Modifier
-          .fillMaxWidth()
-          .background(
-            Brush.linearGradient(
-              colors = listOf(
-                glowAccent.copy(alpha = if (atmosphere.isDark) 0.14f else 0.18f),
-                Color.Transparent,
-              ),
-            ),
-          ),
-      ) {
-        content()
-      }
-    } else {
-      content()
-    }
+    content()
   }
 }
 
@@ -254,16 +233,14 @@ fun StatusPill(
   modifier: Modifier = Modifier,
   icon: ImageVector? = null,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
   Surface(
     modifier = modifier,
-    shape = RoundedCornerShape(6.dp),
-    color = containerColor.copy(alpha = if (atmosphere.isDark) 0.92f else 0.90f),
+    shape = RoundedCornerShape(50),
+    color = containerColor,
     contentColor = contentColor,
-    border = BorderStroke(0.75.dp, contentColor.copy(alpha = if (atmosphere.isDark) 0.34f else 0.18f)),
   ) {
     Row(
-      modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+      modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -276,7 +253,7 @@ fun StatusPill(
 }
 
 @Composable
-fun PastelEmptyState(
+fun FinanceEmptyState(
   title: String,
   subtitle: String,
   actionLabel: String? = null,
@@ -284,7 +261,7 @@ fun PastelEmptyState(
   showIllustration: Boolean = true,
   modifier: Modifier = Modifier,
 ) {
-  PastelCard(modifier = modifier.fillMaxWidth()) {
+  FinanceCard(modifier = modifier.fillMaxWidth()) {
     Column(
       modifier = Modifier
         .fillMaxWidth()
@@ -298,7 +275,7 @@ fun PastelEmptyState(
           contentScale = ContentScale.Crop,
           modifier = Modifier
             .size(width = 180.dp, height = 132.dp)
-            .clip(RoundedCornerShape(10.dp)),
+            .clip(RoundedCornerShape(16.dp)),
         )
         Spacer(Modifier.height(16.dp))
       }
@@ -316,7 +293,7 @@ fun PastelEmptyState(
       )
       if (actionLabel != null && onAction != null) {
         Spacer(Modifier.height(16.dp))
-        PastelTonalButton(text = actionLabel, onClick = onAction)
+        FinanceTonalButton(text = actionLabel, onClick = onAction)
       }
     }
   }

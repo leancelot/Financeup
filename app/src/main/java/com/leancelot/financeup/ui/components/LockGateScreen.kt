@@ -23,24 +23,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.leancelot.financeup.ui.theme.LocalSunsetAtmosphere
+import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
 
 @Composable
 fun LockGateScreen(
   onUnlockClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
+  val atmosphere = LocalFinanceAtmosphere.current
   Box(
     modifier = modifier
       .fillMaxSize()
       .padding(24.dp),
     contentAlignment = Alignment.Center,
   ) {
-    PastelCard(
-      containerColor = atmosphere.glassElevated,
+    FinanceCard(
+      containerColor = atmosphere.cardSurfaceElevated,
       shape = RoundedCornerShape(14.dp),
-      glowAccent = atmosphere.orbWarmPeach,
+      glowAccent = atmosphere.accentSoft,
       modifier = Modifier.widthIn(max = 420.dp),
     ) {
       Column(
@@ -52,8 +52,8 @@ fun LockGateScreen(
           modifier = Modifier
             .size(64.dp)
             .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f))
-            .border(1.dp, atmosphere.glassBorderTop, RoundedCornerShape(12.dp)),
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .border(1.dp, atmosphere.border, RoundedCornerShape(12.dp)),
           contentAlignment = Alignment.Center,
         ) {
           Icon(
@@ -76,7 +76,7 @@ fun LockGateScreen(
           textAlign = TextAlign.Center,
           modifier = Modifier.padding(top = 8.dp, bottom = 22.dp),
         )
-        PastelPrimaryButton(
+        FinancePrimaryButton(
           text = "Desbloquear agora",
           icon = Icons.Rounded.Fingerprint,
           onClick = onUnlockClick,

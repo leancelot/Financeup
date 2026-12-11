@@ -46,7 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.leancelot.financeup.core.model.Category
-import com.leancelot.financeup.ui.theme.LocalSunsetAtmosphere
+import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
 
 /**
  * Seletor suspenso de categorias com busca rápida e estética minimalista em vidro fosco.
@@ -63,7 +63,7 @@ fun CategoryDropdownSelector(
   onCreateCategory: ((String) -> Unit)? = null,
   testTagPrefix: String = "category_dropdown",
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
+  val atmosphere = LocalFinanceAtmosphere.current
   var isOpen by remember { mutableStateOf(false) }
   var query by remember { mutableStateOf("") }
 
@@ -81,11 +81,11 @@ fun CategoryDropdownSelector(
 
     Surface(
       shape = RoundedCornerShape(8.dp),
-      color = atmosphere.glassSurface,
+      color = atmosphere.cardSurface,
       contentColor = MaterialTheme.colorScheme.onSurface,
       border = BorderStroke(
         1.dp,
-        Brush.verticalGradient(listOf(atmosphere.glassBorderTop, atmosphere.glassBorderBottom)),
+        Brush.verticalGradient(listOf(atmosphere.border, atmosphere.borderSubtle)),
       ),
       modifier = Modifier
         .fillMaxWidth()
@@ -110,9 +110,9 @@ fun CategoryDropdownSelector(
             .clip(RoundedCornerShape(7.dp))
             .background(
               if (selectedCategory != null) {
-                Color(selectedCategory.colorHex).copy(alpha = if (atmosphere.isDark) 0.30f else 0.45f)
+                MaterialTheme.colorScheme.surfaceVariant
               } else {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                MaterialTheme.colorScheme.primaryContainer
               },
             ),
           contentAlignment = Alignment.Center,
@@ -159,7 +159,7 @@ fun CategoryDropdownSelector(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(1.dp, atmosphere.glassBorderBottom),
+        border = BorderStroke(1.dp, atmosphere.borderSubtle),
         tonalElevation = 2.dp,
         modifier = Modifier.fillMaxWidth(),
       ) {
@@ -186,9 +186,9 @@ fun CategoryDropdownSelector(
             singleLine = true,
             shape = RoundedCornerShape(8.dp),
             colors = OutlinedTextFieldDefaults.colors(
-              focusedContainerColor = atmosphere.glassElevated.copy(alpha = 0.65f),
-              unfocusedContainerColor = atmosphere.glassSurface.copy(alpha = 0.55f),
-              unfocusedBorderColor = atmosphere.glassBorderBottom,
+              focusedContainerColor = atmosphere.cardSurfaceElevated,
+              unfocusedContainerColor = atmosphere.cardSurface,
+              unfocusedBorderColor = atmosphere.borderSubtle,
               focusedTextColor = MaterialTheme.colorScheme.onSurface,
               unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
               focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -225,7 +225,7 @@ fun CategoryDropdownSelector(
               CategoryOptionRow(
                 name = cat.name,
                 iconKey = cat.iconKey,
-                badgeColor = Color(cat.colorHex).copy(alpha = if (atmosphere.isDark) 0.30f else 0.52f),
+                badgeColor = MaterialTheme.colorScheme.surfaceVariant,
                 selected = selectedCategoryId == cat.id,
                 onClick = {
                   onSelectCategory(cat.id)
@@ -239,7 +239,7 @@ fun CategoryDropdownSelector(
               item(key = "create_new") {
                 Surface(
                   shape = RoundedCornerShape(8.dp),
-                  color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                  color = MaterialTheme.colorScheme.primaryContainer,
                   modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)
@@ -297,7 +297,7 @@ private fun CategoryOptionRow(
 ) {
   Surface(
     shape = RoundedCornerShape(8.dp),
-    color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f) else Color.Transparent,
+    color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
     contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
     modifier = modifier
       .fillMaxWidth()

@@ -52,7 +52,7 @@ import com.leancelot.financeup.core.model.TransactionType
 import com.leancelot.financeup.core.model.WalletAccount
 import com.leancelot.financeup.core.util.CurrencyFormatter
 import com.leancelot.financeup.core.util.DateUtils
-import com.leancelot.financeup.ui.theme.LocalSunsetAtmosphere
+import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
 
 @Composable
 fun TransactionCardItem(
@@ -66,7 +66,7 @@ fun TransactionCardItem(
   onDelete: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
-  val atmosphere = LocalSunsetAtmosphere.current
+  val atmosphere = LocalFinanceAtmosphere.current
   val interactionSource = remember { MutableInteractionSource() }
   val pressed by interactionSource.collectIsPressedAsState()
   val cardScale by animateFloatAsState(
@@ -91,8 +91,8 @@ fun TransactionCardItem(
     tx.dueDateMillis < todayStartMillis
   val isIncome = tx.type == TransactionType.INCOME
 
-  PastelCard(
-    shape = RoundedCornerShape(10.dp),
+  FinanceCard(
+    shape = RoundedCornerShape(20.dp),
     modifier = modifier
       .fillMaxWidth()
       .graphicsLayer {
@@ -117,16 +117,15 @@ fun TransactionCardItem(
       ) {
         Box(
           modifier = Modifier
-            .size(38.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(Color(category?.colorHex ?: 0xFFA8DFD0).copy(alpha = if (atmosphere.isDark) 0.28f else 0.42f))
-            .border(0.75.dp, atmosphere.glassBorderTop, RoundedCornerShape(8.dp)),
+            .size(40.dp)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant),
           contentAlignment = Alignment.Center,
         ) {
           Icon(
             categoryIconFor(category?.iconKey ?: "category"),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(19.dp),
           )
         }
@@ -146,7 +145,7 @@ fun TransactionCardItem(
         }
 
         Text(
-          text = if (isIncome) "+ ${CurrencyFormatter.formatCents(tx.amountCents)}" else CurrencyFormatter.formatCents(tx.amountCents),
+          text = if (isIncome) "+ ${CurrencyFormatter.formatCents(tx.amountCents)}" else "- ${CurrencyFormatter.formatCents(tx.amountCents)}",
           style = MaterialTheme.typography.titleMedium,
           color = if (isIncome) atmosphere.success else MaterialTheme.colorScheme.onSurface,
         )
@@ -198,7 +197,7 @@ fun TransactionCardItem(
             StatusPill(
               label = tx.recurrence.labelPt,
               icon = Icons.Rounded.Repeat,
-              containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+              containerColor = MaterialTheme.colorScheme.primaryContainer,
               contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             )
           }

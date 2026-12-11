@@ -2,6 +2,7 @@ package com.leancelot.financeup.ui.theme
 
 import android.app.Activity
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,29 +12,26 @@ import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
-import com.leancelot.financeup.core.model.CustomPastelColor
-import com.leancelot.financeup.core.model.PastelPalettePreset
 import com.leancelot.financeup.core.model.ThemeMode
 
 /**
- * Cantos quadrados levemente arredondados para estética minimalista e arquitetônica.
+ * Cantos bem arredondados, como os cartões da referência profissional.
  */
 val FinanceShapes = Shapes(
-  extraSmall = RoundedCornerShape(4.dp),
-  small = RoundedCornerShape(8.dp),
-  medium = RoundedCornerShape(10.dp),
-  large = RoundedCornerShape(12.dp),
-  extraLarge = RoundedCornerShape(14.dp),
+  extraSmall = RoundedCornerShape(8.dp),
+  small = RoundedCornerShape(12.dp),
+  medium = RoundedCornerShape(16.dp),
+  large = RoundedCornerShape(20.dp),
+  extraLarge = RoundedCornerShape(24.dp),
 )
 
 @Composable
 fun FinanceUpTheme(
   themeMode: ThemeMode = ThemeMode.SYSTEM,
-  palettePreset: PastelPalettePreset = PastelPalettePreset.MINT,
-  customColor: CustomPastelColor = CustomPastelColor(),
   content: @Composable () -> Unit,
 ) {
   val isDark = when (themeMode) {
@@ -42,20 +40,12 @@ fun FinanceUpTheme(
     ThemeMode.DARK -> true
   }
 
-  val targetScheme = buildPastelColorScheme(
-    preset = palettePreset,
-    customColor = customColor,
-    darkTheme = isDark,
-  )
-  val targetAtmosphere = buildSunsetAtmosphere(
-    preset = palettePreset,
-    customColor = customColor,
-    darkTheme = isDark,
-  )
+  val targetScheme = buildFinanceColorScheme(darkTheme = isDark)
+  val targetAtmosphere = buildFinanceAtmosphere(darkTheme = isDark)
 
-  val animSpec = androidx.compose.animation.core.tween<androidx.compose.ui.graphics.Color>(
+  val animSpec = tween<Color>(
     durationMillis = 420,
-    easing = androidx.compose.animation.core.CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f),
+    easing = CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f),
   )
   val animatedScheme = targetScheme.copy(
     primary = animateColorAsState(targetScheme.primary, animSpec, label = "primary").value,
@@ -77,12 +67,13 @@ fun FinanceUpTheme(
   )
 
   val animatedAtmosphere = targetAtmosphere.copy(
-    orbWarmPeach = animateColorAsState(targetAtmosphere.orbWarmPeach, animSpec, label = "orbPeach").value,
-    orbDuskRose = animateColorAsState(targetAtmosphere.orbDuskRose, animSpec, label = "orbRose").value,
-    orbTwilightLavender = animateColorAsState(targetAtmosphere.orbTwilightLavender, animSpec, label = "orbLavender").value,
-    orbAccent = animateColorAsState(targetAtmosphere.orbAccent, animSpec, label = "orbAccent").value,
-    glassSurface = animateColorAsState(targetAtmosphere.glassSurface, animSpec, label = "glassSurface").value,
-    glassElevated = animateColorAsState(targetAtmosphere.glassElevated, animSpec, label = "glassElevated").value,
+    cardSurface = animateColorAsState(targetAtmosphere.cardSurface, animSpec, label = "cardSurface").value,
+    cardSurfaceElevated = animateColorAsState(targetAtmosphere.cardSurfaceElevated, animSpec, label = "cardSurfaceElevated").value,
+    border = animateColorAsState(targetAtmosphere.border, animSpec, label = "border").value,
+    borderSubtle = animateColorAsState(targetAtmosphere.borderSubtle, animSpec, label = "borderSubtle").value,
+    divider = animateColorAsState(targetAtmosphere.divider, animSpec, label = "divider").value,
+    accentSoft = animateColorAsState(targetAtmosphere.accentSoft, animSpec, label = "accentSoft").value,
+    chartBar = animateColorAsState(targetAtmosphere.chartBar, animSpec, label = "chartBar").value,
     success = animateColorAsState(targetAtmosphere.success, animSpec, label = "success").value,
     successContainer = animateColorAsState(targetAtmosphere.successContainer, animSpec, label = "successContainer").value,
     warning = animateColorAsState(targetAtmosphere.warning, animSpec, label = "warning").value,
@@ -102,7 +93,7 @@ fun FinanceUpTheme(
   }
 
   CompositionLocalProvider(
-    LocalSunsetAtmosphere provides animatedAtmosphere,
+    LocalFinanceAtmosphere provides animatedAtmosphere,
     LocalContentColor provides animatedScheme.onBackground,
   ) {
     MaterialTheme(
