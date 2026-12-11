@@ -1,0 +1,655 @@
+package com.leancelot.financeup.ui
+
+import android.Manifest
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.leancelot.financeup.R
+import com.leancelot.financeup.core.model.PendingNotification
+import com.leancelot.financeup.core.model.RecurrenceType
+import com.leancelot.financeup.core.model.Transaction
+import com.leancelot.financeup.core.model.TransactionSource
+import com.leancelot.financeup.core.security.BiometricAuthHelper
+import com.leancelot.financeup.core.util.DateUtils
+import com.leancelot.financeup.service.FinanceNotificationListenerService
+import com.leancelot.financeup.ui.components.BudgetsSheet
+import com.leancelot.financeup.ui.components.CardsAndInvoicesSheet
+import com.leancelot.financeup.ui.components.FinanceNowBar
+import com.leancelot.financeup.ui.components.GoalsSheet
+import com.leancelot.financeup.ui.components.LockGateScreen
+import com.leancelot.financeup.ui.components.SunsetAmbientBackdrop
+import com.leancelot.financeup.ui.components.TopLevelDestination
+import com.leancelot.financeup.ui.components.TransactionFormSheet
+import com.leancelot.financeup.ui.components.WalletsSheet
+import com.leancelot.financeup.ui.screens.HistoryScreen
+import com.leancelot.financeup.ui.screens.HomeScreen
+import com.leancelot.financeup.ui.screens.SettingsScreen
+import com.leancelot.financeup.ui.theme.FinanceUpTheme
+import com.leancelot.financeup.ui.theme.LocalSunsetAtmosphere
+import kotlinx.serialization.Serializable
+
+@Serializable data object HomeRoute
+@Serializable data object HistoryRoute
+@Serializable data object SettingsRoute
+
+@Composable
+fun FinanceUpRoot(viewModel: FinanceViewModel) {
+  val state by viewModel.uiState.collectAsStateWithLifecycle()
+  val context = LocalContext.current
+  val activity = context as? Activity
+  val fragmentActivity = context as? FragmentActivity
+  val navController = rememberNavController()
+  val snackbarHostState = remember { SnackbarHostState() }
+
+  var isListenerGranted by remember {
+    mutableStateOf(FinanceNotificationListenerService.isPermissionGranted(context))
+  }
+  var isPostNotifGranted by remember {
+    mutableStateOf(hasPostNotificationPermission(context))
+  }
+
+  var isUnlocked by rememberSaveable { mutableStateOf(false) }
+
+  var editingTransaction by remember { mutableStateOf<Transaction?>(null) }
+  var pendingToEdit by remember { mutableStateOf<PendingNotification?>(null) }
+  var showFormSheet by remember { mutableStateOf(false) }
+
+  var showWalletsSheet by remember { mutableStateOf(false) }
+  var showCardsSheet by remember { mutableStateOf(false) }
+  var showGoalsSheet by remember { mutableStateOf(false) }
+  var showBudgetsSheet by remember { mutableStateOf(false) }
+
+  LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+    isListenerGranted = FinanceNotificationListenerService.isPermissionGranted(context)
+    isPostNotifGranted = hasPostNotificationPermission(context)
+  }
+
+  val promptBiometricUnlock: () -> Unit = {
+    if (fragmentActivity != null) {
+      BiometricAuthHelper.authenticate(
+        activity = fragmentActivity,
+        onSuccess = { isUnlocked = true },
+        onError = { msg -> viewModel.emitMessage(msg) },
+      )
+    }
+  }
+
+  LaunchedEffect(state.preferences.biometricLockEnabled, isUnlocked) {
+    if (state.preferences.biometricLockEnabled && !isUnlocked && fragmentActivity != null) {
+      promptBiometricUnlock()
+    }
+  }
+
+  val postNotificationLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.RequestPermission(),
+  ) { granted ->
+    isPostNotifGranted = granted
+  }
+
+  val driveConsentLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.StartIntentSenderForResult(),
+  ) { result ->
+    viewModel.onDriveConsentResult(result.resultCode, result.data)
+  }
+
+  val exportCsvLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.CreateDocument("text/csv"),
+  ) { uri ->
+    if (uri != null) viewModel.exportCsv(uri)
+  }
+
+  val exportPdfLauncher = rememberLauncherForActivityResult(
+    contract = ActivityResultContracts.CreateDocument("application/pdf"),
+  ) { uri ->
+    if (uri != null) viewModel.exportPdf(uri)
+  }
+
+  LaunchedEffect(Unit) {
+    viewModel.events.collect { event ->
+      when (event) {
+        is UiEvent.ShowMessage -> {
+          snackbarHostState.showSnackbar(
+            message = event.message,
+            duration = SnackbarDuration.Short,
+          )
+        }
+        is UiEvent.ShowUndoDelete -> {
+          val res = snackbarHostState.showSnackbar(
+            message = event.message,
+            actionLabel = "Desfazer",
+            duration = SnackbarDuration.Long,
+          )
+          if (res == SnackbarResult.ActionPerformed) {
+            viewModel.undoDelete(event.deleted)
+          }
+        }
+        is UiEvent.LaunchDriveConsent -> {
+          driveConsentLauncher.launch(event.intentSenderRequest)
+        }
+      }
+    }
+  }
+
+  val destinations = remember {
+    listOf(
+      TopLevelDestination(
+        route = HomeRoute,
+        labelRes = R.string.nav_dashboard,
+        selectedIcon = Icons.Rounded.Home,
+        unselectedIcon = Icons.Outlined.Home,
+        testTag = "nav_home",
+      ),
+      TopLevelDestination(
+        route = HistoryRoute,
+        labelRes = R.string.nav_history,
+        selectedIcon = Icons.Rounded.ReceiptLong,
+        unselectedIcon = Icons.Outlined.ReceiptLong,
+        testTag = "nav_history",
+        showPendingBadge = true,
+      ),
+      TopLevelDestination(
+        route = SettingsRoute,
+        labelRes = R.string.nav_settings,
+        selectedIcon = Icons.Rounded.Settings,
+        unselectedIcon = Icons.Outlined.Settings,
+        testTag = "nav_settings",
+      ),
+    )
+  }
+
+  val navBackStackEntry by navController.currentBackStackEntryAsState()
+  val currentDestination = navBackStackEntry?.destination
+
+  val navigateToTab: (Any) -> Unit = { route ->
+    navController.navigate(route) {
+      popUpTo(navController.graph.findStartDestination().id) {
+        saveState = true
+      }
+      launchSingleTop = true
+      restoreState = true
+    }
+  }
+
+  val openListenerSettings: () -> Unit = {
+    runCatching {
+      context.startActivity(
+        Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+      )
+    }
+  }
+
+  val requestPostNotifications: () -> Unit = {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      postNotificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+  }
+
+  FinanceUpTheme(
+    themeMode = state.preferences.themeMode,
+    palettePreset = state.preferences.palettePreset,
+    customColor = state.preferences.customColor,
+  ) {
+    val atmosphere = LocalSunsetAtmosphere.current
+
+    Box(modifier = Modifier.fillMaxSize()) {
+      SunsetAmbientBackdrop(modifier = Modifier.fillMaxSize())
+
+      if (state.preferences.biometricLockEnabled && !isUnlocked) {
+        LockGateScreen(onUnlockClick = promptBiometricUnlock)
+        return@FinanceUpTheme
+      }
+
+      val monthLabel = DateUtils.formatMonthYear(state.selectedYear, state.selectedMonth)
+
+      BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val useRail = maxWidth >= 600.dp
+        val showFab = currentDestination?.hasRoute(HomeRoute::class) == true ||
+          (currentDestination?.hasRoute(HistoryRoute::class) == true && state.historyTabIndex == 0)
+
+        Scaffold(
+          containerColor = Color.Transparent,
+          contentColor = MaterialTheme.colorScheme.onBackground,
+          contentWindowInsets = WindowInsets.safeDrawing,
+          snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+          floatingActionButton = {
+            val fabEasing = CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f)
+            AnimatedVisibility(
+              visible = showFab,
+              enter = scaleIn(tween(320, easing = fabEasing), initialScale = 0.84f) +
+                fadeIn(tween(260, easing = fabEasing)),
+              exit = scaleOut(tween(220, easing = fabEasing), targetScale = 0.84f) +
+                fadeOut(tween(180, easing = fabEasing)),
+            ) {
+              val fabShape = RoundedCornerShape(12.dp)
+              val fabInteraction = remember { MutableInteractionSource() }
+              val fabPressed by fabInteraction.collectIsPressedAsState()
+              val fabScale by animateFloatAsState(
+                targetValue = if (fabPressed) 0.93f else 1f,
+                animationSpec = spring(dampingRatio = 0.74f, stiffness = 360f),
+                label = "fab_press_scale",
+              )
+              FloatingActionButton(
+                onClick = {
+                  pendingToEdit = null
+                  editingTransaction = null
+                  showFormSheet = true
+                },
+                interactionSource = fabInteraction,
+                shape = fabShape,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                elevation = FloatingActionButtonDefaults.elevation(
+                  defaultElevation = 4.dp,
+                  pressedElevation = 1.dp,
+                ),
+                modifier = Modifier
+                  .graphicsLayer {
+                    scaleX = fabScale
+                    scaleY = fabScale
+                  }
+                  .border(1.dp, MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f), fabShape)
+                  .testTag("fab_add_expense"),
+              ) {
+                Icon(Icons.Rounded.Add, contentDescription = "Novo lançamento")
+              }
+            }
+          },
+          bottomBar = {
+            if (!useRail) {
+              FinanceNowBar(
+                destinations = destinations,
+                currentDestination = currentDestination,
+                pendingCount = state.pendingCount,
+                onNavigate = navigateToTab,
+              )
+            }
+          },
+        ) { innerPadding ->
+          Row(
+            modifier = Modifier
+              .fillMaxSize()
+              .padding(innerPadding),
+          ) {
+            if (useRail) {
+              NavigationRail(containerColor = atmosphere.glassElevated) {
+                val railColors = NavigationRailItemDefaults.colors(
+                  selectedIconColor = MaterialTheme.colorScheme.primary,
+                  selectedTextColor = MaterialTheme.colorScheme.primary,
+                  indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                  unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                  unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                destinations.forEach { dest ->
+                  val selected = currentDestination?.hasRoute(dest.route::class) == true
+                  NavigationRailItem(
+                    selected = selected,
+                    onClick = { navigateToTab(dest.route) },
+                    alwaysShowLabel = false,
+                    colors = railColors,
+                    icon = {
+                      if (dest.showPendingBadge && state.pendingCount > 0) {
+                        BadgedBox(badge = { Badge { Text("${state.pendingCount}") } }) {
+                          Icon(
+                            if (selected) dest.selectedIcon else dest.unselectedIcon,
+                            contentDescription = stringResource(dest.labelRes),
+                          )
+                        }
+                      } else {
+                        Icon(
+                          if (selected) dest.selectedIcon else dest.unselectedIcon,
+                          contentDescription = stringResource(dest.labelRes),
+                        )
+                      }
+                    },
+                    label = { Text(stringResource(dest.labelRes)) },
+                    modifier = Modifier.testTag(dest.testTag),
+                  )
+                }
+              }
+              VerticalDivider(thickness = 0.75.dp, color = atmosphere.hairlineDivider)
+            }
+
+            Box(
+              modifier = Modifier.fillMaxSize(),
+              contentAlignment = Alignment.TopCenter,
+            ) {
+              val fluidEasing = CubicBezierEasing(0.25f, 0.72f, 0.22f, 1.0f)
+              NavHost(
+                navController = navController,
+                startDestination = HomeRoute,
+                enterTransition = {
+                  fadeIn(tween(360, easing = fluidEasing)) +
+                    slideInHorizontally(tween(380, easing = fluidEasing)) { it / 18 } +
+                    scaleIn(tween(380, easing = fluidEasing), initialScale = 0.985f)
+                },
+                exitTransition = {
+                  fadeOut(tween(260, easing = fluidEasing)) +
+                    slideOutHorizontally(tween(260, easing = fluidEasing)) { -it / 24 }
+                },
+                popEnterTransition = {
+                  fadeIn(tween(360, easing = fluidEasing)) +
+                    slideInHorizontally(tween(380, easing = fluidEasing)) { -it / 18 } +
+                    scaleIn(tween(380, easing = fluidEasing), initialScale = 0.985f)
+                },
+                popExitTransition = {
+                  fadeOut(tween(260, easing = fluidEasing)) +
+                    slideOutHorizontally(tween(260, easing = fluidEasing)) { it / 24 }
+                },
+                modifier = Modifier
+                  .fillMaxSize()
+                  .widthIn(max = 860.dp),
+              ) {
+                composable<HomeRoute> {
+                  HomeScreen(
+                    state = state,
+                    onShiftMonth = viewModel::shiftMonth,
+                    onSelectChartCategory = viewModel::setSelectedChartCategory,
+                    onAddTransactionClick = {
+                      pendingToEdit = null
+                      editingTransaction = null
+                      showFormSheet = true
+                    },
+                    onEditTransaction = { tx ->
+                      pendingToEdit = null
+                      editingTransaction = tx
+                      showFormSheet = true
+                    },
+                    onTogglePaid = viewModel::togglePaidStatus,
+                    onDeleteTransaction = viewModel::deleteTransaction,
+                    onOpenHistory = {
+                      viewModel.setHistoryTabIndex(0)
+                      navigateToTab(HistoryRoute)
+                    },
+                    onOpenApprovalQueue = {
+                      viewModel.setHistoryTabIndex(1)
+                      navigateToTab(HistoryRoute)
+                    },
+                    onOpenWallets = { showWalletsSheet = true },
+                    onOpenCards = { showCardsSheet = true },
+                    onOpenGoals = { showGoalsSheet = true },
+                    onOpenBudgets = { showBudgetsSheet = true },
+                    onExportCsvClick = {
+                      val fileName = "financeup_${state.selectedYear}_${state.selectedMonth}.csv"
+                      exportCsvLauncher.launch(fileName)
+                    },
+                    onExportPdfClick = {
+                      val fileName = "financeup_${state.selectedYear}_${state.selectedMonth}.pdf"
+                      exportPdfLauncher.launch(fileName)
+                    },
+                  )
+                }
+
+                composable<HistoryRoute> {
+                  HistoryScreen(
+                    state = state,
+                    isListenerPermissionGranted = isListenerGranted,
+                    isNotificationPostGranted = isPostNotifGranted,
+                    onSelectTab = viewModel::setHistoryTabIndex,
+                    onShiftMonth = viewModel::shiftMonth,
+                    onSearchChange = viewModel::setSearchQuery,
+                    onFilterCategoryChange = viewModel::setFilterCategory,
+                    onCreateCategory = viewModel::createCategory,
+                    onAddTransactionClick = {
+                      pendingToEdit = null
+                      editingTransaction = null
+                      showFormSheet = true
+                    },
+                    onEditTransaction = { tx ->
+                      pendingToEdit = null
+                      editingTransaction = tx
+                      showFormSheet = true
+                    },
+                    onTogglePaid = viewModel::togglePaidStatus,
+                    onDeleteTransaction = viewModel::deleteTransaction,
+                    onExportCsvClick = {
+                      val fileName = "financeup_${state.selectedYear}_${state.selectedMonth}.csv"
+                      exportCsvLauncher.launch(fileName)
+                    },
+                    onExportPdfClick = {
+                      val fileName = "financeup_${state.selectedYear}_${state.selectedMonth}.pdf"
+                      exportPdfLauncher.launch(fileName)
+                    },
+                    onOpenListenerSettings = openListenerSettings,
+                    onRequestPostNotifications = requestPostNotifications,
+                    onApprovePending = { pending -> viewModel.approvePending(pending) },
+                    onEditBeforeApprove = { pending ->
+                      pendingToEdit = pending
+                      editingTransaction = Transaction(
+                        title = pending.title,
+                        amountCents = pending.detectedAmountCents,
+                        type = pending.detectedType,
+                        categoryId = pending.suggestedCategoryId,
+                        accountId = state.accounts.firstOrNull()?.id,
+                        dateMillis = pending.receivedAtMillis,
+                        recurrence = RecurrenceType.NONE,
+                        isPaid = true,
+                        notes = pending.snippet,
+                        source = TransactionSource.NOTIFICATION,
+                        sourceAppName = pending.appDisplayName,
+                      )
+                      showFormSheet = true
+                    },
+                    onDismissPending = viewModel::dismissPending,
+                    onScanReceiptToQueue = viewModel::scanReceiptIntoPendingQueue,
+                    onRefinePendingWithAi = viewModel::refinePendingWithAi,
+                    onClearAiError = viewModel::clearAiError,
+                  )
+                }
+
+                composable<SettingsRoute> {
+                  SettingsScreen(
+                    state = state,
+                    isListenerPermissionGranted = isListenerGranted,
+                    isNotificationPostGranted = isPostNotifGranted,
+                    onThemeModeChange = viewModel::setThemeMode,
+                    onPalettePresetChange = viewModel::setPalettePreset,
+                    onCustomColorChange = viewModel::setCustomColor,
+                    onToggleBiometricLock = { enabled ->
+                      if (!enabled) {
+                        viewModel.setBiometricLockEnabled(false)
+                      } else if (fragmentActivity != null) {
+                        BiometricAuthHelper.authenticate(
+                          activity = fragmentActivity,
+                          title = "Ativar bloqueio do financeup",
+                          subtitle = "Confirme sua biometria ou PIN para habilitar o bloqueio",
+                          onSuccess = {
+                            isUnlocked = true
+                            viewModel.setBiometricLockEnabled(true)
+                          },
+                          onError = { msg -> viewModel.emitMessage(msg) },
+                        )
+                      }
+                    },
+                    onAutoBackupToggle = viewModel::setAutoBackupEnabled,
+                    onConnectDrive = { viewModel.triggerDriveAction(DriveActionKind.CONNECT_ONLY, activity) },
+                    onBackupNow = { viewModel.triggerDriveAction(DriveActionKind.BACKUP_NOW, activity) },
+                    onRestoreBackup = { viewModel.triggerDriveAction(DriveActionKind.RESTORE_NOW, activity) },
+                    onDisconnectDrive = viewModel::disconnectDriveAccount,
+                    onToggleMonitoredApp = viewModel::toggleMonitoredApp,
+                    onOpenListenerSettings = openListenerSettings,
+                    onRequestPostNotifications = requestPostNotifications,
+                    onSimulatePush = viewModel::simulateBankNotification,
+                  )
+                }
+              }
+            }
+          }
+        }
+
+        if (showFormSheet) {
+          val sheetTitle = when {
+            pendingToEdit != null -> "Revisar e aprovar"
+            editingTransaction != null -> "Editar lançamento"
+            else -> "Novo lançamento"
+          }
+          val confirmLabel = if (pendingToEdit != null) "Aprovar e salvar" else "Salvar lançamento"
+
+          TransactionFormSheet(
+            initialTransaction = editingTransaction,
+            categories = state.categories,
+            accounts = state.accounts,
+            cards = state.cards,
+            sheetTitle = sheetTitle,
+            confirmLabel = confirmLabel,
+            isAiBusy = state.isAiBusy,
+            aiStatusMessage = state.aiStatusMessage,
+            aiErrorMessage = state.aiErrorMessage,
+            onClearAiError = viewModel::clearAiError,
+            onScanReceiptUri = viewModel::extractTransactionFromReceiptUri,
+            onAnalyzeTextWithAi = viewModel::extractTransactionFromText,
+            onCreateCategory = viewModel::createCategory,
+            onDismiss = {
+              viewModel.clearAiError()
+              showFormSheet = false
+              editingTransaction = null
+              pendingToEdit = null
+            },
+            onSave = { baseTx, totalCents, installments, cardId ->
+              val pending = pendingToEdit
+              if (pending != null) {
+                viewModel.approvePendingWithOptions(pending, baseTx, totalCents, installments, cardId)
+              } else {
+                viewModel.saveTransactionWithOptions(baseTx, totalCents, installments, cardId)
+              }
+              showFormSheet = false
+              editingTransaction = null
+              pendingToEdit = null
+            },
+          )
+        }
+
+        if (showWalletsSheet) {
+          WalletsSheet(
+            accountsWithBalances = state.accountsWithBalances,
+            totalBalanceCents = state.totalWalletsBalanceCents,
+            onSaveAccount = viewModel::saveWalletAccount,
+            onDeleteAccount = viewModel::deleteWalletAccount,
+            onDismiss = { showWalletsSheet = false },
+          )
+        }
+
+        if (showCardsSheet) {
+          CardsAndInvoicesSheet(
+            monthLabel = monthLabel,
+            cardInvoices = state.cardInvoices,
+            accounts = state.accounts,
+            onSaveCard = viewModel::saveCreditCard,
+            onDeleteCard = viewModel::deleteCreditCard,
+            onPayInvoice = viewModel::payCardInvoice,
+            onDismiss = { showCardsSheet = false },
+          )
+        }
+
+        if (showGoalsSheet) {
+          GoalsSheet(
+            goals = state.goals,
+            accounts = state.accounts,
+            onSaveGoal = viewModel::saveSavingsGoal,
+            onContributeGoal = viewModel::contributeToGoal,
+            onDeleteGoal = viewModel::deleteSavingsGoal,
+            onDismiss = { showGoalsSheet = false },
+          )
+        }
+
+        if (showBudgetsSheet) {
+          BudgetsSheet(
+            monthLabel = monthLabel,
+            categories = state.categories,
+            monthTransactions = state.monthTransactions,
+            onUpdateBudget = viewModel::updateCategoryBudget,
+            onDismiss = { showBudgetsSheet = false },
+          )
+        }
+      }
+    }
+  }
+}
+
+private fun hasPostNotificationPermission(context: Context): Boolean {
+  return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    ContextCompat.checkSelfPermission(
+      context,
+      Manifest.permission.POST_NOTIFICATIONS,
+    ) == PackageManager.PERMISSION_GRANTED
+  } else {
+    true
+  }
+}

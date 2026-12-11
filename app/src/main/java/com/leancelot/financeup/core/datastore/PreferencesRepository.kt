@@ -1,0 +1,133 @@
+package com.leancelot.financeup.core.datastore
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.leancelot.financeup.core.model.CustomPastelColor
+import com.leancelot.financeup.core.model.DefaultMonitoredApps
+import com.leancelot.financeup.core.model.PastelPalettePreset
+import com.leancelot.financeup.core.model.ThemeMode
+import com.leancelot.financeup.core.model.UserPreferences
+import com.leancelot.financeup.core.security.SafeLogger
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import java.io.IOException
+
+private val Context.financeDataStore: DataStore<Preferences> by preferencesDataStore(
+  name = "financeup_preferences"
+)
+
+class PreferencesRepository(private val context: Context) {
+
+  private object Keys {
+    val THEME_MODE = stringPreferencesKey("theme_mode")
+    val PALETTE_PRESET = stringPreferencesKey("palette_preset")
+    val CUSTOM_HUE = floatPreferencesKey("custom_hue")
+    val CUSTOM_SATURATION = floatPreferencesKey("custom_saturation")
+    val CUSTOM_LIGHTNESS = floatPreferencesKey("custom_lightness")
+    val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
+    val LAST_BACKUP_MILLIS = longPreferencesKey("last_backup_millis")
+    val CONNECTED_ACCOUNT_EMAIL = stringPreferencesKey("connected_account_email")
+    val BIOMETRIC_LOCK_ENABLED = booleanPreferencesKey("biometric_lock_enabled")
+    val MONITORED_PACKAGES = stringSetPreferencesKey("monitored_packages")
+  }
+
+  val userPreferences: Flow<UserPreferences> = context.financeDataStore.data
+    .catch { exception ->
+      if (exception is IOException) {
+        SafeLogger.w("PreferencesRepository", "Falha de leitura do DataStore; usando padroes.", exception)
+        emit(emptyPreferences())
+      } else {
+        throw exception
+      }
+    }
+    .map { prefs ->
+      val themeMode = prefs[Keys.THEME_MODE]
+        ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
+        ?: ThemeMode.SYSTEM
+
+      val palettePreset = prefs[Keys.PALETTE_PRESET]
+        ?.let { runCatching { PastelPalettePreset.valueOf(it) }.getOrNull() }
+        ?: PastelPalettePreset.MINT
+
+      val customHue = (prefs[Keys.CUSTOM_HUE] ?: 162f).coerceIn(0f, 360f)
+      val customSat = (prefs[Keys.CUSTOM_SATURATION] ?: 0.36f).coerceIn(0.18f, 0.60f)
+      val customLight = (prefs[Keys.CUSTOM_LIGHTNESS] ?: 0.72f).coerceIn(0.55f, 0.85f)
+
+      val autoBackup = prefs[Keys.AUTO_BACKUP_ENABLED] ?: true
+      val lastBackup = prefs[Keys.LAST_BACKUP_MILLIS]
+      val accountEmail = prefs[Keys.CONNECTED_ACCOUNT_EMAIL]
+      val biometricLock = prefs[Keys.BIOMETRIC_LOCK_ENABLED] ?: false
+      val monitored = prefs[Keys.MONITORED_PACKAGES] ?: DefaultMonitoredApps.defaultEnabledPackages()
+
+      UserPreferences(
+        themeMode = themeMode,
+        palettePreset = palettePreset,
+        customColor = CustomPastelColor(customHue, customSat, customLight),
+        autoBackupEnabled = autoBackup,
+        lastBackupMillis = lastBackup,
+        connectedAccountEmail = accountEmail,
+        biometricLockEnabled = biometricLock,
+        monitoredPackages = monitored,
+      )
+    }
+
+  suspend fun getCurrentPreferences(): UserPreferences = userPreferences.first()
+
+  suspend fun setThemeMode(mode: ThemeMode) {
+    context.financeDataStore.edit { it[Keys.THEME_MODE] = mode.name }
+  }
+
+  suspend fun setPalettePreset(preset: PastelPalettePreset) {
+    context.financeDataStore.edit { it[Keys.PALETTE_PRESET] = preset.name }
+  }
+
+  suspend fun setCustomColor(color: CustomPastelColor) {
+    context.financeDataStore.edit {
+      it[Keys.PALETTE_PRESET] = PastelPalettePreset.CUSTOM.name
+      it[Keys.CUSTOM_HUE] = color.hue.coerceIn(0f, 360f)
+      it[Keys.CUSTOM_SATURATION] = color.saturation.coerceIn(0.18f, 0.60f)
+      it[Keys.CUSTOM_LIGHTNESS] = color.lightness.coerceIn(0.55f, 0.85f)
+    }
+  }
+
+  suspend fun setAutoBackupEnabled(enabled: Boolean) {
+    context.financeDataStore.edit { it[Keys.AUTO_BACKUP_ENABLED] = enabled }
+  }
+
+  suspend fun setBiometricLockEnabled(enabled: Boolean) {
+    context.financeDataStore.edit { it[Keys.BIOMETRIC_LOCK_ENABLED] = enabled }
+  }
+
+  suspend fun recordBackupSuccess(timestampMillis: Long) {
+    context.financeDataStore.edit { it[Keys.LAST_BACKUP_MILLIS] = timestampMillis }
+  }
+
+  suspend fun setConnectedAccount(email: String?) {
+    context.financeDataStore.edit {
+      if (email.isNullOrBlank()) {
+        it.remove(Keys.CONNECTED_ACCOUNT_EMAIL)
+      } else {
+        it[Keys.CONNECTED_ACCOUNT_EMAIL] = email.trim()
+      }
+    }
+  }
+
+  suspend fun toggleMonitoredPackage(packageName: String, enabled: Boolean) {
+    context.financeDataStore.edit { prefs ->
+      val current = (prefs[Keys.MONITORED_PACKAGES] ?: DefaultMonitoredApps.defaultEnabledPackages()).toMutableSet()
+      if (enabled) current.add(packageName) else current.remove(packageName)
+      prefs[Keys.MONITORED_PACKAGES] = current
+    }
+  }
+}
