@@ -74,6 +74,20 @@ class FinanceCoreUnitTest {
     assertEquals(9L, infinitePaySale.suggestedCategoryId) // Receitas
     assertEquals("InfinitePay", infinitePaySale.appDisplayName)
 
+    val googleWalletPurchase = BankNotificationParser.parse(
+      packageName = "com.google.android.apps.walletnfcrel",
+      rawTitle = "Google Wallet",
+      rawText = "Compra de R$ 32,50 em Padaria Central",
+      rawBigText = null,
+      receivedAtMillis = 1_700_000_000_000L,
+      monitoredPackages = monitored,
+    )
+    assertNotNull(googleWalletPurchase)
+    assertEquals(3250L, googleWalletPurchase!!.detectedAmountCents)
+    assertEquals(TransactionType.EXPENSE, googleWalletPurchase.detectedType)
+    assertEquals(1L, googleWalletPurchase.suggestedCategoryId) // Alimentacao
+    assertEquals("Google Wallet", googleWalletPurchase.appDisplayName)
+
     val caixaPixIn = BankNotificationParser.parse(
       packageName = "br.com.gabba.Caixa",
       rawTitle = "Pix recebido",

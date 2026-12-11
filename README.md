@@ -23,7 +23,7 @@ você ativar e aprovar — nada é enviado sem a sua ação. Veja a
   notificações dos seus bancos e sugerir o lançamento correspondente. Cada
   sugestão fica pendente para você aprovar ou descartar — nada entra no seu
   controle sozinho. Apps monitorados: Nubank, Banco Inter, Caixa, Caixa Tem,
-  Itaú, Bradesco, Santander, InfinitePay, PicPay e Mercado Pago. A leitura
+  Itaú, Bradesco, Santander, InfinitePay, PicPay, Mercado Pago e Google Wallet. A leitura
   de notificações é um recurso sensível do Android e precisa ser ativada por
   você em Ajustes do app (veja “Permissões” abaixo).
 - **Extração por IA de comprovantes (opcional):** fotografe um cupom fiscal,

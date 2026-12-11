@@ -68,7 +68,7 @@ Se você ativar o acesso a notificações do app:
 
 - o app lê notificações dos seguintes bancos e carteiras, **e somente
   deles**: Nubank, Banco Inter, Caixa, Caixa Tem, Itaú, Bradesco,
-  Santander, InfinitePay, PicPay e Mercado Pago;
+  Santander, InfinitePay, PicPay, Mercado Pago e Google Wallet;
 - o objetivo é **sugerir lançamentos** (valor, estabelecimento e categoria)
   a partir de notificações de compras, Pix e vendas. Cada sugestão fica
   pendente para você **aprovar ou descartar** — nada é registrado

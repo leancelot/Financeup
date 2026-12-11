@@ -171,6 +171,7 @@ object DefaultMonitoredApps {
     MonitoredApp("cl.infinitepay.app", "InfinitePay", true, FinancialAppCategory.WALLETS_AND_TERMINALS),
     MonitoredApp("com.picpay", "PicPay", true, FinancialAppCategory.WALLETS_AND_TERMINALS),
     MonitoredApp("com.mercadopago.wallet", "Mercado Pago", true, FinancialAppCategory.WALLETS_AND_TERMINALS),
+    MonitoredApp("com.google.android.apps.walletnfcrel", "Google Wallet", true, FinancialAppCategory.WALLETS_AND_TERMINALS),
   )
 
   fun defaultEnabledPackages(): Set<String> = catalog.map { it.packageName }.toSet()

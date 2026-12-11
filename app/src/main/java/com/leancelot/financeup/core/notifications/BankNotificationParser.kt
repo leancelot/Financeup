@@ -11,7 +11,8 @@ import java.util.Locale
 
 /**
  * Motor deterministico e testavel de interpretacao de notificacoes bancarias brasileiras
- * (Caixa, Caixa Tem, InfinitePay, Nubank, Inter, Itau, Bradesco, Santander, PicPay, Mercado Pago).
+ * (Caixa, Caixa Tem, InfinitePay, Nubank, Inter, Itau, Bradesco, Santander, PicPay, Mercado Pago,
+ * Google Wallet).
  */
 object BankNotificationParser {
 
