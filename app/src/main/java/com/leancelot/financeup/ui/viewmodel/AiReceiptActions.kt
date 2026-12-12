@@ -109,9 +109,7 @@ class AiReceiptActions(
           dedupKey = "ai-ocr-$now-${extracted.amountCents}",
         )
         when (val res = financeRepo.enqueueNotification(pending)) {
-          is AppResult.Success -> _events.tryEmit(
-            UiEvent.ShowMessage("Comprovante \"${extracted.merchantName}\" adicionado para aprovação!"),
-          )
+          is AppResult.Success -> emitMessage("Comprovante \"${extracted.merchantName}\" adicionado para aprovação!")
           is AppResult.Error -> emitMessage(errorMessage(res.error)))
         }
       } catch (e: CancellationException) {
@@ -155,9 +153,7 @@ class AiReceiptActions(
           },
         )
         when (val res = financeRepo.updatePendingNotification(updated)) {
-          is AppResult.Success -> _events.tryEmit(
-            UiEvent.ShowMessage("Refinado com IA: ${extracted.merchantName} (${extracted.categoryName})"),
-          )
+          is AppResult.Success -> emitMessage("Refinado com IA: ${extracted.merchantName} (${extracted.categoryName})")
           is AppResult.Error -> emitMessage(errorMessage(res.error)))
         }
       } catch (e: CancellationException) {
