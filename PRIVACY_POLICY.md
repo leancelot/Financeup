@@ -41,8 +41,9 @@ Se você conectar sua conta Google e ativar o backup:
 - o app envia um arquivo de backup com seus dados financeiros para a
   **sua conta do Google Drive**, para que você possa restaurar em outro
   aparelho;
-- o backup automático roda a cada 24 horas, quando ativado. Você pode
-  desativá-lo a qualquer momento nos Ajustes do app;
+- o backup automático, quando ativado, envia o arquivo alguns minutos após
+  alterações nos dados e uma vez por dia. Ele só funciona com a conta
+  conectada e pode ser desativado a qualquer momento nos Ajustes do app;
 - o arquivo de backup fica sob o controle da sua conta Google e das
   políticas do Google. Para apagar o backup, apague o arquivo no Google
   Drive e/ou revogue o acesso do app em sua conta Google.
@@ -119,9 +120,9 @@ ao controle financeiro.
   desinstalar o aplicativo.
 - O arquivo de backup no Google Drive permanece na sua conta até você
   apagá-lo no Drive.
-- Para apagar todos os seus dados: desative o backup, apague o arquivo de
-  backup no Google Drive (se houver), revogue o acesso do app na sua conta
-  Google e desinstale o aplicativo.
+- Para apagar todos os seus dados: use "Resetar o app" em Ajustes → Backup
+  e dados (marcando, se quiser, apagar também o backup no Drive), revogue o
+  acesso do app na sua conta Google e desinstale o aplicativo.
 
 ## 7. Segurança
 

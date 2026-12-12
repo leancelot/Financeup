@@ -97,6 +97,9 @@ interface FinanceRepository {
 
   suspend fun createBackupPayload(): AppResult<BackupPayload>
   suspend fun restoreFromBackupPayload(payload: BackupPayload): AppResult<Int>
+
+  /** Apaga todos os dados locais e volta ao seed de instalação nova. */
+  suspend fun resetAllData(): AppResult<Unit>
 }
 
 class RoomFinanceRepository(
@@ -630,4 +633,20 @@ class RoomFinanceRepository(
       validTransactions.size
     }
   }
+
+  override suspend fun resetAllData(): AppResult<Unit> =
+    safeSuspendCall(onErrorLog = { SafeLogger.e("FinanceRepo", "Erro ao resetar dados locais.", it) }) {
+      seedMutex.withLock {
+        atomicDao.resetAllToSeed(
+          defaultCategories = FinanceDatabase.defaultCategories,
+          defaultAccounts = FinanceDatabase.defaultAccounts,
+          categoryDao = categoryDao,
+          accountDao = walletAccountDao,
+          cardDao = creditCardDao,
+          goalDao = savingsGoalDao,
+          transactionDao = transactionDao,
+          pendingDao = pendingDao,
+        )
+      }
+    }
 }

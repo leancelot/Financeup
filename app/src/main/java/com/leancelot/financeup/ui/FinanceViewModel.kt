@@ -12,6 +12,7 @@ import com.leancelot.financeup.core.ai.ExtractedTransactionData
 import com.leancelot.financeup.core.avisos.SystemNotice
 import com.leancelot.financeup.core.avisos.SystemNoticeParser
 import com.leancelot.financeup.core.drive.DriveAuthorizationState
+import com.leancelot.financeup.core.drive.DriveBackupPolicy
 import com.leancelot.financeup.core.drive.DriveBackupScheduler
 import com.leancelot.financeup.core.export.ReportExporter
 import com.leancelot.financeup.core.model.AccountWithBalance
@@ -305,6 +306,7 @@ enum class DriveActionKind {
   CONNECT_ONLY,
   BACKUP_NOW,
   RESTORE_NOW,
+  RESET_DELETE_DRIVE,
 }
 
 sealed interface UiEvent {
@@ -486,6 +488,41 @@ class FinanceViewModel(
     viewModelScope.launch {
       systemNotices.value = systemNoticesRepo.cachedNotices()
       refreshSystemNotices()
+    }
+    observeDataChangesForAutoBackup()
+  }
+
+  /**
+   * Observa os dados financeiros e, a cada mudança real (a primeira
+   * emissão é só a linha de base), marca a alteração e agenda o backup
+   * automático com debounce. O periódico diário cobre o app fechado.
+   */
+  private fun observeDataChangesForAutoBackup() {
+    viewModelScope.launch {
+      var baseline: Int? = null
+      combine(
+        financeRepo.observeAllTransactions(),
+        financeRepo.observeWalletAccounts(),
+        financeRepo.observeCreditCards(),
+        financeRepo.observeSavingsGoals(),
+        financeRepo.observeCategories(),
+      ) { transactions, accounts, cards, goals, categories ->
+        listOf(transactions, accounts, cards, goals, categories).hashCode()
+      }.collect { fingerprint ->
+        val previous = baseline
+        baseline = fingerprint
+        if (previous == null || previous == fingerprint) return@collect
+        val prefs = prefsRepo.getCurrentPreferences()
+        if (prefs.connectedAccountEmail.isNullOrBlank() || !prefs.autoBackupEnabled) {
+          return@collect
+        }
+        val now = System.currentTimeMillis()
+        prefsRepo.recordDataChange(now)
+        DriveBackupScheduler.scheduleDebouncedBackup(
+          appContext,
+          DriveBackupPolicy.debounceDelayMillis(now, now),
+        )
+      }
     }
   }
 
@@ -771,8 +808,13 @@ class FinanceViewModel(
     viewModelScope.launch { preferencesActions.toggleMonitoredApp(packageName, enabled) }
   }
 
-  fun setAutoBackupEnabled(enabled: Boolean) =
+  fun setAutoBackupEnabled(enabled: Boolean) {
+    if (enabled && uiState.value.preferences.connectedAccountEmail.isNullOrBlank()) {
+      emitMessage("Conecte sua conta Google primeiro para ativar o backup automático.")
+      return
+    }
     launchWithMessage { preferencesActions.setAutoBackupEnabled(enabled) }
+  }
 
   fun triggerDriveAction(kind: DriveActionKind, activity: Activity?) {
     if (isDriveBusy.value) return
@@ -837,20 +879,53 @@ class FinanceViewModel(
       }
       when (kind) {
         DriveActionKind.CONNECT_ONLY -> {
-          _events.tryEmit(UiEvent.ShowMessage("Google Drive conectado com sucesso!"))
+          // Conectar já liga o salvamento automático e agenda o diário.
+          prefsRepo.setAutoBackupEnabled(true)
+          DriveBackupScheduler.scheduleDailyBackup(appContext)
+          DriveBackupScheduler.scheduleDebouncedBackup(
+            appContext,
+            DriveBackupPolicy.DEBOUNCE_MILLIS,
+          )
+          _events.tryEmit(
+            UiEvent.ShowMessage(
+              "Conta Google conectada! O backup automático no Drive está ativado.",
+            ),
+          )
         }
         DriveActionKind.BACKUP_NOW -> {
           when (val res = driveRepo.performBackupWithToken(accessToken)) {
             is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Backup enviado para o Google Drive!"))
-            is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
+            is AppResult.Error -> {
+              prefsRepo.recordBackupError(res.error.toUserMessage(appContext))
+              _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
+            }
           }
         }
         DriveActionKind.RESTORE_NOW -> {
-          when (val res = driveRepo.restoreBackupWithToken(accessToken)) {
-            is AppResult.Success -> _events.tryEmit(
-              UiEvent.ShowMessage("Restauração concluída: ${res.data} lançamentos carregados."),
+          if (!saveLocalSafetyCopy()) {
+            _events.tryEmit(
+              UiEvent.ShowMessage(
+                "Não consegui guardar a cópia de segurança local; restauração cancelada.",
+              ),
             )
-            is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
+          } else {
+            when (val res = driveRepo.restoreBackupWithToken(accessToken)) {
+              is AppResult.Success -> _events.tryEmit(
+                UiEvent.ShowMessage("Restauração concluída: ${res.data} lançamentos carregados."),
+              )
+              is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
+            }
+          }
+        }
+        DriveActionKind.RESET_DELETE_DRIVE -> {
+          when (val res = driveRepo.deleteBackupWithToken(accessToken)) {
+            is AppResult.Success -> performLocalReset()
+            is AppResult.Error -> _events.tryEmit(
+              UiEvent.ShowMessage(
+                "Não consegui apagar o backup no Drive; nada foi resetado. " +
+                  res.error.toUserMessage(appContext),
+              ),
+            )
           }
         }
       }
@@ -861,8 +936,69 @@ class FinanceViewModel(
 
   fun disconnectDriveAccount() {
     viewModelScope.launch {
+      DriveBackupScheduler.cancelAllBackups(appContext)
+      prefsRepo.setAutoBackupEnabled(false)
       prefsRepo.setConnectedAccount(null)
-      _events.tryEmit(UiEvent.ShowMessage("Conta desconectada deste aparelho."))
+      _events.tryEmit(
+        UiEvent.ShowMessage(
+          "Conta desconectada deste aparelho. O backup que já está no Drive foi mantido.",
+        ),
+      )
+    }
+  }
+
+  /** Grava os dados atuais num arquivo local antes de restaurar. */
+  private suspend fun saveLocalSafetyCopy(): Boolean {
+    val json = when (val res = driveRepo.localSafetyCopyJson()) {
+      is AppResult.Success -> res.data
+      is AppResult.Error -> return false
+    }
+    return runCatching {
+      val file = java.io.File(appContext.filesDir, "backup-seguranca-antes-restaurar.json")
+      file.writeText(json)
+      true
+    }.getOrDefault(false)
+  }
+
+  /**
+   * Reset do app, chamado só depois da confirmação forte na tela.
+   * Com [deleteDriveBackup], apaga primeiro o arquivo do Drive (com o
+   * fluxo de consentimento se preciso); se isso falhar, nada é apagado.
+   */
+  fun resetApp(deleteDriveBackup: Boolean, activity: Activity?) {
+    if (deleteDriveBackup &&
+      !uiState.value.preferences.connectedAccountEmail.isNullOrBlank()
+    ) {
+      triggerDriveAction(DriveActionKind.RESET_DELETE_DRIVE, activity)
+    } else {
+      viewModelScope.launch {
+        isDriveBusy.value = true
+        try {
+          performLocalReset()
+        } finally {
+          isDriveBusy.value = false
+        }
+      }
+    }
+  }
+
+  /**
+   * Apaga dados e preferências locais e volta ao estado de instalação
+   * nova. Não mexe na permissão de leitura de notificações nem na
+   * sessão da área reservada de avisos.
+   */
+  private suspend fun performLocalReset() {
+    DriveBackupScheduler.cancelAllBackups(appContext)
+    when (val res = financeRepo.resetAllData()) {
+      is AppResult.Success -> {
+        prefsRepo.resetAllPreferences()
+        _events.tryEmit(
+          UiEvent.ShowMessage("App resetado. Começando do zero, como numa instalação nova."),
+        )
+      }
+      is AppResult.Error -> _events.tryEmit(
+        UiEvent.ShowMessage("Não consegui resetar: " + res.error.toUserMessage(appContext)),
+      )
     }
   }
 

@@ -37,6 +37,8 @@ class PreferencesRepository(private val context: Context) {
     val CUSTOM_LIGHTNESS = floatPreferencesKey("custom_lightness")
     val AUTO_BACKUP_ENABLED = booleanPreferencesKey("auto_backup_enabled")
     val LAST_BACKUP_MILLIS = longPreferencesKey("last_backup_millis")
+    val LAST_DATA_CHANGE_MILLIS = longPreferencesKey("last_data_change_millis")
+    val LAST_BACKUP_ERROR = stringPreferencesKey("last_backup_error")
     val CONNECTED_ACCOUNT_EMAIL = stringPreferencesKey("connected_account_email")
     val BIOMETRIC_LOCK_ENABLED = booleanPreferencesKey("biometric_lock_enabled")
     val AGENT_CLOUD_FALLBACK_ENABLED = booleanPreferencesKey("agent_cloud_fallback_enabled")
@@ -69,6 +71,8 @@ class PreferencesRepository(private val context: Context) {
 
       val autoBackup = prefs[Keys.AUTO_BACKUP_ENABLED] ?: true
       val lastBackup = prefs[Keys.LAST_BACKUP_MILLIS]
+      val lastDataChange = prefs[Keys.LAST_DATA_CHANGE_MILLIS]
+      val lastBackupError = prefs[Keys.LAST_BACKUP_ERROR]
       val accountEmail = prefs[Keys.CONNECTED_ACCOUNT_EMAIL]
       val biometricLock = prefs[Keys.BIOMETRIC_LOCK_ENABLED] ?: false
       val agentCloudFallback = prefs[Keys.AGENT_CLOUD_FALLBACK_ENABLED] ?: true
@@ -81,6 +85,8 @@ class PreferencesRepository(private val context: Context) {
         customColor = CustomPastelColor(customHue, customSat, customLight),
         autoBackupEnabled = autoBackup,
         lastBackupMillis = lastBackup,
+        lastDataChangeMillis = lastDataChange,
+        lastBackupError = lastBackupError,
         connectedAccountEmail = accountEmail,
         biometricLockEnabled = biometricLock,
         agentCloudFallbackEnabled = agentCloudFallback,
@@ -121,7 +127,24 @@ class PreferencesRepository(private val context: Context) {
   }
 
   suspend fun recordBackupSuccess(timestampMillis: Long) {
-    context.financeDataStore.edit { it[Keys.LAST_BACKUP_MILLIS] = timestampMillis }
+    context.financeDataStore.edit {
+      it[Keys.LAST_BACKUP_MILLIS] = timestampMillis
+      it.remove(Keys.LAST_BACKUP_ERROR)
+    }
+  }
+
+  suspend fun recordBackupError(message: String) {
+    context.financeDataStore.edit { it[Keys.LAST_BACKUP_ERROR] = message }
+  }
+
+  /** Marca que os dados mudaram (alimenta o debounce do backup automático). */
+  suspend fun recordDataChange(timestampMillis: Long) {
+    context.financeDataStore.edit { it[Keys.LAST_DATA_CHANGE_MILLIS] = timestampMillis }
+  }
+
+  /** Volta todas as preferências locais ao estado de instalação nova. */
+  suspend fun resetAllPreferences() {
+    context.financeDataStore.edit { it.clear() }
   }
 
   suspend fun setConnectedAccount(email: String?) {

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -78,11 +79,15 @@ fun SettingsScreen(
   onOpenNotifications: () -> Unit = {},
   onToggleAgentCloudFallback: (Boolean) -> Unit = {},
   onRefreshSystemNotices: () -> Unit = {},
+  onResetApp: (Boolean) -> Unit = {},
   contentBottomPadding: Dp = 110.dp,
   modifier: Modifier = Modifier,
 ) {
   val prefs = state.preferences
   var showRestoreConfirm by remember { mutableStateOf(false) }
+  var resetStep by remember { mutableStateOf(0) }
+  var resetDeleteDrive by remember { mutableStateOf(false) }
+  var resetTyped by remember { mutableStateOf("") }
   var showAdminNotices by remember { mutableStateOf(false) }
   var searchQuery by remember { mutableStateOf("") }
   var expandedSectionIds by remember {
@@ -270,6 +275,11 @@ fun SettingsScreen(
               onBackupNow = onBackupNow,
               onRequestRestore = { showRestoreConfirm = true },
               onDisconnectDrive = onDisconnectDrive,
+              onRequestReset = {
+                resetDeleteDrive = false
+                resetTyped = ""
+                resetStep = 1
+              },
             )
             SECTION_ABOUT -> AboutSettingsCard(
               onOpenAdminNotices = { showAdminNotices = true },
@@ -294,7 +304,7 @@ fun SettingsScreen(
       shape = RoundedCornerShape(14.dp),
       title = { Text("Restaurar backup do Drive?") },
       text = {
-        Text("Os dados locais serão substituídos pela cópia salva no seu Google Drive. Caso o arquivo esteja inválido, nada será apagado.")
+        Text("Os dados locais serão substituídos pela cópia salva no seu Google Drive. Antes, o app guarda uma cópia de segurança dos dados atuais neste aparelho. Caso o arquivo esteja inválido, nada será apagado.")
       },
       confirmButton = {
         TextButton(
@@ -308,6 +318,110 @@ fun SettingsScreen(
       },
       dismissButton = {
         TextButton(onClick = { showRestoreConfirm = false }) {
+          Text("Cancelar")
+        }
+      },
+    )
+  }
+
+  if (resetStep == 1) {
+    AlertDialog(
+      onDismissRequest = { resetStep = 0 },
+      shape = RoundedCornerShape(14.dp),
+      title = { Text("Resetar o FinanceUp?") },
+      text = {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+          Text(
+            "Isso apaga deste aparelho: lançamentos, contas, cartões, metas, " +
+              "categorias, fila de aprovação e ajustes locais (tema, biometria, " +
+              "bancos monitorados e a conexão com o Google). O app volta ao " +
+              "estado de instalação nova. Essa ação não tem desfazer.",
+          )
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(
+              checked = resetDeleteDrive,
+              onCheckedChange = { resetDeleteDrive = it },
+              enabled = !prefs.connectedAccountEmail.isNullOrBlank(),
+              modifier = Modifier.testTag("reset_delete_drive_checkbox"),
+            )
+            Text(
+              if (prefs.connectedAccountEmail.isNullOrBlank()) {
+                "Apagar também o backup no Drive (nenhuma conta conectada)"
+              } else {
+                "Apagar também o backup no Google Drive"
+              },
+              style = MaterialTheme.typography.bodyMedium,
+            )
+          }
+          Text(
+            "Sem marcar, o backup que já está no Drive é mantido e você pode " +
+              "restaurar depois.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
+      },
+      confirmButton = {
+        TextButton(
+          onClick = { resetStep = 2 },
+          modifier = Modifier.testTag("reset_continue_button"),
+        ) {
+          Text("Continuar", color = MaterialTheme.colorScheme.error)
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { resetStep = 0 }) {
+          Text("Cancelar")
+        }
+      },
+    )
+  }
+
+  if (resetStep == 2) {
+    val confirmationValid =
+      com.leancelot.financeup.core.drive.DriveBackupPolicy
+        .isResetConfirmationValid(resetTyped)
+    AlertDialog(
+      onDismissRequest = { resetStep = 0 },
+      shape = RoundedCornerShape(14.dp),
+      title = { Text("Confirmação final") },
+      text = {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+          Text(
+            "Para confirmar, digite RESETAR abaixo." +
+              if (resetDeleteDrive) {
+                " O backup no Google Drive também será apagado."
+              } else {
+                ""
+              },
+          )
+          OutlinedTextField(
+            value = resetTyped,
+            onValueChange = { resetTyped = it },
+            singleLine = true,
+            label = { Text("Digite RESETAR") },
+            modifier = Modifier
+              .fillMaxWidth()
+              .testTag("reset_confirmation_input"),
+          )
+        }
+      },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            val deleteDrive = resetDeleteDrive
+            resetStep = 0
+            resetTyped = ""
+            onResetApp(deleteDrive)
+          },
+          enabled = confirmationValid,
+          modifier = Modifier.testTag("reset_confirm_button"),
+        ) {
+          Text("Resetar agora", color = MaterialTheme.colorScheme.error)
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { resetStep = 0 }) {
           Text("Cancelar")
         }
       },
@@ -459,7 +573,8 @@ private fun settingsSections(includeDeveloper: Boolean): List<SettingsSectionSpe
       subtitle = "Cópia dos seus dados no Google Drive",
       keywords = listOf(
         "backup", "drive", "google drive", "restaurar", "dados",
-        "backup automático", "conectar", "desconectar",
+        "backup automático", "conectar", "desconectar", "conta google",
+        "resetar", "apagar tudo", "começar do zero",
       ),
     ),
     SettingsSectionSpec(

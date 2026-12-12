@@ -43,9 +43,9 @@ class PreferencesActions(
     prefsRepo.setAutoBackupEnabled(enabled)
     onAutoBackupChanged(enabled)
     return if (enabled) {
-      "Backup automático diário ativado."
+      "Backup automático ativado: envia após alterações e uma vez por dia."
     } else {
-      "Backup automático diário desativado."
+      "Backup automático desativado."
     }
   }
 }

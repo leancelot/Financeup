@@ -117,6 +117,8 @@ class ViewModelActionsTest {
       AppResult.Error(AppError.Unknown)
     override suspend fun restoreFromBackupPayload(payload: BackupPayload): AppResult<Int> =
       AppResult.Success(0)
+
+    override suspend fun resetAllData(): AppResult<Unit> = AppResult.Success(Unit)
   }
 
   private fun pending(id: Long = 7L) = PendingNotification(

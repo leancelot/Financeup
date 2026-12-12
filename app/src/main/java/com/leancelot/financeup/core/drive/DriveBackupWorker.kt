@@ -5,6 +5,8 @@ import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -23,12 +25,24 @@ class DriveBackupWorker(
   override suspend fun doWork(): Result {
     val container = (applicationContext as? FinanceUpApp)?.container ?: return Result.success()
     val prefs = container.preferencesRepository.getCurrentPreferences()
-    if (!prefs.autoBackupEnabled) return Result.success()
+    // Sem conta conectada ou toggle desligado, nada é enviado.
+    if (prefs.connectedAccountEmail.isNullOrBlank() || !prefs.autoBackupEnabled) {
+      return Result.success()
+    }
+    // Sem mudança pendente, não reenvia o mesmo backup.
+    if (!DriveBackupPolicy.hasPendingChanges(prefs.lastBackupMillis, prefs.lastDataChangeMillis) &&
+      prefs.lastBackupMillis != null
+    ) {
+      return Result.success()
+    }
 
     return when (val result = container.driveBackupRepository.performSilentAutoBackup()) {
       is AppResult.Success -> Result.success()
       is AppResult.Error -> {
         SafeLogger.w("DriveBackupWorker", "Backup automatico adiado/falhou: ${result.error}")
+        container.preferencesRepository.recordBackupError(
+          "O backup automático falhou. Verifique a conexão e tente de novo.",
+        )
         when (result.error) {
           AppError.NetworkUnavailable, AppError.RateLimited -> {
             if (runAttemptCount < 3) Result.retry() else Result.failure()
@@ -46,6 +60,7 @@ class DriveBackupWorker(
 
 object DriveBackupScheduler {
   private const val DAILY_BACKUP_WORK = "financeup_daily_drive_backup"
+  private const val DEBOUNCED_BACKUP_WORK = "financeup_debounced_drive_backup"
 
   private fun safeWorkManager(context: Context): WorkManager? {
     return runCatching {
@@ -83,5 +98,33 @@ object DriveBackupScheduler {
   fun cancelDailyBackup(context: Context) {
     val wm = safeWorkManager(context) ?: return
     wm.cancelUniqueWork(DAILY_BACKUP_WORK)
+  }
+
+  /**
+   * Agenda o envio após a janela de debounce. Cada nova alteração
+   * substitui o agendamento anterior (REPLACE), agrupando mudanças
+   * seguidas num envio só.
+   */
+  fun scheduleDebouncedBackup(context: Context, delayMillis: Long) {
+    val wm = safeWorkManager(context) ?: return
+    val constraints = Constraints.Builder()
+      .setRequiredNetworkType(NetworkType.CONNECTED)
+      .build()
+    val request = OneTimeWorkRequestBuilder<DriveBackupWorker>()
+      .setConstraints(constraints)
+      .setInitialDelay(delayMillis.coerceAtLeast(0L), TimeUnit.MILLISECONDS)
+      .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.MINUTES)
+      .build()
+    wm.enqueueUniqueWork(
+      DEBOUNCED_BACKUP_WORK,
+      ExistingWorkPolicy.REPLACE,
+      request,
+    )
+  }
+
+  fun cancelAllBackups(context: Context) {
+    val wm = safeWorkManager(context) ?: return
+    wm.cancelUniqueWork(DAILY_BACKUP_WORK)
+    wm.cancelUniqueWork(DEBOUNCED_BACKUP_WORK)
   }
 }

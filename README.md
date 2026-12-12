@@ -30,9 +30,13 @@ você ativar e aprovar — nada é enviado sem a sua ação. Veja a
   comprovante Pix/cartão ou cole o texto de uma notificação e o app usa o
   Firebase AI Logic (Gemini) para extrair estabelecimento, valor, data,
   parcelas e categoria. Só acontece quando você usa esse recurso.
-- **Backup no Google Drive (opcional):** backup automático a cada 24h (quando
-  ativado) e restauração do arquivo de backup. Desativar o backup não apaga
-  os dados locais.
+- **Backup no Google Drive (opcional):** ao conectar sua conta Google, o
+  salvamento automático envia o backup alguns minutos após alterações e uma
+  vez por dia (dá para desligar nos Ajustes). Restauração guarda antes uma
+  cópia local de segurança. Desconectar ou desativar não apaga os dados
+  locais nem o arquivo que já está no Drive.
+- **Resetar o app:** em Ajustes → Backup e dados, com confirmação em duas
+  etapas; opcionalmente apaga também o backup no Drive.
 - **Exportação:** relatório mensal em CSV.
 - **Segurança:** trava por biometria (opcional) e dados locais sem
   sincronização com servidor próprio.
@@ -140,8 +144,9 @@ Android 13+ (para os lembretes) — negar não impede o uso do app.
 - Os dados (transações, categorias, contas, cartões e metas) ficam no banco
   local Room, no aparelho, e não são enviados a nenhum servidor do app.
 - O backup no Google Drive só acontece se você conectar sua conta Google e
-  mantiver o backup automático ativado. O arquivo de backup fica na sua
-  conta do Google Drive.
+  mantiver o backup automático ativado (ele liga ao conectar e pode ser
+  desligado). O arquivo de backup fica na sua conta do Google Drive e só é
+  apagado se você pedir no reset ou apagar direto no Drive.
 - A extração por IA envia a imagem ou o texto do comprovante ao Google
   (Firebase AI Logic / Gemini) somente quando você usa esse recurso, para
   devolver os dados extraídos. Veja a Política de Privacidade.

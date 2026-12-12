@@ -758,6 +758,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onOpenNotifications = openNotifications,
                     onToggleAgentCloudFallback = viewModel::setAgentCloudFallbackEnabled,
                     onRefreshSystemNotices = viewModel::refreshSystemNotices,
+                    onResetApp = { deleteDrive -> viewModel.resetApp(deleteDrive, activity) },
                     contentBottomPadding = contentBottomPadding,
                   )
                 }
@@ -795,6 +796,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onOpenNotifications = openNotifications,
                     onToggleAgentCloudFallback = viewModel::setAgentCloudFallbackEnabled,
                     onRefreshSystemNotices = viewModel::refreshSystemNotices,
+                    onResetApp = { deleteDrive -> viewModel.resetApp(deleteDrive, activity) },
                     contentBottomPadding = contentBottomPadding,
                   )
                 }

@@ -3,6 +3,7 @@ package com.leancelot.financeup.core.drive
 import com.squareup.moshi.JsonClass
 import okhttp3.MultipartBody
 import okhttp3.ResponseBody
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.Multipart
@@ -50,6 +51,12 @@ interface DriveApiService {
     @Part metadata: MultipartBody.Part,
     @Part media: MultipartBody.Part,
   ): DriveFileItem
+
+  @DELETE("drive/v3/files/{fileId}")
+  suspend fun deleteBackupFile(
+    @Header("Authorization") bearerToken: String,
+    @Path("fileId") fileId: String,
+  )
 
   @GET("drive/v3/files/{fileId}?alt=media")
   suspend fun downloadBackupFile(

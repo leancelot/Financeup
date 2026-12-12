@@ -154,6 +154,8 @@ data class UserPreferences(
   val customColor: CustomPastelColor = CustomPastelColor(),
   val autoBackupEnabled: Boolean = true,
   val lastBackupMillis: Long? = null,
+  val lastDataChangeMillis: Long? = null,
+  val lastBackupError: String? = null,
   val connectedAccountEmail: String? = null,
   val biometricLockEnabled: Boolean = false,
   val agentCloudFallbackEnabled: Boolean = true,

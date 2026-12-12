@@ -86,6 +86,39 @@ class DriveBackupRepository(
     }
   }
 
+  /**
+   * JSON dos dados atuais, para gravar uma cópia local de segurança antes
+   * de restaurar (se algo der errado, os dados de antes não se perdem).
+   */
+  suspend fun localSafetyCopyJson(): AppResult<String> {
+    val payloadResult = financeRepository.createBackupPayload()
+    if (payloadResult is AppResult.Error) return payloadResult
+    return try {
+      AppResult.Success(backupAdapter.toJson((payloadResult as AppResult.Success).data))
+    } catch (t: Throwable) {
+      SafeLogger.e("DriveBackupRepo", "Falha ao serializar copia de seguranca.", t)
+      AppResult.Error(AppError.Unknown)
+    }
+  }
+
+  /**
+   * Apaga o arquivo de backup do Drive do usuário. Só é chamado no reset
+   * quando a pessoa marca explicitamente essa opção.
+   */
+  suspend fun deleteBackupWithToken(accessToken: String): AppResult<Unit> {
+    val bearer = "Bearer $accessToken"
+    return safeSuspendCall(
+      onErrorLog = { SafeLogger.w("DriveBackupRepo", "Falha ao apagar backup do Drive.", it) },
+    ) {
+      withContext(Dispatchers.IO) {
+        val existing = driveApi.findBackupFiles(bearer).files.firstOrNull()
+        if (existing != null) {
+          driveApi.deleteBackupFile(bearer, existing.id)
+        }
+      }
+    }
+  }
+
   suspend fun restoreBackupWithToken(accessToken: String): AppResult<Int> {
     val bearer = "Bearer $accessToken"
     val downloadResult = safeSuspendCall(
