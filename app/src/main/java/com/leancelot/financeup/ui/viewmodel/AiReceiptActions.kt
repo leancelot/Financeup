@@ -50,7 +50,7 @@ class AiReceiptActions(
         val bitmap = TransactionAiExtractor.decodeReceiptBitmap(appContext, uri)
         val extracted = aiExtractor.extractFromReceiptBitmap(bitmap, categories)
         onExtracted(extracted)
-        emitMessage("Dados extraídos: ${extracted.merchantName}"))
+        emitMessage("Dados extraídos: ${extracted.merchantName}")
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
@@ -75,7 +75,7 @@ class AiReceiptActions(
       try {
         val extracted = aiExtractor.extractFromText(rawText, sourceHint = null, categories = categories)
         onExtracted(extracted)
-        emitMessage("Dados extraídos: ${extracted.merchantName}"))
+        emitMessage("Dados extraídos: ${extracted.merchantName}")
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
@@ -110,14 +110,14 @@ class AiReceiptActions(
         )
         when (val res = financeRepo.enqueueNotification(pending)) {
           is AppResult.Success -> emitMessage("Comprovante \"${extracted.merchantName}\" adicionado para aprovação!")
-          is AppResult.Error -> emitMessage(errorMessage(res.error)))
+          is AppResult.Error -> emitMessage(errorMessage(res.error))
         }
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
         val msg = formatAiErrorMessage(e)
         aiErrorMessage.value = msg
-        emitMessage(msg))
+        emitMessage(msg)
       } finally {
         isAiBusy.value = false
         aiStatusMessage.value = null
@@ -154,14 +154,14 @@ class AiReceiptActions(
         )
         when (val res = financeRepo.updatePendingNotification(updated)) {
           is AppResult.Success -> emitMessage("Refinado com IA: ${extracted.merchantName} (${extracted.categoryName})")
-          is AppResult.Error -> emitMessage(errorMessage(res.error)))
+          is AppResult.Error -> emitMessage(errorMessage(res.error))
         }
       } catch (e: CancellationException) {
         throw e
       } catch (e: Exception) {
         val msg = formatAiErrorMessage(e)
         aiErrorMessage.value = msg
-        emitMessage(msg))
+        emitMessage(msg)
       } finally {
         refiningPendingId.value = null
       }
