@@ -41,6 +41,8 @@ class PreferencesRepository(private val context: Context) {
     val BIOMETRIC_LOCK_ENABLED = booleanPreferencesKey("biometric_lock_enabled")
     val AGENT_CLOUD_FALLBACK_ENABLED = booleanPreferencesKey("agent_cloud_fallback_enabled")
     val MONITORED_PACKAGES = stringSetPreferencesKey("monitored_packages")
+    val SYSTEM_NOTICES_CACHE = stringPreferencesKey("system_notices_cache")
+    val SYSTEM_NOTICES_LAST_SEEN = longPreferencesKey("system_notices_last_seen_millis")
   }
 
   val userPreferences: Flow<UserPreferences> = context.financeDataStore.data
@@ -71,6 +73,7 @@ class PreferencesRepository(private val context: Context) {
       val biometricLock = prefs[Keys.BIOMETRIC_LOCK_ENABLED] ?: false
       val agentCloudFallback = prefs[Keys.AGENT_CLOUD_FALLBACK_ENABLED] ?: true
       val monitored = prefs[Keys.MONITORED_PACKAGES] ?: DefaultMonitoredApps.defaultEnabledPackages()
+      val noticesLastSeen = prefs[Keys.SYSTEM_NOTICES_LAST_SEEN] ?: 0L
 
       UserPreferences(
         themeMode = themeMode,
@@ -81,6 +84,7 @@ class PreferencesRepository(private val context: Context) {
         connectedAccountEmail = accountEmail,
         biometricLockEnabled = biometricLock,
         agentCloudFallbackEnabled = agentCloudFallback,
+        systemNoticesLastSeenMillis = noticesLastSeen,
         monitoredPackages = monitored,
       )
     }
@@ -127,6 +131,22 @@ class PreferencesRepository(private val context: Context) {
       } else {
         it[Keys.CONNECTED_ACCOUNT_EMAIL] = email.trim()
       }
+    }
+  }
+
+  suspend fun getSystemNoticesCache(): String? =
+    runCatching {
+      context.financeDataStore.data.first()[Keys.SYSTEM_NOTICES_CACHE]
+    }.getOrNull()
+
+  suspend fun setSystemNoticesCache(cache: String) {
+    context.financeDataStore.edit { it[Keys.SYSTEM_NOTICES_CACHE] = cache }
+  }
+
+  suspend fun setSystemNoticesLastSeenMillis(millis: Long) {
+    context.financeDataStore.edit { prefs ->
+      val current = prefs[Keys.SYSTEM_NOTICES_LAST_SEEN] ?: 0L
+      if (millis > current) prefs[Keys.SYSTEM_NOTICES_LAST_SEEN] = millis
     }
   }
 

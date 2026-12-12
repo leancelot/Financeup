@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.leancelot.financeup.core.agent.AgentAction
+import com.leancelot.financeup.core.agent.AgentConfirmation
 import com.leancelot.financeup.core.agent.AgentContext
 import com.leancelot.financeup.core.agent.AgentLastQuery
 import com.leancelot.financeup.core.agent.AgentPeriod
@@ -263,27 +264,23 @@ fun AgentChatSheet(
       messages.add(AgentChatMessage.Agent("Cancelado — nada foi lançado."))
       return
     }
-    val categoryId = state.categories.firstOrNull { it.name == message.categoryName }?.id
-      ?: state.categories.firstOrNull { it.name == "Outros" }?.id
-      ?: state.categories.firstOrNull()?.id
-    if (categoryId == null) {
+    val transaction = AgentConfirmation.buildTransaction(
+      confirmed = true,
+      isIncome = message.isIncome,
+      amountCents = message.amountCents,
+      categoryName = message.categoryName,
+      title = message.title,
+      dateMillis = message.dateMillis,
+      categories = state.categories,
+      accounts = state.accounts,
+    )
+    if (transaction == null) {
       messages.add(
         AgentChatMessage.Agent("Não encontrei uma categoria para lançar. Tente pelo formulário."),
       )
       return
     }
-    onSaveTransaction(
-      Transaction(
-        title = message.title,
-        amountCents = message.amountCents,
-        type = if (message.isIncome) TransactionType.INCOME else TransactionType.EXPENSE,
-        categoryId = categoryId,
-        accountId = state.accounts.firstOrNull()?.id,
-        dateMillis = message.dateMillis ?: System.currentTimeMillis(),
-        isPaid = true,
-        notes = "Lançado pelo assistente",
-      ),
-    )
+    onSaveTransaction(transaction)
     val label = if (message.isIncome) "Receita" else "Despesa"
     messages.add(
       AgentChatMessage.Agent(

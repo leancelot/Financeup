@@ -2,6 +2,7 @@ package com.leancelot.financeup.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,6 +67,7 @@ fun ReferenceHeader(
   onOpenNotifications: () -> Unit,
   modifier: Modifier = Modifier,
   onOpenAgent: (() -> Unit)? = null,
+  hasUnreadSystemNotices: Boolean = false,
 ) {
   val atmosphere = LocalFinanceAtmosphere.current
   Row(
@@ -127,7 +129,7 @@ fun ReferenceHeader(
           )
           .clip(CircleShape)
           .background(atmosphere.cardSurface)
-          .clickable { onOpenAgent() }
+          .clickable(role = Role.Button) { onOpenAgent() }
           .testTag("home_agent_button"),
         contentAlignment = Alignment.Center,
       ) {
@@ -141,13 +143,18 @@ fun ReferenceHeader(
     }
     BadgedBox(
       badge = {
-        if (pendingCount > 0) {
-          Badge(
+        when {
+          pendingCount > 0 -> Badge(
             containerColor = atmosphere.danger,
             contentColor = MaterialTheme.colorScheme.onError,
           ) {
             Text(pendingCount.toString())
           }
+          // Ponto simples: aviso novo do sistema ainda não visto.
+          hasUnreadSystemNotices -> Badge(
+            containerColor = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.testTag("home_notifications_unread_dot"),
+          )
         }
       },
     ) {
@@ -163,7 +170,7 @@ fun ReferenceHeader(
           )
           .clip(CircleShape)
           .background(atmosphere.cardSurface)
-          .clickable { onOpenNotifications() }
+          .clickable(role = Role.Button) { onOpenNotifications() }
           .testTag("home_notifications_button"),
         contentAlignment = Alignment.Center,
       ) {
@@ -184,6 +191,7 @@ fun HomeHeader(
   onOpenNotifications: () -> Unit,
   modifier: Modifier = Modifier,
   onOpenAgent: (() -> Unit)? = null,
+  hasUnreadSystemNotices: Boolean = false,
 ) {
   ReferenceHeader(
     title = "Visão geral",
@@ -191,6 +199,7 @@ fun HomeHeader(
     onOpenNotifications = onOpenNotifications,
     modifier = modifier,
     onOpenAgent = onOpenAgent,
+    hasUnreadSystemNotices = hasUnreadSystemNotices,
   )
 }
 

@@ -17,7 +17,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     SavingsGoalEntity::class,
   ],
   version = 2,
-  exportSchema = false,
+  exportSchema = true,
 )
 abstract class FinanceDatabase : RoomDatabase() {
   abstract fun categoryDao(): CategoryDao

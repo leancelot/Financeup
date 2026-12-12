@@ -3,6 +3,7 @@ package com.leancelot.financeup.di
 import android.content.Context
 import com.leancelot.financeup.BuildConfig
 import com.leancelot.financeup.core.ai.TransactionAiExtractor
+import com.leancelot.financeup.core.avisos.SystemNoticesRepository
 import com.leancelot.financeup.core.database.FinanceDatabase
 import com.leancelot.financeup.core.datastore.PreferencesRepository
 import com.leancelot.financeup.core.drive.DriveApiService
@@ -90,5 +91,9 @@ class AppContainer(context: Context) {
 
   val transactionAiExtractor: TransactionAiExtractor by lazy {
     TransactionAiExtractor()
+  }
+
+  val systemNoticesRepository: SystemNoticesRepository by lazy {
+    SystemNoticesRepository(preferencesRepository)
   }
 }

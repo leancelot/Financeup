@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
@@ -40,6 +41,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.leancelot.financeup.core.avisos.SystemNotice
 import com.leancelot.financeup.core.model.PendingNotification
 import com.leancelot.financeup.core.model.TransactionType
 import com.leancelot.financeup.core.util.CurrencyFormatter
@@ -55,8 +57,9 @@ import kotlin.math.roundToInt
 /**
  * Central de notificações aberta pelo sino: despesas e receitas detectadas
  * nas notificações dos bancos aguardando aprovação/rejeição (mesma fila da
- * aba Aprovar da Carteira) e mensagens do app derivadas dos dados reais
- * (alertas de orçamento e vencimentos em aberto).
+ * aba Aprovar da Carteira), avisos do sistema publicados pelo desenvolvedor
+ * e mensagens do app derivadas dos dados reais (alertas de orçamento e
+ * vencimentos em aberto).
  */
 @Composable
 fun NotificationsScreen(
@@ -83,7 +86,7 @@ fun NotificationsScreen(
     item {
       NotificationsHeader(
         pendingCount = state.pendingCount,
-        alertCount = alerts.size,
+        alertCount = alerts.size + state.systemNotices.size,
         onBack = onBack,
       )
     }
@@ -120,18 +123,26 @@ fun NotificationsScreen(
     item {
       SectionTitle(
         title = "Mensagens do app",
-        count = alerts.size,
+        count = alerts.size + state.systemNotices.size,
         modifier = Modifier.testTag("notifications_messages_section"),
       )
     }
 
+    if (state.systemNotices.isNotEmpty()) {
+      item {
+        SystemNoticesCard(notices = state.systemNotices)
+      }
+    }
+
     item {
       if (alerts.isEmpty()) {
-        EmptyNotificationsCard(
-          icon = Icons.Rounded.CheckCircle,
-          title = "Nenhuma mensagem no momento.",
-          subtitle = "Alertas de orçamento e vencimentos próximos aparecem aqui.",
-        )
+        if (state.systemNotices.isEmpty()) {
+          EmptyNotificationsCard(
+            icon = Icons.Rounded.CheckCircle,
+            title = "Nenhuma mensagem no momento.",
+            subtitle = "Avisos do FinanceUp, alertas de orçamento e vencimentos próximos aparecem aqui.",
+          )
+        }
       } else {
         AppAlertsCard(alerts = alerts)
       }
@@ -475,6 +486,65 @@ private fun AppAlertsCard(alerts: List<AppAlert>) {
               maxLines = 2,
               overflow = TextOverflow.Ellipsis,
             )
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun SystemNoticesCard(notices: List<SystemNotice>) {
+  val atmosphere = LocalFinanceAtmosphere.current
+  FinanceCard(
+    modifier = Modifier
+      .fillMaxWidth()
+      .testTag("notifications_system_notices_card"),
+    shape = RoundedCornerShape(32.dp),
+  ) {
+    Column(
+      modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),
+    ) {
+      notices.forEachIndexed { index, notice ->
+        if (index > 0) {
+          HorizontalDivider(thickness = 0.75.dp, color = atmosphere.divider)
+        }
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp)
+            .testTag("notif_system_${notice.id}"),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+          IconDisc(
+            icon = Icons.Rounded.Campaign,
+            tint = MaterialTheme.colorScheme.primary,
+            container = atmosphere.accentSoft,
+          )
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = "Aviso do FinanceUp",
+              style = MaterialTheme.typography.labelMedium,
+              color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+              text = notice.title,
+              style = MaterialTheme.typography.titleSmall,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+              text = notice.message,
+              style = MaterialTheme.typography.bodySmall,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (notice.dateMillis > 0L) {
+              Text(
+                text = DateUtils.formatShortDate(notice.dateMillis),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
           }
         }
       }
