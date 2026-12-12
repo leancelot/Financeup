@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.SettingsBrightness
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -287,7 +288,48 @@ fun BackupSettingsCard(
 ) {
   val atmosphere = LocalFinanceAtmosphere.current
   var expanded by remember { mutableStateOf(false) }
+  var showManualBackupConfirm by remember { mutableStateOf(false) }
   val connected = !prefs.connectedAccountEmail.isNullOrBlank()
+  // Pós-reset aguardando restauração: backup manual só com confirmação,
+  // pois substituiria o backup bom do Drive pelos dados atuais (vazios).
+  val requestBackupNow: () -> Unit = {
+    if (com.leancelot.financeup.core.drive.DriveBackupPolicy
+        .requiresManualBackupConfirmation(prefs.awaitingRestore)
+    ) {
+      showManualBackupConfirm = true
+    } else {
+      onBackupNow()
+    }
+  }
+
+  if (showManualBackupConfirm) {
+    AlertDialog(
+      onDismissRequest = { showManualBackupConfirm = false },
+      title = { Text("Substituir o backup do Drive?") },
+      text = {
+        Text(
+          "O app foi resetado e ainda não foi restaurado. Fazer backup " +
+            "agora substitui o backup que está no Google Drive pelos " +
+            "dados atuais deste aparelho. Se quer recuperar seus dados, " +
+            "use Restaurar primeiro.",
+        )
+      },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            showManualBackupConfirm = false
+            onBackupNow()
+          },
+          modifier = Modifier.testTag("manual_backup_confirm_button"),
+        ) { Text("Substituir backup") }
+      },
+      dismissButton = {
+        TextButton(onClick = { showManualBackupConfirm = false }) {
+          Text("Cancelar")
+        }
+      },
+    )
+  }
 
   FinanceCard(modifier = modifier.fillMaxWidth()) {
     Column(modifier = Modifier.padding(16.dp)) {
@@ -368,7 +410,7 @@ fun BackupSettingsCard(
                 modifier = Modifier.weight(1f),
               )
               TextButton(
-                onClick = onBackupNow,
+                onClick = requestBackupNow,
                 enabled = !isDriveBusy,
                 modifier = Modifier.testTag("backup_retry_button"),
               ) {
@@ -391,10 +433,14 @@ fun BackupSettingsCard(
                 color = MaterialTheme.colorScheme.onSurface,
               )
               Text(
-                if (connected) {
-                  "Salva sozinho alguns minutos após alterações e uma vez por dia"
-                } else {
-                  "Conecte sua conta Google para ativar"
+                when {
+                  prefs.awaitingRestore ->
+                    "App resetado: restaure seu backup ou ligue manualmente " +
+                      "para começar a salvar. Nada é enviado automaticamente " +
+                      "para não sobrescrever o backup do Drive."
+                  connected ->
+                    "Salva sozinho alguns minutos após alterações e uma vez por dia"
+                  else -> "Conecte sua conta Google para ativar"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -430,7 +476,7 @@ fun BackupSettingsCard(
               text = "Fazer backup agora",
               icon = Icons.Rounded.CloudUpload,
               enabled = !isDriveBusy,
-              onClick = onBackupNow,
+              onClick = requestBackupNow,
               modifier = Modifier
                 .weight(1f)
                 .testTag("backup_now_button"),

@@ -40,6 +40,9 @@ class PreferencesActions(
     prefsRepo.toggleMonitoredPackage(packageName, enabled)
 
   suspend fun setAutoBackupEnabled(enabled: Boolean): String {
+    // Ligar manualmente é o consentimento explícito que destrava o
+    // estado pós-reset "aguardando restauração".
+    if (enabled) prefsRepo.setAwaitingRestore(false)
     prefsRepo.setAutoBackupEnabled(enabled)
     onAutoBackupChanged(enabled)
     return if (enabled) {

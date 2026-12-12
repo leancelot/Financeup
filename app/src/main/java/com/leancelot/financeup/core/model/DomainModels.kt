@@ -156,6 +156,8 @@ data class UserPreferences(
   val lastBackupMillis: Long? = null,
   val lastDataChangeMillis: Long? = null,
   val lastBackupError: String? = null,
+  /** Pós-reset: automático travado até restaurar ou ligar manualmente. */
+  val awaitingRestore: Boolean = false,
   val connectedAccountEmail: String? = null,
   val biometricLockEnabled: Boolean = false,
   val agentCloudFallbackEnabled: Boolean = true,

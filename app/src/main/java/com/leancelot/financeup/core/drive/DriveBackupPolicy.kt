@@ -30,7 +30,11 @@ object DriveBackupPolicy {
     lastBackupMillis: Long?,
     lastDataChangeMillis: Long?,
     nowMillis: Long,
+    awaitingRestore: Boolean = false,
   ): Boolean {
+    // Pós-reset aguardando restauração: nunca enviar automaticamente,
+    // para não sobrescrever o backup bom do Drive com o banco vazio.
+    if (awaitingRestore) return false
     if (!connected || !autoBackupEnabled) return false
     val lastChange = lastDataChangeMillis ?: return false
     if (lastBackupMillis != null && lastChange <= lastBackupMillis) return false
@@ -57,6 +61,18 @@ object DriveBackupPolicy {
   fun lastBackupLabel(lastBackupMillis: Long?): String =
     lastBackupMillis?.let { "Último backup: ${DateUtils.formatDateTime(it)}" }
       ?: "Nenhum backup enviado ainda."
+
+  /**
+   * Conectar a conta pode ligar o automático sozinho?
+   * Não enquanto aguarda restauração pós-reset: conectar é neutro e
+   * nada é agendado até restaurar ou o usuário ligar o toggle.
+   */
+  fun shouldEnableAutoBackupOnConnect(awaitingRestore: Boolean): Boolean =
+    !awaitingRestore
+
+  /** Backup manual enquanto aguarda restauração exige confirmação. */
+  fun requiresManualBackupConfirmation(awaitingRestore: Boolean): Boolean =
+    awaitingRestore
 
   /** A confirmação digitada do reset está correta? (ignora caixa/espaços) */
   fun isResetConfirmationValid(typed: String): Boolean =

@@ -25,8 +25,11 @@ class DriveBackupWorker(
   override suspend fun doWork(): Result {
     val container = (applicationContext as? FinanceUpApp)?.container ?: return Result.success()
     val prefs = container.preferencesRepository.getCurrentPreferences()
-    // Sem conta conectada ou toggle desligado, nada é enviado.
-    if (prefs.connectedAccountEmail.isNullOrBlank() || !prefs.autoBackupEnabled) {
+    // Sem conta, toggle desligado ou aguardando restauração pós-reset,
+    // nada é enviado (não sobrescrever o backup bom com banco vazio).
+    if (prefs.awaitingRestore ||
+      prefs.connectedAccountEmail.isNullOrBlank() || !prefs.autoBackupEnabled
+    ) {
       return Result.success()
     }
     // Sem mudança pendente, não reenvia o mesmo backup.

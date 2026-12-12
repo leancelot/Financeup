@@ -102,4 +102,32 @@ class DriveBackupPolicyTest {
     assertFalse(DriveBackupPolicy.isResetConfirmationValid(""))
     assertFalse(DriveBackupPolicy.isResetConfirmationValid("RESETAR AGORA"))
   }
+
+  @Test
+  fun `pos-reset aguardando restauracao nunca envia automatico`() {
+    assertFalse(
+      DriveBackupPolicy.shouldRunAutoBackup(
+        connected = true,
+        autoBackupEnabled = true,
+        lastBackupMillis = null,
+        lastDataChangeMillis = now - debounce - 1,
+        nowMillis = now,
+        awaitingRestore = true,
+      ),
+    )
+  }
+
+  @Test
+  fun `conectar pos-reset nao liga automatico e apos restaurar liga`() {
+    // Aguardando restauração: conectar é neutro, nada é agendado.
+    assertFalse(DriveBackupPolicy.shouldEnableAutoBackupOnConnect(awaitingRestore = true))
+    // Restauração concluída limpa a trava: conectar volta a ligar.
+    assertTrue(DriveBackupPolicy.shouldEnableAutoBackupOnConnect(awaitingRestore = false))
+  }
+
+  @Test
+  fun `backup manual pos-reset exige confirmacao`() {
+    assertTrue(DriveBackupPolicy.requiresManualBackupConfirmation(awaitingRestore = true))
+    assertFalse(DriveBackupPolicy.requiresManualBackupConfirmation(awaitingRestore = false))
+  }
 }

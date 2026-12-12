@@ -39,6 +39,7 @@ class PreferencesRepository(private val context: Context) {
     val LAST_BACKUP_MILLIS = longPreferencesKey("last_backup_millis")
     val LAST_DATA_CHANGE_MILLIS = longPreferencesKey("last_data_change_millis")
     val LAST_BACKUP_ERROR = stringPreferencesKey("last_backup_error")
+    val AWAITING_RESTORE = booleanPreferencesKey("awaiting_restore")
     val CONNECTED_ACCOUNT_EMAIL = stringPreferencesKey("connected_account_email")
     val BIOMETRIC_LOCK_ENABLED = booleanPreferencesKey("biometric_lock_enabled")
     val AGENT_CLOUD_FALLBACK_ENABLED = booleanPreferencesKey("agent_cloud_fallback_enabled")
@@ -73,6 +74,7 @@ class PreferencesRepository(private val context: Context) {
       val lastBackup = prefs[Keys.LAST_BACKUP_MILLIS]
       val lastDataChange = prefs[Keys.LAST_DATA_CHANGE_MILLIS]
       val lastBackupError = prefs[Keys.LAST_BACKUP_ERROR]
+      val awaitingRestore = prefs[Keys.AWAITING_RESTORE] ?: false
       val accountEmail = prefs[Keys.CONNECTED_ACCOUNT_EMAIL]
       val biometricLock = prefs[Keys.BIOMETRIC_LOCK_ENABLED] ?: false
       val agentCloudFallback = prefs[Keys.AGENT_CLOUD_FALLBACK_ENABLED] ?: true
@@ -87,6 +89,7 @@ class PreferencesRepository(private val context: Context) {
         lastBackupMillis = lastBackup,
         lastDataChangeMillis = lastDataChange,
         lastBackupError = lastBackupError,
+        awaitingRestore = awaitingRestore,
         connectedAccountEmail = accountEmail,
         biometricLockEnabled = biometricLock,
         agentCloudFallbackEnabled = agentCloudFallback,
@@ -142,9 +145,23 @@ class PreferencesRepository(private val context: Context) {
     context.financeDataStore.edit { it[Keys.LAST_DATA_CHANGE_MILLIS] = timestampMillis }
   }
 
-  /** Volta todas as preferências locais ao estado de instalação nova. */
+  /**
+   * Volta todas as preferências locais ao estado de instalação nova e
+   * marca "aguardando restauração" DEPOIS de limpar: o automático fica
+   * travado até restaurar o backup ou o usuário ligá-lo manualmente,
+   * para o banco vazio pós-reset não sobrescrever o backup do Drive.
+   */
   suspend fun resetAllPreferences() {
-    context.financeDataStore.edit { it.clear() }
+    context.financeDataStore.edit {
+      it.clear()
+      it[Keys.AWAITING_RESTORE] = true
+      it[Keys.AUTO_BACKUP_ENABLED] = false
+    }
+  }
+
+  /** Limpa a trava pós-reset (restauração concluída ou toggle manual). */
+  suspend fun setAwaitingRestore(awaiting: Boolean) {
+    context.financeDataStore.edit { it[Keys.AWAITING_RESTORE] = awaiting }
   }
 
   suspend fun setConnectedAccount(email: String?) {

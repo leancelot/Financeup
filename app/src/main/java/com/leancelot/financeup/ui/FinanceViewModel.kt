@@ -513,7 +513,9 @@ class FinanceViewModel(
         baseline = fingerprint
         if (previous == null || previous == fingerprint) return@collect
         val prefs = prefsRepo.getCurrentPreferences()
-        if (prefs.connectedAccountEmail.isNullOrBlank() || !prefs.autoBackupEnabled) {
+        if (prefs.awaitingRestore ||
+          prefs.connectedAccountEmail.isNullOrBlank() || !prefs.autoBackupEnabled
+        ) {
           return@collect
         }
         val now = System.currentTimeMillis()
@@ -879,18 +881,34 @@ class FinanceViewModel(
       }
       when (kind) {
         DriveActionKind.CONNECT_ONLY -> {
-          // Conectar já liga o salvamento automático e agenda o diário.
-          prefsRepo.setAutoBackupEnabled(true)
-          DriveBackupScheduler.scheduleDailyBackup(appContext)
-          DriveBackupScheduler.scheduleDebouncedBackup(
-            appContext,
-            DriveBackupPolicy.DEBOUNCE_MILLIS,
-          )
-          _events.tryEmit(
-            UiEvent.ShowMessage(
-              "Conta Google conectada! O backup automático no Drive está ativado.",
-            ),
-          )
+          val prefs = prefsRepo.getCurrentPreferences()
+          if (DriveBackupPolicy.shouldEnableAutoBackupOnConnect(prefs.awaitingRestore)) {
+            // Conectar já liga o salvamento automático e agenda o diário.
+            prefsRepo.setAutoBackupEnabled(true)
+            DriveBackupScheduler.scheduleDailyBackup(appContext)
+            DriveBackupScheduler.scheduleDebouncedBackup(
+              appContext,
+              DriveBackupPolicy.DEBOUNCE_MILLIS,
+            )
+            _events.tryEmit(
+              UiEvent.ShowMessage(
+                "Conta Google conectada! O backup automático no Drive está ativado.",
+              ),
+            )
+          } else {
+            // Pós-reset aguardando restauração: conectar é neutro.
+            // Nada é ligado nem agendado, para o banco vazio não
+            // sobrescrever o backup bom que está no Drive.
+            prefsRepo.setAutoBackupEnabled(false)
+            DriveBackupScheduler.cancelAllBackups(appContext)
+            _events.tryEmit(
+              UiEvent.ShowMessage(
+                "Conta Google conectada. Como o app foi resetado, o backup " +
+                  "automático continua desligado: restaure seu backup ou " +
+                  "ligue o automático manualmente para começar a salvar.",
+              ),
+            )
+          }
         }
         DriveActionKind.BACKUP_NOW -> {
           when (val res = driveRepo.performBackupWithToken(accessToken)) {
@@ -910,9 +928,18 @@ class FinanceViewModel(
             )
           } else {
             when (val res = driveRepo.restoreBackupWithToken(accessToken)) {
-              is AppResult.Success -> _events.tryEmit(
-                UiEvent.ShowMessage("Restauração concluída: ${res.data} lançamentos carregados."),
-              )
+              is AppResult.Success -> {
+                // Restaurado: destrava o pós-reset e reativa o automático.
+                prefsRepo.setAwaitingRestore(false)
+                prefsRepo.setAutoBackupEnabled(true)
+                DriveBackupScheduler.scheduleDailyBackup(appContext)
+                _events.tryEmit(
+                  UiEvent.ShowMessage(
+                    "Restauração concluída: ${res.data} lançamentos carregados. " +
+                      "Backup automático reativado.",
+                  ),
+                )
+              }
               is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
             }
           }
