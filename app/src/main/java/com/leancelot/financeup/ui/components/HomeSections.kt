@@ -66,6 +66,7 @@ fun ReferenceHeader(
   onOpenNotifications: () -> Unit,
   modifier: Modifier = Modifier,
   onOpenAgent: (() -> Unit)? = null,
+  hasUnreadSystemNotices: Boolean = false,
 ) {
   val atmosphere = LocalFinanceAtmosphere.current
   Row(
@@ -141,13 +142,18 @@ fun ReferenceHeader(
     }
     BadgedBox(
       badge = {
-        if (pendingCount > 0) {
-          Badge(
+        when {
+          pendingCount > 0 -> Badge(
             containerColor = atmosphere.danger,
             contentColor = MaterialTheme.colorScheme.onError,
           ) {
             Text(pendingCount.toString())
           }
+          // Ponto simples: aviso novo do sistema ainda não visto.
+          hasUnreadSystemNotices -> Badge(
+            containerColor = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.testTag("home_notifications_unread_dot"),
+          )
         }
       },
     ) {
@@ -184,6 +190,7 @@ fun HomeHeader(
   onOpenNotifications: () -> Unit,
   modifier: Modifier = Modifier,
   onOpenAgent: (() -> Unit)? = null,
+  hasUnreadSystemNotices: Boolean = false,
 ) {
   ReferenceHeader(
     title = "Visão geral",
@@ -191,6 +198,7 @@ fun HomeHeader(
     onOpenNotifications = onOpenNotifications,
     modifier = modifier,
     onOpenAgent = onOpenAgent,
+    hasUnreadSystemNotices = hasUnreadSystemNotices,
   )
 }
 

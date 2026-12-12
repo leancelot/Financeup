@@ -278,6 +278,8 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
   // O sino abre a central de notificações (aprovação/rejeição dos
   // lançamentos automáticos + mensagens do app), não mais a Carteira.
   val openNotifications: () -> Unit = {
+    // Busca avisos novos ao abrir a central (sem polling).
+    viewModel.refreshSystemNotices()
     navController.navigate(NotificationsRoute) { launchSingleTop = true }
   }
 
@@ -633,6 +635,10 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                 }
 
                 composable<NotificationsRoute> {
+                  // Avisos exibidos na central contam como vistos.
+                  LaunchedEffect(state.systemNotices) {
+                    viewModel.markSystemNoticesSeen()
+                  }
                   NotificationsScreen(
                     state = state,
                     onBack = { navController.popBackStack() },
@@ -751,6 +757,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onSimulatePush = viewModel::simulateBankNotification,
                     onOpenNotifications = openNotifications,
                     onToggleAgentCloudFallback = viewModel::setAgentCloudFallbackEnabled,
+                    onRefreshSystemNotices = viewModel::refreshSystemNotices,
                     contentBottomPadding = contentBottomPadding,
                   )
                 }
@@ -787,6 +794,7 @@ fun FinanceUpRoot(viewModel: FinanceViewModel) {
                     onSimulatePush = viewModel::simulateBankNotification,
                     onOpenNotifications = openNotifications,
                     onToggleAgentCloudFallback = viewModel::setAgentCloudFallbackEnabled,
+                    onRefreshSystemNotices = viewModel::refreshSystemNotices,
                     contentBottomPadding = contentBottomPadding,
                   )
                 }

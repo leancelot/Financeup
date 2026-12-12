@@ -10,6 +10,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.leancelot.financeup.core.ai.ExtractedTransactionData
 import com.leancelot.financeup.core.ai.TransactionAiExtractor
+import com.leancelot.financeup.core.avisos.SystemNotice
+import com.leancelot.financeup.core.avisos.SystemNoticeParser
 import com.leancelot.financeup.core.drive.DriveAuthorizationState
 import com.leancelot.financeup.core.drive.DriveBackupScheduler
 import com.leancelot.financeup.core.export.ReportExporter
@@ -89,7 +91,15 @@ data class FinanceUiState(
   val aiStatusMessage: String? = null,
   val aiErrorMessage: String? = null,
   val refiningPendingId: Long? = null,
+  val systemNotices: List<SystemNotice> = emptyList(),
 ) {
+  /** Avisos do sistema ainda não vistos na central (ponto no sino). */
+  val unreadSystemNoticesCount: Int
+    get() = SystemNoticeParser.unreadCount(systemNotices, preferences.systemNoticesLastSeenMillis)
+
+  val hasUnreadSystemNotices: Boolean
+    get() = unreadSystemNoticesCount > 0
+
   val monthExpenseTransactions: List<Transaction>
     get() = monthTransactions.filter { it.type == TransactionType.EXPENSE }
 
@@ -313,6 +323,7 @@ class FinanceViewModel(
   private val driveAuth = container.driveAuthManager
   private val driveRepo = container.driveBackupRepository
   private val aiExtractor = container.transactionAiExtractor
+  private val systemNoticesRepo = container.systemNoticesRepository
 
   private val selectedYearMonth = MutableStateFlow(DateUtils.currentYearMonth())
   private val searchQuery = MutableStateFlow("")
@@ -325,6 +336,7 @@ class FinanceViewModel(
   private val aiStatusMessage = MutableStateFlow<String?>(null)
   private val aiErrorMessage = MutableStateFlow<String?>(null)
   private val refiningPendingId = MutableStateFlow<Long?>(null)
+  private val systemNotices = MutableStateFlow<List<SystemNotice>>(emptyList())
   private var pendingDriveAction: DriveActionKind? = null
 
   private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 8)
@@ -387,13 +399,18 @@ class FinanceViewModel(
     AiTuple(busy, status, err, refiningId, tabIdx)
   }
 
+  private val aiAndNoticesFlow = combine(aiDataFlow, systemNotices) { ai, notices ->
+    ai to notices
+  }
+
   val uiState: StateFlow<FinanceUiState> = combine(
     coreDataFlow,
     portfoliosFlow,
     secondaryDataFlow,
     filterDataFlow,
-    aiDataFlow,
-  ) { core, portfolio, secondary, filter, ai ->
+    aiAndNoticesFlow,
+  ) { core, portfolio, secondary, filter, aiAndNotices ->
+    val ai = aiAndNotices.first
     FinanceUiState(
       selectedYear = core.ym.first,
       selectedMonth = core.ym.second,
@@ -418,12 +435,37 @@ class FinanceViewModel(
       aiStatusMessage = ai.status,
       aiErrorMessage = ai.error,
       refiningPendingId = ai.refiningId,
+      systemNotices = aiAndNotices.second,
     )
   }.stateIn(
     scope = viewModelScope,
     started = SharingStarted.WhileSubscribed(5_000),
     initialValue = FinanceUiState(),
   )
+
+  init {
+    // Avisos do sistema: cache primeiro (instantâneo/offline), depois rede.
+    viewModelScope.launch {
+      systemNotices.value = systemNoticesRepo.cachedNotices()
+      refreshSystemNotices()
+    }
+  }
+
+  /** Busca avisos novos (abertura do app e da central de notificações). */
+  fun refreshSystemNotices() {
+    viewModelScope.launch {
+      systemNotices.value = systemNoticesRepo.refreshNotices()
+    }
+  }
+
+  /** Marca os avisos atuais como vistos (some o ponto do sino). */
+  fun markSystemNoticesSeen() {
+    val newest = systemNotices.value.maxOfOrNull { it.dateMillis } ?: return
+    if (newest <= uiState.value.preferences.systemNoticesLastSeenMillis) return
+    viewModelScope.launch {
+      prefsRepo.setSystemNoticesLastSeenMillis(newest)
+    }
+  }
 
   fun shiftMonth(delta: Int) {
     val (y, m) = selectedYearMonth.value
