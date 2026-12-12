@@ -48,6 +48,7 @@ import com.leancelot.financeup.ui.components.BackupSettingsCard
 import com.leancelot.financeup.ui.components.ConnectedAppsSection
 import com.leancelot.financeup.ui.components.DeveloperAppCheckCard
 import com.leancelot.financeup.ui.components.FinanceCard
+import com.leancelot.financeup.ui.components.NotificationTestCard
 import com.leancelot.financeup.ui.components.ReferenceHeader
 import com.leancelot.financeup.ui.components.SecuritySettingsCard
 
@@ -232,6 +233,12 @@ fun SettingsScreen(
             SECTION_NOTIFICATIONS -> Column(
               verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+              NotificationTestCard(
+                isListenerPermissionGranted = isListenerPermissionGranted,
+                monitoredPackages = prefs.monitoredPackages,
+                onOpenListenerSettings = onOpenListenerSettings,
+                onSimulatePush = onSimulatePush,
+              )
               ConnectedAppsSection(
                 monitoredPackages = prefs.monitoredPackages,
                 onToggleMonitoredApp = onToggleMonitoredApp,
@@ -391,7 +398,8 @@ private fun settingsSections(includeDeveloper: Boolean): List<SettingsSectionSpe
       keywords = listOf(
         "notificações", "bancos", "apps financeiros conectados", "monitorados",
         "leitura automática", "push", "permissões", "lembretes de vencimento",
-        "simulador", "simular notificação bancária",
+        "simulador", "simular notificação bancária", "teste de notificação",
+        "gerar notificação de teste", "acesso a notificações",
       ) + monitoredNames,
     ),
     SettingsSectionSpec(
