@@ -42,7 +42,7 @@ class AiReceiptActions(
     onExtracted: (ExtractedTransactionData) -> Unit,
   ) {
     if (isAiBusy.value) return
-        scope.launch {
+    scope.launch {
       isAiBusy.value = true
       aiErrorMessage.value = null
       aiStatusMessage.value = "Lendo comprovante com OCR e IA..."
@@ -68,7 +68,7 @@ class AiReceiptActions(
     onExtracted: (ExtractedTransactionData) -> Unit,
   ) {
     if (isAiBusy.value) return
-        scope.launch {
+    scope.launch {
       isAiBusy.value = true
       aiErrorMessage.value = null
       aiStatusMessage.value = "Interpretando texto financeiro com IA..."
@@ -89,7 +89,7 @@ class AiReceiptActions(
 
   fun scanReceiptIntoPendingQueue(uri: Uri, categories: List<Category>) {
     if (isAiBusy.value) return
-        scope.launch {
+    scope.launch {
       isAiBusy.value = true
       aiErrorMessage.value = null
       aiStatusMessage.value = "Escaneando cupom para a fila..."
@@ -127,7 +127,7 @@ class AiReceiptActions(
 
   fun refinePendingWithAi(pending: PendingNotification, categories: List<Category>) {
     if (refiningPendingId.value != null || isAiBusy.value) return
-        scope.launch {
+    scope.launch {
       refiningPendingId.value = pending.id
       aiErrorMessage.value = null
       try {
