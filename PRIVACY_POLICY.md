@@ -98,6 +98,9 @@ ao controle financeiro.
 - **Firebase App Check:** o app usa o App Check (reCAPTCHA) para proteger
   as chamadas ao Firebase AI Logic contra uso indevido. Ele não coleta seus
   dados financeiros.
+- **Avisos do sistema:** o app lê avisos públicos publicados pelo
+  desenvolvedor (Cloud Firestore) e os exibe na central de notificações.
+  É somente leitura: nenhum dado seu é enviado nessa consulta.
 - **Login Google (opcional):** usado apenas para o backup no Google Drive,
   via Credential Manager. O app não acessa seu e-mail, contatos ou outros
   dados da conta Google.
