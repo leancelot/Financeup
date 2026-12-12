@@ -85,6 +85,12 @@ secrets {
 
 googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
 
+// Schema do Room exportado e versionado em app/schemas (rede de segurança
+// para migrações futuras: cada versão do banco ganha um JSON revisável).
+ksp {
+  arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
 dependencies {
