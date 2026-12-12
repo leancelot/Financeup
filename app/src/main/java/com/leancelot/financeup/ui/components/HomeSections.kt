@@ -2,6 +2,7 @@ package com.leancelot.financeup.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -128,7 +129,7 @@ fun ReferenceHeader(
           )
           .clip(CircleShape)
           .background(atmosphere.cardSurface)
-          .clickable { onOpenAgent() }
+          .clickable(role = Role.Button) { onOpenAgent() }
           .testTag("home_agent_button"),
         contentAlignment = Alignment.Center,
       ) {
@@ -169,7 +170,7 @@ fun ReferenceHeader(
           )
           .clip(CircleShape)
           .background(atmosphere.cardSurface)
-          .clickable { onOpenNotifications() }
+          .clickable(role = Role.Button) { onOpenNotifications() }
           .testTag("home_notifications_button"),
         contentAlignment = Alignment.Center,
       ) {
