@@ -1,6 +1,7 @@
 package com.leancelot.financeup.core.avisos
 
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.QuerySnapshot
 import com.leancelot.financeup.core.datastore.PreferencesRepository
 import com.leancelot.financeup.core.security.SafeLogger
 import kotlinx.coroutines.CancellationException
@@ -50,7 +51,7 @@ class SystemNoticesRepository(
       .whereEqualTo("ativo", true)
       .limit(FETCH_LIMIT)
     val snapshot = withTimeoutOrNull(TIMEOUT_MILLIS) {
-      suspendCancellableCoroutine { continuation ->
+      suspendCancellableCoroutine<QuerySnapshot> { continuation ->
         query.get()
           .addOnSuccessListener { result ->
             if (continuation.isActive) continuation.resume(result)
