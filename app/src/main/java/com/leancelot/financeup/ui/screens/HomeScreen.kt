@@ -45,6 +45,7 @@ fun HomeScreen(
         pendingCount = state.pendingCount,
         onOpenNotifications = onOpenNotifications,
         onOpenAgent = onOpenAgent,
+        hasUnreadSystemNotices = state.hasUnreadSystemNotices,
       )
     }
 

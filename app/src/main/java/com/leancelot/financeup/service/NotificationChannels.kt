@@ -9,6 +9,7 @@ import com.leancelot.financeup.R
 object NotificationChannels {
   const val CHANNEL_REMINDERS = "financeup_reminders"
   const val CHANNEL_BACKUP = "financeup_backup"
+  const val CHANNEL_TEST = "financeup_test"
 
   fun ensureCreated(context: Context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -31,8 +32,17 @@ object NotificationChannels {
         description = context.getString(R.string.backup_channel_desc)
       }
 
+      val testChannel = NotificationChannel(
+        CHANNEL_TEST,
+        context.getString(R.string.test_channel_name),
+        NotificationManager.IMPORTANCE_DEFAULT,
+      ).apply {
+        description = context.getString(R.string.test_channel_desc)
+      }
+
       manager.createNotificationChannel(reminderChannel)
       manager.createNotificationChannel(backupChannel)
+      manager.createNotificationChannel(testChannel)
     }
   }
 }

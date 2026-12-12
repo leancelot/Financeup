@@ -82,7 +82,13 @@ estão em `app/build.gradle.kts`. Antes de publicar, leia a seção
 
 ### Firebase (opcional, só para a extração por IA)
 
-O app usa o Firebase AI Logic e o App Check. Sem o arquivo de configuração,
+O app usa o Firebase AI Logic, o App Check e o Cloud Firestore (coleção
+pública `avisos`, somente leitura para os usuários, para os avisos do
+sistema exibidos na central de notificações). A escrita de avisos é
+feita pelo desenvolvedor na área reservada do app (5 toques na versão,
+em Ajustes → Sobre), com login e-mail/senha do Firebase Authentication;
+as regras do Firestore só aceitam escrita dessa conta. Usuários comuns
+não têm conta nem enviam dados. Sem o arquivo de configuração,
 o build compila (o plugin `google-services` está em modo `WARN`), mas a
 extração por IA não funciona em tempo de execução.
 
@@ -110,7 +116,7 @@ e teste antes de publicar.
 
 | Permissão | Para quê | Obrigatória? |
 | --- | --- | --- |
-| Internet | Firebase AI (só ao extrair comprovante) e backup no Drive | Não para o uso básico |
+| Internet | Firebase AI (só ao extrair comprovante), leitura de avisos do sistema e backup no Drive | Não para o uso básico |
 | Acesso à rede | Verificar conectividade | Não |
 | Notificações | Lembretes de vencimento | Não |
 | Receber após reiniciar | Reagendar lembretes | Não |
