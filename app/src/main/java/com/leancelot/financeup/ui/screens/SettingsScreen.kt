@@ -41,6 +41,7 @@ import com.leancelot.financeup.BuildConfig
 import com.leancelot.financeup.core.model.DefaultMonitoredApps
 import com.leancelot.financeup.core.model.ThemeMode
 import com.leancelot.financeup.ui.FinanceUiState
+import com.leancelot.financeup.ui.components.AdminNoticesSheet
 import com.leancelot.financeup.ui.components.AdvancedNotificationsAndSimulatorCard
 import com.leancelot.financeup.ui.components.AgentSettingsCard
 import com.leancelot.financeup.ui.components.AppearanceSettingsCard
@@ -76,11 +77,13 @@ fun SettingsScreen(
   onSimulatePush: (String, String, String) -> Unit,
   onOpenNotifications: () -> Unit = {},
   onToggleAgentCloudFallback: (Boolean) -> Unit = {},
+  onRefreshSystemNotices: () -> Unit = {},
   contentBottomPadding: Dp = 110.dp,
   modifier: Modifier = Modifier,
 ) {
   val prefs = state.preferences
   var showRestoreConfirm by remember { mutableStateOf(false) }
+  var showAdminNotices by remember { mutableStateOf(false) }
   var searchQuery by remember { mutableStateOf("") }
   var expandedSectionIds by remember {
     mutableStateOf(setOf(SECTION_AGENT, SECTION_NOTIFICATIONS))
@@ -268,12 +271,21 @@ fun SettingsScreen(
               onRequestRestore = { showRestoreConfirm = true },
               onDisconnectDrive = onDisconnectDrive,
             )
-            SECTION_ABOUT -> AboutSettingsCard()
+            SECTION_ABOUT -> AboutSettingsCard(
+              onOpenAdminNotices = { showAdminNotices = true },
+            )
             SECTION_DEVELOPER -> DeveloperAppCheckCard()
           }
         }
       }
     }
+  }
+
+  if (showAdminNotices) {
+    AdminNoticesSheet(
+      onDismiss = { showAdminNotices = false },
+      onNoticesChanged = onRefreshSystemNotices,
+    )
   }
 
   if (showRestoreConfirm) {
@@ -344,7 +356,9 @@ private fun SettingsSectionHeader(
 }
 
 @Composable
-private fun AboutSettingsCard() {
+private fun AboutSettingsCard(onOpenAdminNotices: () -> Unit = {}) {
+  // Entrada discreta da área reservada: 5 toques na versão.
+  var versionTaps by remember { mutableStateOf(0) }
   FinanceCard(
     shape = RoundedCornerShape(32.dp),
     modifier = Modifier
@@ -365,10 +379,31 @@ private fun AboutSettingsCard() {
           "inteligente, agente e avisos do sistema na central de notificações.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+          .clip(RoundedCornerShape(8.dp))
+          .clickable {
+            versionTaps += 1
+            if (versionTaps >= ADMIN_ENTRY_TAPS) {
+              versionTaps = 0
+              onOpenAdminNotices()
+            }
+          }
+          .padding(vertical = 2.dp)
+          .testTag("settings_about_version"),
       )
+      if (versionTaps in 3 until ADMIN_ENTRY_TAPS) {
+        Text(
+          text = "Toque mais ${ADMIN_ENTRY_TAPS - versionTaps} " +
+            if (ADMIN_ENTRY_TAPS - versionTaps == 1) "vez…" else "vezes…",
+          style = MaterialTheme.typography.labelSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
     }
   }
 }
+
+private const val ADMIN_ENTRY_TAPS = 5
 
 private const val SECTION_AGENT = "agente"
 private const val SECTION_NOTIFICATIONS = "notificacoes"
