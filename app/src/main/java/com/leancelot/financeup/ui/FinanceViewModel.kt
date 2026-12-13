@@ -14,6 +14,8 @@ import com.leancelot.financeup.core.avisos.SystemNoticeParser
 import com.leancelot.financeup.core.drive.DriveAuthorizationState
 import com.leancelot.financeup.core.drive.DriveBackupPolicy
 import com.leancelot.financeup.core.drive.DriveBackupScheduler
+import com.leancelot.financeup.core.drive.DriveFailureDetail
+import com.leancelot.financeup.core.drive.DriveFailureStage
 import com.leancelot.financeup.core.export.ReportExporter
 import com.leancelot.financeup.core.model.AccountWithBalance
 import com.leancelot.financeup.core.model.BudgetAlert
@@ -341,6 +343,10 @@ class FinanceViewModel(
   private val refiningPendingId = MutableStateFlow<Long?>(null)
   private val systemNotices = MutableStateFlow<List<SystemNotice>>(emptyList())
   private var pendingDriveAction: DriveActionKind? = null
+  // E-mail identificado, ainda NÃO conectado: só persiste após o token
+  // com o escopo do Drive ser concedido (senão a UI dizia "conectado"
+  // mesmo com a permissão recusada).
+  private var pendingConnectedEmail: String? = null
 
   // Ações por área (delegados): o ViewModel mantém a API pública e só
   // lança a corrotina e emite a mensagem devolvida por cada ação.
@@ -827,7 +833,7 @@ class FinanceViewModel(
       if (activity != null && uiState.value.preferences.connectedAccountEmail.isNullOrBlank()) {
         val email = driveAuth.signInWithCredentialManagerIfConfigured(activity)
         if (!email.isNullOrBlank()) {
-          prefsRepo.setConnectedAccount(email)
+          pendingConnectedEmail = email
         }
       }
 
@@ -835,6 +841,8 @@ class FinanceViewModel(
         is AppResult.Error -> {
           isDriveBusy.value = false
           pendingDriveAction = null
+          pendingConnectedEmail = null
+          prefsRepo.recordDriveFailureDetail(authResult.detail)
           _events.tryEmit(UiEvent.ShowMessage(authResult.error.toUserMessage(appContext)))
         }
         is AppResult.Success -> when (val authState = authResult.data) {
@@ -854,6 +862,15 @@ class FinanceViewModel(
     val action = pendingDriveAction ?: DriveActionKind.CONNECT_ONLY
     pendingDriveAction = null
     if (resultCode != Activity.RESULT_OK) {
+      pendingConnectedEmail = null
+      viewModelScope.launch {
+        prefsRepo.recordDriveFailureDetail(
+          DriveFailureDetail(
+            DriveFailureStage.CONSENT,
+            reason = "cancelado_ou_recusado_$resultCode",
+          ).format(),
+        )
+      }
       _events.tryEmit(UiEvent.ShowMessage(AppError.DrivePermissionDenied.toUserMessage(appContext)))
       return
     }
@@ -862,12 +879,11 @@ class FinanceViewModel(
       when (val tokenRes = driveAuth.parseTokenFromActivityResult(data)) {
         is AppResult.Error -> {
           isDriveBusy.value = false
+          pendingConnectedEmail = null
+          prefsRepo.recordDriveFailureDetail(tokenRes.detail)
           _events.tryEmit(UiEvent.ShowMessage(tokenRes.error.toUserMessage(appContext)))
         }
         is AppResult.Success -> {
-          if (uiState.value.preferences.connectedAccountEmail.isNullOrBlank()) {
-            prefsRepo.setConnectedAccount("Conta Google conectada")
-          }
           executeDriveActionWithToken(action, tokenRes.data)
         }
       }
@@ -876,7 +892,12 @@ class FinanceViewModel(
 
   private suspend fun executeDriveActionWithToken(kind: DriveActionKind, accessToken: String) {
     try {
-      if (uiState.value.preferences.connectedAccountEmail.isNullOrBlank()) {
+      // Só agora, com token concedido, a conta conta como conectada.
+      val identifiedEmail = pendingConnectedEmail
+      pendingConnectedEmail = null
+      if (!identifiedEmail.isNullOrBlank()) {
+        prefsRepo.setConnectedAccount(identifiedEmail)
+      } else if (uiState.value.preferences.connectedAccountEmail.isNullOrBlank()) {
         prefsRepo.setConnectedAccount("Conta Google conectada")
       }
       when (kind) {
@@ -914,7 +935,7 @@ class FinanceViewModel(
           when (val res = driveRepo.performBackupWithToken(accessToken)) {
             is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Backup enviado para o Google Drive!"))
             is AppResult.Error -> {
-              prefsRepo.recordBackupError(res.error.toUserMessage(appContext))
+              prefsRepo.recordBackupError(res.error.toUserMessage(appContext), res.detail)
               _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
             }
           }
@@ -940,19 +961,25 @@ class FinanceViewModel(
                   ),
                 )
               }
-              is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
+              is AppResult.Error -> {
+                prefsRepo.recordDriveFailureDetail(res.detail)
+                _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
+              }
             }
           }
         }
         DriveActionKind.RESET_DELETE_DRIVE -> {
           when (val res = driveRepo.deleteBackupWithToken(accessToken)) {
             is AppResult.Success -> performLocalReset()
-            is AppResult.Error -> _events.tryEmit(
-              UiEvent.ShowMessage(
-                "Não consegui apagar o backup no Drive; nada foi resetado. " +
-                  res.error.toUserMessage(appContext),
-              ),
-            )
+            is AppResult.Error -> {
+              prefsRepo.recordDriveFailureDetail(res.detail)
+              _events.tryEmit(
+                UiEvent.ShowMessage(
+                  "Não consegui apagar o backup no Drive; nada foi resetado. " +
+                    res.error.toUserMessage(appContext),
+                ),
+              )
+            }
           }
         }
       }

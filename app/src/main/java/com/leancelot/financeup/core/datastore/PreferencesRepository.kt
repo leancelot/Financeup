@@ -39,6 +39,7 @@ class PreferencesRepository(private val context: Context) {
     val LAST_BACKUP_MILLIS = longPreferencesKey("last_backup_millis")
     val LAST_DATA_CHANGE_MILLIS = longPreferencesKey("last_data_change_millis")
     val LAST_BACKUP_ERROR = stringPreferencesKey("last_backup_error")
+    val LAST_DRIVE_FAILURE_DETAIL = stringPreferencesKey("last_drive_failure_detail")
     val AWAITING_RESTORE = booleanPreferencesKey("awaiting_restore")
     val CONNECTED_ACCOUNT_EMAIL = stringPreferencesKey("connected_account_email")
     val BIOMETRIC_LOCK_ENABLED = booleanPreferencesKey("biometric_lock_enabled")
@@ -74,6 +75,7 @@ class PreferencesRepository(private val context: Context) {
       val lastBackup = prefs[Keys.LAST_BACKUP_MILLIS]
       val lastDataChange = prefs[Keys.LAST_DATA_CHANGE_MILLIS]
       val lastBackupError = prefs[Keys.LAST_BACKUP_ERROR]
+      val lastDriveFailureDetail = prefs[Keys.LAST_DRIVE_FAILURE_DETAIL]
       val awaitingRestore = prefs[Keys.AWAITING_RESTORE] ?: false
       val accountEmail = prefs[Keys.CONNECTED_ACCOUNT_EMAIL]
       val biometricLock = prefs[Keys.BIOMETRIC_LOCK_ENABLED] ?: false
@@ -89,6 +91,7 @@ class PreferencesRepository(private val context: Context) {
         lastBackupMillis = lastBackup,
         lastDataChangeMillis = lastDataChange,
         lastBackupError = lastBackupError,
+        lastDriveFailureDetail = lastDriveFailureDetail,
         awaitingRestore = awaitingRestore,
         connectedAccountEmail = accountEmail,
         biometricLockEnabled = biometricLock,
@@ -133,11 +136,25 @@ class PreferencesRepository(private val context: Context) {
     context.financeDataStore.edit {
       it[Keys.LAST_BACKUP_MILLIS] = timestampMillis
       it.remove(Keys.LAST_BACKUP_ERROR)
+      it.remove(Keys.LAST_DRIVE_FAILURE_DETAIL)
     }
   }
 
-  suspend fun recordBackupError(message: String) {
-    context.financeDataStore.edit { it[Keys.LAST_BACKUP_ERROR] = message }
+  suspend fun recordBackupError(message: String, detail: String? = null) {
+    context.financeDataStore.edit {
+      it[Keys.LAST_BACKUP_ERROR] = message
+      if (detail.isNullOrBlank()) {
+        it.remove(Keys.LAST_DRIVE_FAILURE_DETAIL)
+      } else {
+        it[Keys.LAST_DRIVE_FAILURE_DETAIL] = detail
+      }
+    }
+  }
+
+  /** Guarda só o detalhe técnico da falha (ex. autorização negada). */
+  suspend fun recordDriveFailureDetail(detail: String?) {
+    if (detail.isNullOrBlank()) return
+    context.financeDataStore.edit { it[Keys.LAST_DRIVE_FAILURE_DETAIL] = detail }
   }
 
   /** Marca que os dados mudaram (alimenta o debounce do backup automático). */

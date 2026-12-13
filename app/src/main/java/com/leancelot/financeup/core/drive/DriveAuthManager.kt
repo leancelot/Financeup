@@ -99,42 +99,95 @@ class DriveAuthManager(private val context: Context) {
 
       if (result.hasResolution()) {
         val pendingIntent = result.pendingIntent
-          ?: return AppResult.Error(AppError.DrivePermissionDenied)
+          ?: return AppResult.Error(
+            AppError.DrivePermissionDenied,
+            DriveFailureDetail(DriveFailureStage.AUTHORIZE, reason = "sem_pending_intent").format(),
+          )
         val senderRequest = IntentSenderRequest.Builder(pendingIntent.intentSender).build()
         AppResult.Success(DriveAuthorizationState.NeedsConsent(senderRequest))
       } else {
         val token = result.accessToken
-        if (token.isNullOrBlank()) {
-          AppResult.Error(AppError.AuthRequired)
-        } else {
-          AppResult.Success(DriveAuthorizationState.Authorized(token))
+        val granted = result.grantedScopes
+        when {
+          token.isNullOrBlank() -> AppResult.Error(
+            AppError.AuthRequired,
+            DriveFailureDetail(DriveFailureStage.AUTHORIZE, reason = "token_ausente").format(),
+          )
+          // Token sem o escopo do Drive não serve: foi assim que a conta
+          // "conectava" mas o backup era recusado sem explicação.
+          granted.isNotEmpty() && !DriveDiagnostics.hasDriveScope(granted) ->
+            AppResult.Error(
+              AppError.DrivePermissionDenied,
+              DriveFailureDetail(
+                DriveFailureStage.AUTHORIZE,
+                reason = "escopo_drive_nao_concedido",
+              ).format(),
+            )
+          else -> AppResult.Success(DriveAuthorizationState.Authorized(token))
         }
       }
     } catch (ce: CancellationException) {
       throw ce
     } catch (apiEx: ApiException) {
       SafeLogger.w("DriveAuthManager", "ApiException ao autorizar Drive (code=${apiEx.statusCode}).")
-      AppResult.Error(AppError.DrivePermissionDenied)
+      AppResult.Error(
+        AppError.DrivePermissionDenied,
+        DriveFailureDetail(DriveFailureStage.AUTHORIZE, apiExceptionCode = apiEx.statusCode).format(),
+      )
     } catch (t: Throwable) {
       SafeLogger.w("DriveAuthManager", "Falha controlada ao solicitar acesso ao Drive.", t)
-      AppResult.Error(AppError.AuthRequired)
+      AppResult.Error(
+        AppError.AuthRequired,
+        DriveFailureDetail(
+          DriveFailureStage.AUTHORIZE,
+          reason = t.javaClass.simpleName,
+        ).format(),
+      )
     }
   }
 
   fun parseTokenFromActivityResult(data: Intent?): AppResult<String> {
-    if (data == null) return AppResult.Error(AppError.DrivePermissionDenied)
+    if (data == null) {
+      return AppResult.Error(
+        AppError.DrivePermissionDenied,
+        DriveFailureDetail(DriveFailureStage.CONSENT, reason = "resultado_vazio").format(),
+      )
+    }
     return try {
       val result = Identity.getAuthorizationClient(context)
         .getAuthorizationResultFromIntent(data)
       val token = result.accessToken
-      if (token.isNullOrBlank()) {
-        AppResult.Error(AppError.DrivePermissionDenied)
-      } else {
-        AppResult.Success(token)
+      val granted = result.grantedScopes
+      when {
+        token.isNullOrBlank() -> AppResult.Error(
+          AppError.DrivePermissionDenied,
+          DriveFailureDetail(DriveFailureStage.CONSENT, reason = "token_ausente").format(),
+        )
+        granted.isNotEmpty() && !DriveDiagnostics.hasDriveScope(granted) ->
+          AppResult.Error(
+            AppError.DrivePermissionDenied,
+            DriveFailureDetail(
+              DriveFailureStage.CONSENT,
+              reason = "escopo_drive_nao_concedido",
+            ).format(),
+          )
+        else -> AppResult.Success(token)
       }
+    } catch (apiEx: ApiException) {
+      SafeLogger.w(
+        "DriveAuthManager",
+        "ApiException no consentimento do Drive (code=${apiEx.statusCode}).",
+      )
+      AppResult.Error(
+        AppError.DrivePermissionDenied,
+        DriveFailureDetail(DriveFailureStage.CONSENT, apiExceptionCode = apiEx.statusCode).format(),
+      )
     } catch (t: Throwable) {
       SafeLogger.w("DriveAuthManager", "Nao foi possivel concluir a autorizacao do Drive.", t)
-      AppResult.Error(AppError.DrivePermissionDenied)
+      AppResult.Error(
+        AppError.DrivePermissionDenied,
+        DriveFailureDetail(DriveFailureStage.CONSENT, reason = t.javaClass.simpleName).format(),
+      )
     }
   }
 }

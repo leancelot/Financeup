@@ -45,6 +45,7 @@ class DriveBackupWorker(
         SafeLogger.w("DriveBackupWorker", "Backup automatico adiado/falhou: ${result.error}")
         container.preferencesRepository.recordBackupError(
           "O backup automático falhou. Verifique a conexão e tente de novo.",
+          result.detail,
         )
         when (result.error) {
           AppError.NetworkUnavailable, AppError.RateLimited -> {

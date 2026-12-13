@@ -418,6 +418,34 @@ fun BackupSettingsCard(
               }
             }
           }
+          if (!prefs.lastDriveFailureDetail.isNullOrBlank()) {
+            val clipboardManager = LocalClipboardManager.current
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              Text(
+                text = "Detalhe técnico: ${prefs.lastDriveFailureDetail}",
+                style = MaterialTheme.typography.labelSmall.copy(
+                  fontFamily = FontFamily.Monospace,
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                  .weight(1f)
+                  .testTag("drive_failure_detail"),
+              )
+              TextButton(
+                onClick = {
+                  clipboardManager.setText(
+                    AnnotatedString(prefs.lastDriveFailureDetail),
+                  )
+                },
+                modifier = Modifier.testTag("drive_failure_copy_button"),
+              ) {
+                Text("Copiar")
+              }
+            }
+          }
 
           HorizontalDivider(color = atmosphere.divider)
 

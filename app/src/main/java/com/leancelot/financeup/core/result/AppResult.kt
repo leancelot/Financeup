@@ -15,7 +15,8 @@ import java.net.UnknownHostException
 sealed interface AppResult<out T> {
   data class Success<T>(val data: T) : AppResult<T>
 
-  data class Error(val error: AppError) : AppResult<Nothing>
+  /** [detail] é o detalhe técnico seguro (sem token/dados), quando houver. */
+  data class Error(val error: AppError, val detail: String? = null) : AppResult<Nothing>
 }
 
 sealed interface AppError {

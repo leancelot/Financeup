@@ -156,6 +156,8 @@ data class UserPreferences(
   val lastBackupMillis: Long? = null,
   val lastDataChangeMillis: Long? = null,
   val lastBackupError: String? = null,
+  /** Detalhe técnico seguro da última falha do Drive (etapa/códigos). */
+  val lastDriveFailureDetail: String? = null,
   /** Pós-reset: automático travado até restaurar ou ligar manualmente. */
   val awaitingRestore: Boolean = false,
   val connectedAccountEmail: String? = null,
