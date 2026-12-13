@@ -35,11 +35,13 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.SettingsBrightness
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -73,7 +75,6 @@ import com.leancelot.financeup.core.model.DefaultMonitoredApps
 import com.leancelot.financeup.core.model.FinancialAppCategory
 import com.leancelot.financeup.core.model.ThemeMode
 import com.leancelot.financeup.core.model.UserPreferences
-import com.leancelot.financeup.core.util.DateUtils
 import com.leancelot.financeup.ui.theme.LocalFinanceAtmosphere
 import kotlinx.coroutines.delay
 
@@ -282,10 +283,53 @@ fun BackupSettingsCard(
   onBackupNow: () -> Unit,
   onRequestRestore: () -> Unit,
   onDisconnectDrive: () -> Unit,
+  onRequestReset: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   val atmosphere = LocalFinanceAtmosphere.current
   var expanded by remember { mutableStateOf(false) }
+  var showManualBackupConfirm by remember { mutableStateOf(false) }
+  val connected = !prefs.connectedAccountEmail.isNullOrBlank()
+  // Pós-reset aguardando restauração: backup manual só com confirmação,
+  // pois substituiria o backup bom do Drive pelos dados atuais (vazios).
+  val requestBackupNow: () -> Unit = {
+    if (com.leancelot.financeup.core.drive.DriveBackupPolicy
+        .requiresManualBackupConfirmation(prefs.awaitingRestore)
+    ) {
+      showManualBackupConfirm = true
+    } else {
+      onBackupNow()
+    }
+  }
+
+  if (showManualBackupConfirm) {
+    AlertDialog(
+      onDismissRequest = { showManualBackupConfirm = false },
+      title = { Text("Substituir o backup do Drive?") },
+      text = {
+        Text(
+          "O app foi resetado e ainda não foi restaurado. Fazer backup " +
+            "agora substitui o backup que está no Google Drive pelos " +
+            "dados atuais deste aparelho. Se quer recuperar seus dados, " +
+            "use Restaurar primeiro.",
+        )
+      },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            showManualBackupConfirm = false
+            onBackupNow()
+          },
+          modifier = Modifier.testTag("manual_backup_confirm_button"),
+        ) { Text("Substituir backup") }
+      },
+      dismissButton = {
+        TextButton(onClick = { showManualBackupConfirm = false }) {
+          Text("Cancelar")
+        }
+      },
+    )
+  }
 
   FinanceCard(modifier = modifier.fillMaxWidth()) {
     Column(modifier = Modifier.padding(16.dp)) {
@@ -311,7 +355,8 @@ fun BackupSettingsCard(
               color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-              text = prefs.connectedAccountEmail ?: "Toque para conectar ou restaurar",
+              text = prefs.connectedAccountEmail
+                ?: "Conta Google não conectada — toque para conectar",
               style = MaterialTheme.typography.labelSmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               maxLines = 1,
@@ -337,12 +382,70 @@ fun BackupSettingsCard(
           verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
           Text(
-            text = prefs.lastBackupMillis?.let {
-              "Último backup: ${DateUtils.formatDateTime(it)}"
-            } ?: "Nenhum backup enviado ainda.",
+            text = if (connected) {
+              "Conectado: ${prefs.connectedAccountEmail}"
+            } else {
+              "Nenhuma conta Google conectada neste aparelho."
+            },
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.testTag("drive_connection_status"),
+          )
+          Text(
+            text = com.leancelot.financeup.core.drive.DriveBackupPolicy
+              .lastBackupLabel(prefs.lastBackupMillis),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.testTag("last_backup_label"),
           )
+          if (!prefs.lastBackupError.isNullOrBlank()) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              Text(
+                text = prefs.lastBackupError,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.weight(1f),
+              )
+              TextButton(
+                onClick = requestBackupNow,
+                enabled = !isDriveBusy,
+                modifier = Modifier.testTag("backup_retry_button"),
+              ) {
+                Text("Tentar de novo")
+              }
+            }
+          }
+          if (!prefs.lastDriveFailureDetail.isNullOrBlank()) {
+            val clipboardManager = LocalClipboardManager.current
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+              Text(
+                text = "Detalhe técnico: ${prefs.lastDriveFailureDetail}",
+                style = MaterialTheme.typography.labelSmall.copy(
+                  fontFamily = FontFamily.Monospace,
+                ),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                  .weight(1f)
+                  .testTag("drive_failure_detail"),
+              )
+              TextButton(
+                onClick = {
+                  clipboardManager.setText(
+                    AnnotatedString(prefs.lastDriveFailureDetail),
+                  )
+                },
+                modifier = Modifier.testTag("drive_failure_copy_button"),
+              ) {
+                Text("Copiar")
+              }
+            }
+          }
 
           HorizontalDivider(color = atmosphere.divider)
 
@@ -353,19 +456,28 @@ fun BackupSettingsCard(
           ) {
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                "Backup automático diário",
+                "Backup automático no Drive",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
               )
               Text(
-                "Envia uma cópia segura a cada 24h",
+                when {
+                  prefs.awaitingRestore ->
+                    "App resetado: restaure seu backup ou ligue manualmente " +
+                      "para começar a salvar. Nada é enviado automaticamente " +
+                      "para não sobrescrever o backup do Drive."
+                  connected ->
+                    "Salva sozinho alguns minutos após alterações e uma vez por dia"
+                  else -> "Conecte sua conta Google para ativar"
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
               )
             }
             Switch(
-              checked = prefs.autoBackupEnabled,
+              checked = connected && prefs.autoBackupEnabled,
               onCheckedChange = onAutoBackupToggle,
+              enabled = connected && !isDriveBusy,
               modifier = Modifier.testTag("auto_backup_switch"),
             )
           }
@@ -389,10 +501,10 @@ fun BackupSettingsCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
           ) {
             FinancePrimaryButton(
-              text = "Fazer backup",
+              text = "Fazer backup agora",
               icon = Icons.Rounded.CloudUpload,
               enabled = !isDriveBusy,
-              onClick = onBackupNow,
+              onClick = requestBackupNow,
               modifier = Modifier
                 .weight(1f)
                 .testTag("backup_now_button"),
@@ -408,9 +520,9 @@ fun BackupSettingsCard(
             )
           }
 
-          if (prefs.connectedAccountEmail == null) {
+          if (!connected) {
             FinanceOutlinedButton(
-              text = "Conectar Google Drive",
+              text = "Conectar conta Google",
               onClick = onConnectDrive,
               enabled = !isDriveBusy,
               modifier = Modifier
@@ -418,8 +530,45 @@ fun BackupSettingsCard(
                 .testTag("connect_drive_button"),
             )
           } else {
-            TextButton(onClick = onDisconnectDrive) {
+            TextButton(
+              onClick = onDisconnectDrive,
+              enabled = !isDriveBusy,
+              modifier = Modifier.testTag("disconnect_drive_button"),
+            ) {
               Text("Desconectar conta deste aparelho")
+            }
+          }
+
+          HorizontalDivider(color = atmosphere.divider)
+
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+          ) {
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                "Resetar o app",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.error,
+              )
+              Text(
+                "Apaga os dados deste aparelho e volta ao início",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            }
+            TextButton(
+              onClick = onRequestReset,
+              enabled = !isDriveBusy,
+              modifier = Modifier.testTag("reset_app_button"),
+            ) {
+              Icon(
+                Icons.Rounded.RestartAlt,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+              )
+              Text("Resetar", color = MaterialTheme.colorScheme.error)
             }
           }
         }

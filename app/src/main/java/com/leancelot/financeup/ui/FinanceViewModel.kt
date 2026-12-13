@@ -9,9 +9,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.leancelot.financeup.core.ai.ExtractedTransactionData
-import com.leancelot.financeup.core.ai.TransactionAiExtractor
+import com.leancelot.financeup.core.avisos.SystemNotice
+import com.leancelot.financeup.core.avisos.SystemNoticeParser
 import com.leancelot.financeup.core.drive.DriveAuthorizationState
+import com.leancelot.financeup.core.drive.DriveBackupPolicy
 import com.leancelot.financeup.core.drive.DriveBackupScheduler
+import com.leancelot.financeup.core.drive.DriveFailureDetail
+import com.leancelot.financeup.core.drive.DriveFailureStage
 import com.leancelot.financeup.core.export.ReportExporter
 import com.leancelot.financeup.core.model.AccountWithBalance
 import com.leancelot.financeup.core.model.BudgetAlert
@@ -27,7 +31,6 @@ import com.leancelot.financeup.core.model.Transaction
 import com.leancelot.financeup.core.model.TransactionType
 import com.leancelot.financeup.core.model.UserPreferences
 import com.leancelot.financeup.core.model.WalletAccount
-import com.leancelot.financeup.core.notifications.BankNotificationParser
 import com.leancelot.financeup.core.result.AppError
 import com.leancelot.financeup.core.result.AppResult
 import com.leancelot.financeup.core.result.toUserMessage
@@ -35,7 +38,10 @@ import com.leancelot.financeup.core.util.DateUtils
 import com.leancelot.financeup.di.AppContainer
 import com.leancelot.financeup.service.ReminderScheduler
 import com.leancelot.financeup.ui.components.CategorySpendSlice
-import kotlinx.coroutines.CancellationException
+import com.leancelot.financeup.ui.viewmodel.AiReceiptActions
+import com.leancelot.financeup.ui.viewmodel.PendingNotificationActions
+import com.leancelot.financeup.ui.viewmodel.PortfolioActions
+import com.leancelot.financeup.ui.viewmodel.PreferencesActions
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,7 +95,15 @@ data class FinanceUiState(
   val aiStatusMessage: String? = null,
   val aiErrorMessage: String? = null,
   val refiningPendingId: Long? = null,
+  val systemNotices: List<SystemNotice> = emptyList(),
 ) {
+  /** Avisos do sistema ainda não vistos na central (ponto no sino). */
+  val unreadSystemNoticesCount: Int
+    get() = SystemNoticeParser.unreadCount(systemNotices, preferences.systemNoticesLastSeenMillis)
+
+  val hasUnreadSystemNotices: Boolean
+    get() = unreadSystemNoticesCount > 0
+
   val monthExpenseTransactions: List<Transaction>
     get() = monthTransactions.filter { it.type == TransactionType.EXPENSE }
 
@@ -294,6 +308,7 @@ enum class DriveActionKind {
   CONNECT_ONLY,
   BACKUP_NOW,
   RESTORE_NOW,
+  RESET_DELETE_DRIVE,
 }
 
 sealed interface UiEvent {
@@ -313,6 +328,7 @@ class FinanceViewModel(
   private val driveAuth = container.driveAuthManager
   private val driveRepo = container.driveBackupRepository
   private val aiExtractor = container.transactionAiExtractor
+  private val systemNoticesRepo = container.systemNoticesRepository
 
   private val selectedYearMonth = MutableStateFlow(DateUtils.currentYearMonth())
   private val searchQuery = MutableStateFlow("")
@@ -325,7 +341,49 @@ class FinanceViewModel(
   private val aiStatusMessage = MutableStateFlow<String?>(null)
   private val aiErrorMessage = MutableStateFlow<String?>(null)
   private val refiningPendingId = MutableStateFlow<Long?>(null)
+  private val systemNotices = MutableStateFlow<List<SystemNotice>>(emptyList())
   private var pendingDriveAction: DriveActionKind? = null
+  // E-mail identificado, ainda NÃO conectado: só persiste após o token
+  // com o escopo do Drive ser concedido (senão a UI dizia "conectado"
+  // mesmo com a permissão recusada).
+  private var pendingConnectedEmail: String? = null
+
+  // Ações por área (delegados): o ViewModel mantém a API pública e só
+  // lança a corrotina e emite a mensagem devolvida por cada ação.
+  private val portfolioActions = PortfolioActions(financeRepo) { error ->
+    error.toUserMessage(appContext)
+  }
+  private val pendingActions = PendingNotificationActions(
+    financeRepo = financeRepo,
+    errorMessage = { error -> error.toUserMessage(appContext) },
+    onApprovedWithInstallments = { ReminderScheduler.checkNow(appContext) },
+  )
+  private val preferencesActions = PreferencesActions(prefsRepo) { enabled ->
+    if (enabled) {
+      DriveBackupScheduler.scheduleDailyBackup(appContext)
+    } else {
+      DriveBackupScheduler.cancelDailyBackup(appContext)
+    }
+  }
+
+  private val aiActions = AiReceiptActions(
+    appContext = appContext,
+    aiExtractor = aiExtractor,
+    financeRepo = financeRepo,
+    scope = viewModelScope,
+    isAiBusy = isAiBusy,
+    aiStatusMessage = aiStatusMessage,
+    aiErrorMessage = aiErrorMessage,
+    refiningPendingId = refiningPendingId,
+    emitMessage = { message -> _events.tryEmit(UiEvent.ShowMessage(message)) },
+    errorMessage = { error -> error.toUserMessage(appContext) },
+  )
+
+  private fun launchWithMessage(block: suspend () -> String) {
+    viewModelScope.launch {
+      _events.tryEmit(UiEvent.ShowMessage(block()))
+    }
+  }
 
   private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 8)
   val events: SharedFlow<UiEvent> = _events.asSharedFlow()
@@ -387,13 +445,18 @@ class FinanceViewModel(
     AiTuple(busy, status, err, refiningId, tabIdx)
   }
 
+  private val aiAndNoticesFlow = combine(aiDataFlow, systemNotices) { ai, notices ->
+    ai to notices
+  }
+
   val uiState: StateFlow<FinanceUiState> = combine(
     coreDataFlow,
     portfoliosFlow,
     secondaryDataFlow,
     filterDataFlow,
-    aiDataFlow,
-  ) { core, portfolio, secondary, filter, ai ->
+    aiAndNoticesFlow,
+  ) { core, portfolio, secondary, filter, aiAndNotices ->
+    val ai = aiAndNotices.first
     FinanceUiState(
       selectedYear = core.ym.first,
       selectedMonth = core.ym.second,
@@ -418,12 +481,74 @@ class FinanceViewModel(
       aiStatusMessage = ai.status,
       aiErrorMessage = ai.error,
       refiningPendingId = ai.refiningId,
+      systemNotices = aiAndNotices.second,
     )
   }.stateIn(
     scope = viewModelScope,
     started = SharingStarted.WhileSubscribed(5_000),
     initialValue = FinanceUiState(),
   )
+
+  init {
+    // Avisos do sistema: cache primeiro (instantâneo/offline), depois rede.
+    viewModelScope.launch {
+      systemNotices.value = systemNoticesRepo.cachedNotices()
+      refreshSystemNotices()
+    }
+    observeDataChangesForAutoBackup()
+  }
+
+  /**
+   * Observa os dados financeiros e, a cada mudança real (a primeira
+   * emissão é só a linha de base), marca a alteração e agenda o backup
+   * automático com debounce. O periódico diário cobre o app fechado.
+   */
+  private fun observeDataChangesForAutoBackup() {
+    viewModelScope.launch {
+      var baseline: Int? = null
+      combine(
+        financeRepo.observeAllTransactions(),
+        financeRepo.observeWalletAccounts(),
+        financeRepo.observeCreditCards(),
+        financeRepo.observeSavingsGoals(),
+        financeRepo.observeCategories(),
+      ) { transactions, accounts, cards, goals, categories ->
+        listOf(transactions, accounts, cards, goals, categories).hashCode()
+      }.collect { fingerprint ->
+        val previous = baseline
+        baseline = fingerprint
+        if (previous == null || previous == fingerprint) return@collect
+        val prefs = prefsRepo.getCurrentPreferences()
+        if (prefs.awaitingRestore ||
+          prefs.connectedAccountEmail.isNullOrBlank() || !prefs.autoBackupEnabled
+        ) {
+          return@collect
+        }
+        val now = System.currentTimeMillis()
+        prefsRepo.recordDataChange(now)
+        DriveBackupScheduler.scheduleDebouncedBackup(
+          appContext,
+          DriveBackupPolicy.debounceDelayMillis(now, now),
+        )
+      }
+    }
+  }
+
+  /** Busca avisos novos (abertura do app e da central de notificações). */
+  fun refreshSystemNotices() {
+    viewModelScope.launch {
+      systemNotices.value = systemNoticesRepo.refreshNotices()
+    }
+  }
+
+  /** Marca os avisos atuais como vistos (some o ponto do sino). */
+  fun markSystemNoticesSeen() {
+    val newest = systemNotices.value.maxOfOrNull { it.dateMillis } ?: return
+    if (newest <= uiState.value.preferences.systemNoticesLastSeenMillis) return
+    viewModelScope.launch {
+      prefsRepo.setSystemNoticesLastSeenMillis(newest)
+    }
+  }
 
   fun shiftMonth(delta: Int) {
     val (y, m) = selectedYearMonth.value
@@ -551,87 +676,36 @@ class FinanceViewModel(
     }
   }
 
-  fun saveWalletAccount(account: WalletAccount) {
-    viewModelScope.launch {
-      when (val result = financeRepo.saveWalletAccount(account)) {
-        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Conta \"${account.name}\" salva."))
-        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
-      }
-    }
-  }
+  fun saveWalletAccount(account: WalletAccount) =
+    launchWithMessage { portfolioActions.saveWalletAccount(account) }
 
-  fun deleteWalletAccount(accountId: Long) {
-    viewModelScope.launch {
-      when (val result = financeRepo.deleteWalletAccount(accountId)) {
-        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Conta removida."))
-        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
-      }
-    }
-  }
+  fun deleteWalletAccount(accountId: Long) =
+    launchWithMessage { portfolioActions.deleteWalletAccount(accountId) }
 
-  fun saveCreditCard(card: CreditCard) {
-    viewModelScope.launch {
-      when (val result = financeRepo.saveCreditCard(card)) {
-        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Cartão \"${card.name}\" salvo."))
-        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
-      }
-    }
-  }
+  fun saveCreditCard(card: CreditCard) =
+    launchWithMessage { portfolioActions.saveCreditCard(card) }
 
-  fun deleteCreditCard(cardId: Long) {
-    viewModelScope.launch {
-      when (val result = financeRepo.deleteCreditCard(cardId)) {
-        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Cartão removido."))
-        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
-      }
-    }
-  }
+  fun deleteCreditCard(cardId: Long) =
+    launchWithMessage { portfolioActions.deleteCreditCard(cardId) }
 
   fun payCardInvoice(cardId: Long, paidFromAccountId: Long?) {
-    viewModelScope.launch {
-      val (year, month) = selectedYearMonth.value
-      when (val result = financeRepo.payCardInvoice(cardId, year, month, paidFromAccountId)) {
-        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Fatura do mês marcada como paga!"))
-        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
-      }
+    val (year, month) = selectedYearMonth.value
+    launchWithMessage {
+      portfolioActions.payCardInvoice(cardId, year, month, paidFromAccountId)
     }
   }
 
-  fun saveSavingsGoal(goal: SavingsGoal) {
-    viewModelScope.launch {
-      when (val result = financeRepo.saveSavingsGoal(goal)) {
-        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Meta \"${goal.title}\" salva."))
-        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
-      }
-    }
-  }
+  fun saveSavingsGoal(goal: SavingsGoal) =
+    launchWithMessage { portfolioActions.saveSavingsGoal(goal) }
 
-  fun contributeToGoal(goalId: Long, amountCents: Long, fromAccountId: Long?) {
-    viewModelScope.launch {
-      when (val result = financeRepo.contributeToGoal(goalId, amountCents, fromAccountId)) {
-        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Aporte registrado na meta!"))
-        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
-      }
-    }
-  }
+  fun contributeToGoal(goalId: Long, amountCents: Long, fromAccountId: Long?) =
+    launchWithMessage { portfolioActions.contributeToGoal(goalId, amountCents, fromAccountId) }
 
-  fun deleteSavingsGoal(goalId: Long) {
-    viewModelScope.launch {
-      when (val result = financeRepo.deleteSavingsGoal(goalId)) {
-        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Meta removida."))
-        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
-      }
-    }
-  }
+  fun deleteSavingsGoal(goalId: Long) =
+    launchWithMessage { portfolioActions.deleteSavingsGoal(goalId) }
 
-  fun approvePending(pending: PendingNotification, editedTransaction: Transaction? = null) {
-    viewModelScope.launch {
-      when (val result = financeRepo.approvePendingNotification(pending.id, editedTransaction)) {
-        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Lançamento aprovado e salvo!"))
-        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
-      }
-    }
-  }
+  fun approvePending(pending: PendingNotification, editedTransaction: Transaction? = null) =
+    launchWithMessage { pendingActions.approvePending(pending, editedTransaction) }
 
   fun approvePendingWithOptions(
     pending: PendingNotification,
@@ -639,215 +713,39 @@ class FinanceViewModel(
     totalCents: Long,
     installmentCount: Int,
     cardId: Long?,
-  ) {
-    if (installmentCount <= 1 && cardId == null) {
-      approvePending(pending, base.copy(amountCents = totalCents))
-      return
-    }
-    viewModelScope.launch {
-      when (val saveRes = financeRepo.saveTransactionOrInstallments(base, totalCents, installmentCount, cardId)) {
-        is AppResult.Success -> {
-          financeRepo.dismissPendingNotification(pending.id)
-          ReminderScheduler.checkNow(appContext)
-          _events.tryEmit(UiEvent.ShowMessage("Lançamento aprovado e salvo em ${saveRes.data} parcela(s)!"))
-        }
-        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(saveRes.error.toUserMessage(appContext)))
-      }
-    }
+  ) = launchWithMessage {
+    pendingActions.approvePendingWithOptions(
+      pending,
+      base,
+      totalCents,
+      installmentCount,
+      cardId,
+    )
   }
 
-  fun dismissPending(pending: PendingNotification) {
-    viewModelScope.launch {
-      when (val result = financeRepo.dismissPendingNotification(pending.id)) {
-        is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Notificação descartada."))
-        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(result.error.toUserMessage(appContext)))
-      }
-    }
-  }
+  fun dismissPending(pending: PendingNotification) =
+    launchWithMessage { pendingActions.dismissPending(pending) }
 
-  fun simulateBankNotification(packageName: String, title: String, text: String) {
-    viewModelScope.launch {
-      val parsed = BankNotificationParser.parse(
-        packageName = packageName,
-        rawTitle = title,
-        rawText = text,
-        rawBigText = text,
-        receivedAtMillis = System.currentTimeMillis(),
-        monitoredPackages = setOf(packageName),
-      )
-      if (parsed == null) {
-        _events.tryEmit(UiEvent.ShowMessage("Não foi possível identificar um valor em R$ nessa notificação."))
-        return@launch
-      }
-      when (val res = financeRepo.enqueueNotification(parsed)) {
-        is AppResult.Success -> {
-          val msg = if (res.data) {
-            "Notificação de ${parsed.appDisplayName} enviada para aprovação."
-          } else {
-            "Notificação duplicada ignorada automaticamente."
-          }
-          _events.tryEmit(UiEvent.ShowMessage(msg))
-        }
-        is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
-      }
-    }
-  }
+  fun simulateBankNotification(packageName: String, title: String, text: String) =
+    launchWithMessage { pendingActions.simulateBankNotification(packageName, title, text) }
 
-  fun clearAiError() {
-    aiErrorMessage.value = null
-  }
+  fun clearAiError() = aiActions.clearAiError()
 
   fun extractTransactionFromReceiptUri(
     uri: Uri,
     onExtracted: (ExtractedTransactionData) -> Unit,
-  ) {
-    if (isAiBusy.value) return
-    val categoriesSnapshot = uiState.value.categories
-    viewModelScope.launch {
-      isAiBusy.value = true
-      aiErrorMessage.value = null
-      aiStatusMessage.value = "Lendo comprovante com OCR e IA..."
-      try {
-        val bitmap = TransactionAiExtractor.decodeReceiptBitmap(appContext, uri)
-        val extracted = aiExtractor.extractFromReceiptBitmap(bitmap, categoriesSnapshot)
-        onExtracted(extracted)
-        _events.tryEmit(UiEvent.ShowMessage("Dados extraídos: ${extracted.merchantName}"))
-      } catch (e: CancellationException) {
-        throw e
-      } catch (e: Exception) {
-        aiErrorMessage.value = formatAiErrorMessage(e)
-      } finally {
-        isAiBusy.value = false
-        aiStatusMessage.value = null
-      }
-    }
-  }
+  ) = aiActions.extractTransactionFromReceiptUri(uri, uiState.value.categories, onExtracted)
 
   fun extractTransactionFromText(
     rawText: String,
     onExtracted: (ExtractedTransactionData) -> Unit,
-  ) {
-    if (isAiBusy.value) return
-    val categoriesSnapshot = uiState.value.categories
-    viewModelScope.launch {
-      isAiBusy.value = true
-      aiErrorMessage.value = null
-      aiStatusMessage.value = "Interpretando texto financeiro com IA..."
-      try {
-        val extracted = aiExtractor.extractFromText(rawText, sourceHint = null, categories = categoriesSnapshot)
-        onExtracted(extracted)
-        _events.tryEmit(UiEvent.ShowMessage("Dados extraídos: ${extracted.merchantName}"))
-      } catch (e: CancellationException) {
-        throw e
-      } catch (e: Exception) {
-        aiErrorMessage.value = formatAiErrorMessage(e)
-      } finally {
-        isAiBusy.value = false
-        aiStatusMessage.value = null
-      }
-    }
-  }
+  ) = aiActions.extractTransactionFromText(rawText, uiState.value.categories, onExtracted)
 
-  fun scanReceiptIntoPendingQueue(uri: Uri) {
-    if (isAiBusy.value) return
-    val categoriesSnapshot = uiState.value.categories
-    viewModelScope.launch {
-      isAiBusy.value = true
-      aiErrorMessage.value = null
-      aiStatusMessage.value = "Escaneando cupom para a fila..."
-      try {
-        val bitmap = TransactionAiExtractor.decodeReceiptBitmap(appContext, uri)
-        val extracted = aiExtractor.extractFromReceiptBitmap(bitmap, categoriesSnapshot)
-        val now = System.currentTimeMillis()
-        val pending = PendingNotification(
-          packageName = "ai.ocr.receipt",
-          appDisplayName = "OCR • IA",
-          title = extracted.merchantName,
-          snippet = extracted.notes.ifBlank { "Extraído automaticamente de imagem (${extracted.categoryName})" },
-          detectedAmountCents = extracted.amountCents,
-          detectedType = extracted.transactionType,
-          suggestedCategoryId = extracted.categoryId,
-          receivedAtMillis = extracted.dateMillis ?: now,
-          dedupKey = "ai-ocr-$now-${extracted.amountCents}",
-        )
-        when (val res = financeRepo.enqueueNotification(pending)) {
-          is AppResult.Success -> _events.tryEmit(
-            UiEvent.ShowMessage("Comprovante \"${extracted.merchantName}\" adicionado para aprovação!"),
-          )
-          is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
-        }
-      } catch (e: CancellationException) {
-        throw e
-      } catch (e: Exception) {
-        val msg = formatAiErrorMessage(e)
-        aiErrorMessage.value = msg
-        _events.tryEmit(UiEvent.ShowMessage(msg))
-      } finally {
-        isAiBusy.value = false
-        aiStatusMessage.value = null
-      }
-    }
-  }
+  fun scanReceiptIntoPendingQueue(uri: Uri) =
+    aiActions.scanReceiptIntoPendingQueue(uri, uiState.value.categories)
 
-  fun refinePendingWithAi(pending: PendingNotification) {
-    if (refiningPendingId.value != null || isAiBusy.value) return
-    val categoriesSnapshot = uiState.value.categories
-    viewModelScope.launch {
-      refiningPendingId.value = pending.id
-      aiErrorMessage.value = null
-      try {
-        val raw = buildString {
-          appendLine("Banco/App: ${pending.appDisplayName}")
-          appendLine("Título atual: ${pending.title}")
-          appendLine("Conteúdo completo: ${pending.snippet}")
-        }
-        val extracted = aiExtractor.extractFromText(
-          rawText = raw,
-          sourceHint = pending.appDisplayName,
-          categories = categoriesSnapshot,
-        )
-        val updated = pending.copy(
-          title = extracted.merchantName,
-          detectedAmountCents = extracted.amountCents,
-          detectedType = extracted.transactionType,
-          suggestedCategoryId = extracted.categoryId,
-          snippet = if (extracted.notes.isNotBlank() && !pending.snippet.contains(extracted.notes, ignoreCase = true)) {
-            "${pending.snippet} • ${extracted.notes}"
-          } else {
-            pending.snippet
-          },
-        )
-        when (val res = financeRepo.updatePendingNotification(updated)) {
-          is AppResult.Success -> _events.tryEmit(
-            UiEvent.ShowMessage("Refinado com IA: ${extracted.merchantName} (${extracted.categoryName})"),
-          )
-          is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
-        }
-      } catch (e: CancellationException) {
-        throw e
-      } catch (e: Exception) {
-        val msg = formatAiErrorMessage(e)
-        aiErrorMessage.value = msg
-        _events.tryEmit(UiEvent.ShowMessage(msg))
-      } finally {
-        refiningPendingId.value = null
-      }
-    }
-  }
-
-  private fun formatAiErrorMessage(error: Throwable): String {
-    val raw = error.message.orEmpty()
-    return when {
-      raw.contains("network", ignoreCase = true) ||
-        raw.contains("unable to resolve", ignoreCase = true) ||
-        raw.contains("timeout", ignoreCase = true) ->
-        "Não foi possível conectar ao serviço de IA. Verifique sua internet e tente novamente."
-      raw.contains("429") || raw.contains("quota", ignoreCase = true) ->
-        "Limite temporário de leituras por IA atingido. Tente novamente em instantes."
-      raw.isNotBlank() -> "Falha na leitura inteligente: ${raw.take(120)}"
-      else -> "Não foi possível extrair os dados do comprovante."
-    }
-  }
+  fun refinePendingWithAi(pending: PendingNotification) =
+    aiActions.refinePendingWithAi(pending, uiState.value.categories)
 
   fun exportCsv(uri: Uri) {
     val snapshot = uiState.value
@@ -892,48 +790,38 @@ class FinanceViewModel(
   }
 
   fun setThemeMode(mode: ThemeMode) {
-    viewModelScope.launch { prefsRepo.setThemeMode(mode) }
+    viewModelScope.launch { preferencesActions.setThemeMode(mode) }
   }
 
   fun setPalettePreset(preset: PastelPalettePreset) {
-    viewModelScope.launch { prefsRepo.setPalettePreset(preset) }
+    viewModelScope.launch { preferencesActions.setPalettePreset(preset) }
   }
 
   fun setCustomColor(color: CustomPastelColor) {
-    viewModelScope.launch { prefsRepo.setCustomColor(color) }
+    viewModelScope.launch { preferencesActions.setCustomColor(color) }
   }
 
-  fun setBiometricLockEnabled(enabled: Boolean) {
-    viewModelScope.launch {
-      prefsRepo.setBiometricLockEnabled(enabled)
-      val msg = if (enabled) "Bloqueio por biometria/PIN ativado." else "Bloqueio do aplicativo desativado."
-      _events.tryEmit(UiEvent.ShowMessage(msg))
-    }
-  }
+  fun setBiometricLockEnabled(enabled: Boolean) =
+    launchWithMessage { preferencesActions.setBiometricLockEnabled(enabled) }
 
   fun emitMessage(message: String) {
     _events.tryEmit(UiEvent.ShowMessage(message))
   }
 
   fun setAgentCloudFallbackEnabled(enabled: Boolean) {
-    viewModelScope.launch { prefsRepo.setAgentCloudFallbackEnabled(enabled) }
+    viewModelScope.launch { preferencesActions.setAgentCloudFallbackEnabled(enabled) }
   }
 
   fun toggleMonitoredApp(packageName: String, enabled: Boolean) {
-    viewModelScope.launch { prefsRepo.toggleMonitoredPackage(packageName, enabled) }
+    viewModelScope.launch { preferencesActions.toggleMonitoredApp(packageName, enabled) }
   }
 
   fun setAutoBackupEnabled(enabled: Boolean) {
-    viewModelScope.launch {
-      prefsRepo.setAutoBackupEnabled(enabled)
-      if (enabled) {
-        DriveBackupScheduler.scheduleDailyBackup(appContext)
-        _events.tryEmit(UiEvent.ShowMessage("Backup automático diário ativado."))
-      } else {
-        DriveBackupScheduler.cancelDailyBackup(appContext)
-        _events.tryEmit(UiEvent.ShowMessage("Backup automático diário desativado."))
-      }
+    if (enabled && uiState.value.preferences.connectedAccountEmail.isNullOrBlank()) {
+      emitMessage("Conecte sua conta Google primeiro para ativar o backup automático.")
+      return
     }
+    launchWithMessage { preferencesActions.setAutoBackupEnabled(enabled) }
   }
 
   fun triggerDriveAction(kind: DriveActionKind, activity: Activity?) {
@@ -945,7 +833,7 @@ class FinanceViewModel(
       if (activity != null && uiState.value.preferences.connectedAccountEmail.isNullOrBlank()) {
         val email = driveAuth.signInWithCredentialManagerIfConfigured(activity)
         if (!email.isNullOrBlank()) {
-          prefsRepo.setConnectedAccount(email)
+          pendingConnectedEmail = email
         }
       }
 
@@ -953,6 +841,8 @@ class FinanceViewModel(
         is AppResult.Error -> {
           isDriveBusy.value = false
           pendingDriveAction = null
+          pendingConnectedEmail = null
+          prefsRepo.recordDriveFailureDetail(authResult.detail)
           _events.tryEmit(UiEvent.ShowMessage(authResult.error.toUserMessage(appContext)))
         }
         is AppResult.Success -> when (val authState = authResult.data) {
@@ -972,6 +862,15 @@ class FinanceViewModel(
     val action = pendingDriveAction ?: DriveActionKind.CONNECT_ONLY
     pendingDriveAction = null
     if (resultCode != Activity.RESULT_OK) {
+      pendingConnectedEmail = null
+      viewModelScope.launch {
+        prefsRepo.recordDriveFailureDetail(
+          DriveFailureDetail(
+            DriveFailureStage.CONSENT,
+            reason = "cancelado_ou_recusado_$resultCode",
+          ).format(),
+        )
+      }
       _events.tryEmit(UiEvent.ShowMessage(AppError.DrivePermissionDenied.toUserMessage(appContext)))
       return
     }
@@ -980,12 +879,11 @@ class FinanceViewModel(
       when (val tokenRes = driveAuth.parseTokenFromActivityResult(data)) {
         is AppResult.Error -> {
           isDriveBusy.value = false
+          pendingConnectedEmail = null
+          prefsRepo.recordDriveFailureDetail(tokenRes.detail)
           _events.tryEmit(UiEvent.ShowMessage(tokenRes.error.toUserMessage(appContext)))
         }
         is AppResult.Success -> {
-          if (uiState.value.preferences.connectedAccountEmail.isNullOrBlank()) {
-            prefsRepo.setConnectedAccount("Conta Google conectada")
-          }
           executeDriveActionWithToken(action, tokenRes.data)
         }
       }
@@ -994,25 +892,94 @@ class FinanceViewModel(
 
   private suspend fun executeDriveActionWithToken(kind: DriveActionKind, accessToken: String) {
     try {
-      if (uiState.value.preferences.connectedAccountEmail.isNullOrBlank()) {
+      // Só agora, com token concedido, a conta conta como conectada.
+      val identifiedEmail = pendingConnectedEmail
+      pendingConnectedEmail = null
+      if (!identifiedEmail.isNullOrBlank()) {
+        prefsRepo.setConnectedAccount(identifiedEmail)
+      } else if (uiState.value.preferences.connectedAccountEmail.isNullOrBlank()) {
         prefsRepo.setConnectedAccount("Conta Google conectada")
       }
       when (kind) {
         DriveActionKind.CONNECT_ONLY -> {
-          _events.tryEmit(UiEvent.ShowMessage("Google Drive conectado com sucesso!"))
+          val prefs = prefsRepo.getCurrentPreferences()
+          if (DriveBackupPolicy.shouldEnableAutoBackupOnConnect(prefs.awaitingRestore)) {
+            // Conectar já liga o salvamento automático e agenda o diário.
+            prefsRepo.setAutoBackupEnabled(true)
+            DriveBackupScheduler.scheduleDailyBackup(appContext)
+            DriveBackupScheduler.scheduleDebouncedBackup(
+              appContext,
+              DriveBackupPolicy.DEBOUNCE_MILLIS,
+            )
+            _events.tryEmit(
+              UiEvent.ShowMessage(
+                "Conta Google conectada! O backup automático no Drive está ativado.",
+              ),
+            )
+          } else {
+            // Pós-reset aguardando restauração: conectar é neutro.
+            // Nada é ligado nem agendado, para o banco vazio não
+            // sobrescrever o backup bom que está no Drive.
+            prefsRepo.setAutoBackupEnabled(false)
+            DriveBackupScheduler.cancelAllBackups(appContext)
+            _events.tryEmit(
+              UiEvent.ShowMessage(
+                "Conta Google conectada. Como o app foi resetado, o backup " +
+                  "automático continua desligado: restaure seu backup ou " +
+                  "ligue o automático manualmente para começar a salvar.",
+              ),
+            )
+          }
         }
         DriveActionKind.BACKUP_NOW -> {
           when (val res = driveRepo.performBackupWithToken(accessToken)) {
             is AppResult.Success -> _events.tryEmit(UiEvent.ShowMessage("Backup enviado para o Google Drive!"))
-            is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
+            is AppResult.Error -> {
+              prefsRepo.recordBackupError(res.error.toUserMessage(appContext), res.detail)
+              _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
+            }
           }
         }
         DriveActionKind.RESTORE_NOW -> {
-          when (val res = driveRepo.restoreBackupWithToken(accessToken)) {
-            is AppResult.Success -> _events.tryEmit(
-              UiEvent.ShowMessage("Restauração concluída: ${res.data} lançamentos carregados."),
+          if (!saveLocalSafetyCopy()) {
+            _events.tryEmit(
+              UiEvent.ShowMessage(
+                "Não consegui guardar a cópia de segurança local; restauração cancelada.",
+              ),
             )
-            is AppResult.Error -> _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
+          } else {
+            when (val res = driveRepo.restoreBackupWithToken(accessToken)) {
+              is AppResult.Success -> {
+                // Restaurado: destrava o pós-reset e reativa o automático.
+                prefsRepo.setAwaitingRestore(false)
+                prefsRepo.setAutoBackupEnabled(true)
+                DriveBackupScheduler.scheduleDailyBackup(appContext)
+                _events.tryEmit(
+                  UiEvent.ShowMessage(
+                    "Restauração concluída: ${res.data} lançamentos carregados. " +
+                      "Backup automático reativado.",
+                  ),
+                )
+              }
+              is AppResult.Error -> {
+                prefsRepo.recordDriveFailureDetail(res.detail)
+                _events.tryEmit(UiEvent.ShowMessage(res.error.toUserMessage(appContext)))
+              }
+            }
+          }
+        }
+        DriveActionKind.RESET_DELETE_DRIVE -> {
+          when (val res = driveRepo.deleteBackupWithToken(accessToken)) {
+            is AppResult.Success -> performLocalReset()
+            is AppResult.Error -> {
+              prefsRepo.recordDriveFailureDetail(res.detail)
+              _events.tryEmit(
+                UiEvent.ShowMessage(
+                  "Não consegui apagar o backup no Drive; nada foi resetado. " +
+                    res.error.toUserMessage(appContext),
+                ),
+              )
+            }
           }
         }
       }
@@ -1023,8 +990,69 @@ class FinanceViewModel(
 
   fun disconnectDriveAccount() {
     viewModelScope.launch {
+      DriveBackupScheduler.cancelAllBackups(appContext)
+      prefsRepo.setAutoBackupEnabled(false)
       prefsRepo.setConnectedAccount(null)
-      _events.tryEmit(UiEvent.ShowMessage("Conta desconectada deste aparelho."))
+      _events.tryEmit(
+        UiEvent.ShowMessage(
+          "Conta desconectada deste aparelho. O backup que já está no Drive foi mantido.",
+        ),
+      )
+    }
+  }
+
+  /** Grava os dados atuais num arquivo local antes de restaurar. */
+  private suspend fun saveLocalSafetyCopy(): Boolean {
+    val json = when (val res = driveRepo.localSafetyCopyJson()) {
+      is AppResult.Success -> res.data
+      is AppResult.Error -> return false
+    }
+    return runCatching {
+      val file = java.io.File(appContext.filesDir, "backup-seguranca-antes-restaurar.json")
+      file.writeText(json)
+      true
+    }.getOrDefault(false)
+  }
+
+  /**
+   * Reset do app, chamado só depois da confirmação forte na tela.
+   * Com [deleteDriveBackup], apaga primeiro o arquivo do Drive (com o
+   * fluxo de consentimento se preciso); se isso falhar, nada é apagado.
+   */
+  fun resetApp(deleteDriveBackup: Boolean, activity: Activity?) {
+    if (deleteDriveBackup &&
+      !uiState.value.preferences.connectedAccountEmail.isNullOrBlank()
+    ) {
+      triggerDriveAction(DriveActionKind.RESET_DELETE_DRIVE, activity)
+    } else {
+      viewModelScope.launch {
+        isDriveBusy.value = true
+        try {
+          performLocalReset()
+        } finally {
+          isDriveBusy.value = false
+        }
+      }
+    }
+  }
+
+  /**
+   * Apaga dados e preferências locais e volta ao estado de instalação
+   * nova. Não mexe na permissão de leitura de notificações nem na
+   * sessão da área reservada de avisos.
+   */
+  private suspend fun performLocalReset() {
+    DriveBackupScheduler.cancelAllBackups(appContext)
+    when (val res = financeRepo.resetAllData()) {
+      is AppResult.Success -> {
+        prefsRepo.resetAllPreferences()
+        _events.tryEmit(
+          UiEvent.ShowMessage("App resetado. Começando do zero, como numa instalação nova."),
+        )
+      }
+      is AppResult.Error -> _events.tryEmit(
+        UiEvent.ShowMessage("Não consegui resetar: " + res.error.toUserMessage(appContext)),
+      )
     }
   }
 

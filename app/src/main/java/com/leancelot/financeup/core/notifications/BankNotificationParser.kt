@@ -148,25 +148,52 @@ object BankNotificationParser {
     rawBigText: String?,
     receivedAtMillis: Long,
     monitoredPackages: Set<String>,
-  ): PendingNotification? {
-    if (packageName !in monitoredPackages) return null
+  ): PendingNotification? = parseWithOutcome(
+    packageName = packageName,
+    rawTitle = rawTitle,
+    rawText = rawText,
+    rawBigText = rawBigText,
+    receivedAtMillis = receivedAtMillis,
+    monitoredPackages = monitoredPackages,
+  ).pending
+
+  /** Como [parse], mas expõe o motivo do descarte para o diagnóstico. */
+  fun parseWithOutcome(
+    packageName: String,
+    rawTitle: String?,
+    rawText: String?,
+    rawBigText: String?,
+    receivedAtMillis: Long,
+    monitoredPackages: Set<String>,
+  ): NotificationParseOutcome {
+    if (packageName !in monitoredPackages) {
+      return NotificationParseOutcome(null, NotificationDiscardReason.NOT_MONITORED)
+    }
 
     val title = InputSanitizer.sanitizeTitle(rawTitle.orEmpty())
     val bodySource = if (!rawBigText.isNullOrBlank()) rawBigText else rawText.orEmpty()
     val body = InputSanitizer.sanitizeNotificationSnippet(bodySource)
     val combined = "$title $body".trim()
-    if (combined.isBlank()) return null
+    if (combined.isBlank()) {
+      return NotificationParseOutcome(null, NotificationDiscardReason.NO_TEXT)
+    }
 
     val lower = combined.lowercase(Locale("pt", "BR"))
-    if (ignoredKeywords.any { lower.contains(it) }) return null
+    if (ignoredKeywords.any { lower.contains(it) }) {
+      return NotificationParseOutcome(null, NotificationDiscardReason.IGNORED_KEYWORD)
+    }
 
-    val match = brlAmountRegex.find(combined) ?: return null
-    val amountCents = CurrencyFormatter.parseBrlInputToCents(match.groupValues[1]) ?: return null
+    val match = brlAmountRegex.find(combined)
+      ?: return NotificationParseOutcome(null, NotificationDiscardReason.NO_AMOUNT)
+    val amountCents = CurrencyFormatter.parseBrlInputToCents(match.groupValues[1])
+      ?: return NotificationParseOutcome(null, NotificationDiscardReason.NO_AMOUNT)
 
     // Garante contexto transacional ou simbolo R$
     val hasKeyword = transactionKeywords.any { lower.contains(it) }
     val hasCurrencyPrefix = combined.contains("R$", ignoreCase = true)
-    if (!hasKeyword && !hasCurrencyPrefix) return null
+    if (!hasKeyword && !hasCurrencyPrefix) {
+      return NotificationParseOutcome(null, NotificationDiscardReason.NO_AMOUNT)
+    }
 
     val appName = DefaultMonitoredApps.displayNameFor(packageName)
     val detectedType = detectTransactionType(lower)
@@ -178,16 +205,19 @@ object BankNotificationParser {
     val timeBucket = receivedAtMillis / 60_000L // janela de 1 minuto contra re-posts do Android
     val dedupKey = sha256("$packageName|$amountCents|${detectedType.name}|$cleanTitle|$timeBucket")
 
-    return PendingNotification(
-      packageName = packageName,
-      appDisplayName = appName,
-      title = cleanTitle,
-      snippet = body.ifBlank { title },
-      detectedAmountCents = amountCents,
-      detectedType = detectedType,
-      suggestedCategoryId = suggestedCategoryId,
-      receivedAtMillis = receivedAtMillis,
-      dedupKey = dedupKey,
+    return NotificationParseOutcome(
+      pending = PendingNotification(
+        packageName = packageName,
+        appDisplayName = appName,
+        title = cleanTitle,
+        snippet = body.ifBlank { title },
+        detectedAmountCents = amountCents,
+        detectedType = detectedType,
+        suggestedCategoryId = suggestedCategoryId,
+        receivedAtMillis = receivedAtMillis,
+        dedupKey = dedupKey,
+      ),
+      discardReason = null,
     )
   }
 

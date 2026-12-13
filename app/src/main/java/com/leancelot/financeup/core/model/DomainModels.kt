@@ -154,9 +154,16 @@ data class UserPreferences(
   val customColor: CustomPastelColor = CustomPastelColor(),
   val autoBackupEnabled: Boolean = true,
   val lastBackupMillis: Long? = null,
+  val lastDataChangeMillis: Long? = null,
+  val lastBackupError: String? = null,
+  /** Detalhe técnico seguro da última falha do Drive (etapa/códigos). */
+  val lastDriveFailureDetail: String? = null,
+  /** Pós-reset: automático travado até restaurar ou ligar manualmente. */
+  val awaitingRestore: Boolean = false,
   val connectedAccountEmail: String? = null,
   val biometricLockEnabled: Boolean = false,
   val agentCloudFallbackEnabled: Boolean = true,
+  val systemNoticesLastSeenMillis: Long = 0L,
   val monitoredPackages: Set<String> = DefaultMonitoredApps.defaultEnabledPackages(),
 )
 

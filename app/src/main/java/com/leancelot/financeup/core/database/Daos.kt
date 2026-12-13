@@ -27,6 +27,9 @@ interface CategoryDao {
 
   @Query("UPDATE categories SET monthlyBudgetCents = :budgetCents WHERE id = :id")
   suspend fun updateMonthlyBudget(id: Long, budgetCents: Long)
+
+  @Query("DELETE FROM categories")
+  suspend fun deleteAll()
 }
 
 @Dao
@@ -230,6 +233,31 @@ interface AtomicFinanceDao {
     cardDao.insertAll(cards)
     goalDao.insertAll(goals)
     transactionDao.insertAll(transactions)
+  }
+
+  /**
+   * Reset completo: apaga todos os dados do usuário e recria o seed
+   * padrão (categorias e contas) na mesma transação.
+   */
+  @Transaction
+  suspend fun resetAllToSeed(
+    defaultCategories: List<CategoryEntity>,
+    defaultAccounts: List<WalletAccountEntity>,
+    categoryDao: CategoryDao,
+    accountDao: WalletAccountDao,
+    cardDao: CreditCardDao,
+    goalDao: SavingsGoalDao,
+    transactionDao: TransactionDao,
+    pendingDao: PendingNotificationDao,
+  ) {
+    transactionDao.deleteAll()
+    pendingDao.clearAll()
+    goalDao.deleteAll()
+    cardDao.deleteAll()
+    accountDao.deleteAll()
+    categoryDao.deleteAll()
+    categoryDao.insertAll(defaultCategories)
+    accountDao.insertAll(defaultAccounts)
   }
 
   @Transaction

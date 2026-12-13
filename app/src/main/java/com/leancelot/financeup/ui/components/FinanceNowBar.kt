@@ -7,6 +7,9 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -199,6 +202,7 @@ private fun CenterAddButton(
         .clickable(
           interactionSource = interactionSource,
           indication = ripple(bounded = true),
+          role = Role.Button,
           onClick = onClick,
         )
         .testTag("fab_add_expense"),
@@ -245,9 +249,11 @@ private fun NowBarItem(
       .height(60.dp)
       .scale(pressScale)
       .clip(RoundedCornerShape(50))
+      .semantics { this.selected = selected }
       .clickable(
         interactionSource = interactionSource,
         indication = ripple(bounded = true),
+        role = Role.Button,
         onClick = { onNavigate(destination.route) },
       )
       .testTag(destination.testTag),
